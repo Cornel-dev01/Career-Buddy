@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Warm Clinical & Academic Palette */
+  --color-clinical-bg: #F8FAFC;
+  --color-clinical-surface: #FFFFFF;
+  --color-clinical-muted: #F1F5F9;
+  --color-clinical-teal: #0F766E;
+  --color-clinical-teal-soft: #CCFBF1;
+  --color-academic-indigo: #3730A3;
+  --color-academic-indigo-soft: #E0E7FF;
+  --color-warm-amber: #D97706;
+  --color-warm-amber-soft: #FEF3C7;
+  --color-vital-emerald: #059669;
+  --color-vital-emerald-soft: #D1FAE5;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #f7f9fb;
+    color: #1e293b;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle clinical scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-cv-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

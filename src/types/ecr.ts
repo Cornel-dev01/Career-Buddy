@@ -1,0 +1,337 @@
+export type UserRole = 'learner' | 'doctor';
+
+export type ECRStageId =
+  | 'discovery'
+  | 'diagnosis'
+  | 'curriculum'
+  | 'checkins'
+  | 'graduation';
+
+export type NavSectionId = 'overview' | ECRStageId;
+
+export type TaskStatus = 'not_started' | 'in_progress' | 'completed';
+
+export type LearningModuleType =
+  | 'video'
+  | 'quiz'
+  | 'reflection_log'
+  | 'side_project';
+
+export interface LearnerProfile {
+  id: string;
+  name: string;
+  preferredName: string;
+  grade: string;
+  school: string;
+  age: number;
+  mentorName: string;
+  mentorCredential: string;
+  avatarInitials: string;
+  ecrCode: string;
+  academicTerm: string;
+}
+
+export interface IntakeResponses {
+  hobbies: string[];
+  favoriteSubjects: string[];
+  challengingSubjects: string[];
+  farFetchedDreams: string;
+  roleModels: {
+    name: string;
+    field: string;
+    whyAdmired: string;
+  }[];
+  preferredWorkStyle: string;
+  energyBoosters: string[];
+  energyDrainers: string[];
+  intakeCompletedDate: string;
+}
+
+export interface EmotionalMapping {
+  anxietyLevel: number; // 1-10
+  confidenceLevel: number; // 1-10
+  clarityLevel: number; // 1-10
+  selectedMood: string;
+  recordedFears: string[];
+  recordedHopes: string[];
+  learnerCheckinQuote: string;
+  lastUpdated: string;
+}
+
+export interface PrivateClinicalNote {
+  id: string;
+  createdAt: string;
+  author: string;
+  category:
+    | 'Discovery Intake'
+    | 'Emotional Safety'
+    | 'Subject Strategy'
+    | 'Parent Alignment';
+  riskTag: 'low' | 'watch' | 'moderate';
+  content: string;
+}
+
+export interface DiscoveryStageData {
+  status: TaskStatus;
+  firstContactCompleted: boolean;
+  intake: IntakeResponses;
+  emotionalMapping: EmotionalMapping;
+  /** Strictly visible only in Career Doctor View */
+  privateClinicalNotes: PrivateClinicalNote[];
+}
+
+export interface RequiredSubject {
+  subject: string;
+  recommendedTier: string;
+  targetGrade: string;
+  importance: 'core' | 'recommended';
+}
+
+export interface ExplorationMicroTask {
+  id: string;
+  title: string;
+  description: string;
+  estimatedMinutes: number;
+  weekLabel?: 'Week 1' | 'Week 2';
+  status: TaskStatus;
+  learnerReflection?: string;
+  completedAt?: string;
+}
+
+export interface IndustryOutlook {
+  growthRate: string;
+  demandLevel: 'High Demand' | 'Fast Growing' | 'Emerging Niche';
+  summary: string;
+  trends: string[];
+}
+
+export interface CareerPossibilityReport {
+  id: string;
+  title: string;
+  cluster: string;
+  matchScore: number; // percentage 0-100
+  tagline: string;
+  clinicalFitRationale: string;
+  salaryBands: {
+    entry: string;
+    mid: string;
+    senior: string;
+    currencyNote: string;
+  };
+  industryOutlook: IndustryOutlook;
+  requiredHighSchoolSubjects: RequiredSubject[];
+  dayInTheLifeSummary: string;
+  keySkills: string[];
+  assignedExplorationMicroTasks: ExplorationMicroTask[];
+  isShortlisted: boolean;
+  isSelectedPath: boolean;
+}
+
+export interface DiagnosisStageData {
+  status: TaskStatus;
+  publishedToLearner: boolean;
+  publishedAt: string;
+  diagnosticSummary: string;
+  diagnosedAt: string;
+  reports: CareerPossibilityReport[];
+}
+
+export interface SubjectRecommendation {
+  id: string;
+  subject: string;
+  currentGrade: string;
+  targetGrade: string;
+  stream: string;
+  linkedCareers: string[];
+  doctorGuidance: string;
+  priority: 'essential' | 'high_value' | 'enrichment';
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface LearningModule {
+  id: string;
+  monthNumber: number; // 1 - 12
+  quarter: 'Q1: Foundation' | 'Q2: Exploration' | 'Q3: Skill Building' | 'Q4: Portfolio & Readiness';
+  title: string;
+  type: LearningModuleType;
+  careerTag: string;
+  description: string;
+  estimatedMinutes: number;
+  xpReward: number;
+  status: TaskStatus;
+  dueLabel: string;
+  studyGuide?: string[];
+  videoChapters?: string[];
+  quizQuestions?: QuizQuestion[];
+  reflectionPrompt?: string;
+  submittedReflection?: string;
+  submittedProjectUrl?: string;
+  quizScore?: number;
+}
+
+export type RoadmapTrack = 'academic' | 'skills' | 'experiences';
+
+export interface RoadmapMilestone {
+  id: string;
+  monthNumber: number; // 1 - 12
+  track: RoadmapTrack;
+  title: string;
+  detail: string;
+  completed: boolean;
+  isPersonalGoal?: boolean;
+  linkedModuleId?: string;
+}
+
+export interface CurriculumStageData {
+  status: TaskStatus;
+  planTitle: string;
+  planSubtitle: string;
+  selectedCareerIds: string[];
+  subjectRecommendations: SubjectRecommendation[];
+  growthPlanModules: LearningModule[];
+  roadmapMilestones: RoadmapMilestone[];
+}
+
+export interface ConsultationSession {
+  id: string;
+  monthLabel: string;
+  date: string;
+  durationMinutes: number;
+  sessionTitle: string;
+  mode: 'Video Clinic' | 'In-Person Lab';
+  sharedSummary: string;
+  actionItems: {
+    id: string;
+    text: string;
+    done: boolean;
+  }[];
+  learnerReflection: string;
+  /** Strictly visible only in Career Doctor View */
+  clinicalNotes: {
+    observation: string;
+    emotionalReadout: string;
+    riskFlag: 'low' | 'moderate' | 'watch';
+    nextSessionPlan: string;
+  };
+}
+
+export interface MoodConfidencePoint {
+  month: string;
+  anxiety: number; // 1-10
+  confidence: number; // 1-10
+  moodLabel: string;
+  milestone: string;
+}
+
+export interface PulseCheckRecord {
+  moodLabel: string;
+  anxiety: number; // 1-10
+  confidence: number; // 1-10
+  note: string;
+  submittedAt: string;
+}
+
+export interface RoadmapVersionEntry {
+  version: string;
+  date: string;
+  author: string;
+  title: string;
+  summary: string;
+  activeCareerTitles: string[];
+  changeType: 'baseline' | 'refinement' | 'course_correction';
+}
+
+export interface CheckinsStageData {
+  status: TaskStatus;
+  nextScheduledSession: {
+    date: string;
+    time: string;
+    mode: 'Video Clinic' | 'In-Person Lab';
+    agendaFocus: string;
+    bookedByLearner?: boolean;
+  };
+  latestPulseCheck: PulseCheckRecord;
+  roadmapVersions: RoadmapVersionEntry[];
+  consultations: ConsultationSession[];
+  trendHistory: MoodConfidencePoint[];
+}
+
+export interface AchievementBadge {
+  id: string;
+  title: string;
+  description: string;
+  category: 'Emotional Growth' | 'Career Discovery' | 'Academic Mastery' | 'Portfolio';
+  unlocked: boolean;
+  unlockedAt?: string;
+  iconName: 'Compass' | 'HeartHandshake' | 'Sparkles' | 'Microscope' | 'Award' | 'Rocket';
+}
+
+export interface PortfolioProjectItem {
+  id: string;
+  title: string;
+  careerPath: string;
+  artifactType: string;
+  completedDate: string;
+  summary: string;
+  skillsDemonstrated: string[];
+  mentorFeedback: string;
+}
+
+export type OpportunityCategory =
+  | 'bursary'
+  | 'university_program'
+  | 'internship_gap_year';
+
+export interface BursaryMatch {
+  id: string;
+  name: string;
+  provider: string;
+  field: string;
+  category: OpportunityCategory;
+  alignedCareerIds: string[];
+  location: string;
+  awardValue: string;
+  matchPercentage: number;
+  deadline: string;
+  eligibilityHighlight: string;
+  saved: boolean;
+}
+
+export interface CareerToolkit {
+  cvPreview: {
+    headline: string;
+    personalStatement: string;
+    education: {
+      school: string;
+      grade: string;
+      focusSubjects: string[];
+    };
+    coreCompetencies: string[];
+    activitiesAndAwards: string[];
+  };
+  bursaryMatches: BursaryMatch[];
+}
+
+export interface GraduationStageData {
+  status: TaskStatus;
+  readinessScore: number;
+  achievements: AchievementBadge[];
+  portfolioItems: PortfolioProjectItem[];
+  careerToolkit: CareerToolkit;
+}
+
+export interface ElectronicCareerRecord {
+  learner: LearnerProfile;
+  discovery: DiscoveryStageData;
+  diagnosis: DiagnosisStageData;
+  curriculum: CurriculumStageData;
+  checkins: CheckinsStageData;
+  graduation: GraduationStageData;
+}

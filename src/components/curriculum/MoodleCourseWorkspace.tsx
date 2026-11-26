@@ -1,0 +1,512 @@
+import React, { useState } from 'react';
+import {
+  Video,
+  HelpCircle,
+  NotebookPen,
+  Wrench,
+  CheckCircle2,
+  Play,
+  Pause,
+  Clock,
+  Sparkles,
+  BookOpen,
+  Link2,
+  Check,
+  RotateCcw,
+} from 'lucide-react';
+import { MODULE_RICH_CONTENT } from '../../data/curriculumContent';
+import { useMockStore } from '../../store/mockStore';
+import { LearningModule, LearningModuleType } from '../../types/ecr';
+import { StatusBadge } from '../ui/StatusBadge';
+
+const QUARTERS = [
+  { id: 'Q1: Foundation', label: 'Q1: Foundations & Subject Alignment' },
+  { id: 'Q2: Exploration', label: 'Q2: Empathy & Hands-On Exploration' },
+  { id: 'Q3: Skill Building', label: 'Q3: Practical Skill Building' },
+  { id: 'Q4: Portfolio & Readiness', label: 'Q4: Real-World Side Project & Readiness' },
+] as const;
+
+const TYPE_META: Record<
+  LearningModuleType,
+  { label: string; icon: React.ComponentType<{ className?: string }>; pill: string }
+> = {
+  video: {
+    label: 'Video Lesson',
+    icon: Video,
+    pill: 'bg-sky-50 text-sky-800 border-sky-200',
+  },
+  quiz: {
+    label: 'Self-Check Quiz',
+    icon: HelpCircle,
+    pill: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  },
+  reflection_log: {
+    label: 'Reflection Log',
+    icon: NotebookPen,
+    pill: 'bg-teal-50 text-teal-800 border-teal-200',
+  },
+  side_project: {
+    label: 'Real-World Side Project',
+    icon: Wrench,
+    pill: 'bg-amber-50 text-amber-900 border-amber-200',
+  },
+};
+
+export const MoodleCourseWorkspace: React.FC = () => {
+  const { ecr, setModuleStatus, completeModuleSubmission } = useMockStore();
+  const modules = ecr.curriculum.growthPlanModules;
+
+  // Default to first incomplete module, or first module
+  const defaultMod =
+    modules.find((m) => m.status !== 'completed') ?? modules[0];
+  const [selectedModuleId, setSelectedModuleId] = useState<string>(
+    defaultMod?.id ?? 'mod-m1'
+  );
+
+  // Interactive viewer state
+  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const [activeChapterIdx, setActiveChapterIdx] = useState(0);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState<Record<string, boolean>>({});
+  const [reflectionDrafts, setReflectionDrafts] = useState<Record<string, string>>({});
+  const [projectLinkDrafts, setProjectLinkDrafts] = useState<Record<string, string>>({});
+
+  const activeModule: LearningModule =
+    modules.find((m) => m.id === selectedModuleId) ?? modules[0];
+  const richContent = MODULE_RICH_CONTENT[activeModule.id] ?? {
+    studyGuide: [activeModule.description],
+  };
+  const meta = TYPE_META[activeModule.type];
+  const ActiveIcon = meta.icon;
+
+  const handleSelectModule = (id: string) => {
+    setSelectedModuleId(id);
+    setIsPlayingVideo(false);
+    setActiveChapterIdx(0);
+  };
+
+  const handleSubmitQuiz = () => {
+    const questions = richContent.quizQuestions ?? [];
+    if (questions.length === 0) return;
+    const correctCount = questions.filter(
+      (q) => quizAnswers[q.id] === q.correctIndex
+    ).length;
+    const scorePct = Math.round((correctCount / questions.length) * 100);
+    setQuizSubmitted((prev) => ({ ...prev, [activeModule.id]: true }));
+    completeModuleSubmission(activeModule.id, { quizScore: scorePct });
+  };
+
+  const handleSubmitReflectionOrProject = (e: React.FormEvent) => {
+    e.preventDefault();
+    const reflection =
+      reflectionDrafts[activeModule.id] ??
+      activeModule.submittedReflection ??
+      'Completed module reflection and key takeaways.';
+    const projectUrl =
+      projectLinkDrafts[activeModule.id] ?? activeModule.submittedProjectUrl ?? '';
+    completeModuleSubmission(activeModule.id, {
+      submittedReflection: reflection,
+      submittedProjectUrl: projectUrl || undefined,
+    });
+  };
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-12">
+      {/* Left Sidebar: Moodle Course Outline grouped by Term / Quarter */}
+      <aside className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:col-span-4">
+        <div className="border-b border-slate-100 pb-3">
+          <h2 className="font-display text-sm font-bold text-slate-900">
+            Course Outline (12 Modules)
+          </h2>
+          <p className="text-[11px] text-slate-500">
+            Select any lesson, quiz, reflection, or project
+          </p>
+        </div>
+
+        <div className="mt-3 space-y-4">
+          {QUARTERS.map((q) => {
+            const quarterModules = modules.filter((m) => m.quarter === q.id);
+            const doneCount = quarterModules.filter(
+              (m) => m.status === 'completed'
+            ).length;
+
+            return (
+              <div key={q.id}>
+                <div className="mb-1.5 flex items-center justify-between px-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    {q.label}
+                  </p>
+                  <span className="text-[10px] font-semibold text-slate-400">
+                    {doneCount}/{quarterModules.length}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  {quarterModules.map((mod) => {
+                    const ModIcon = TYPE_META[mod.type].icon;
+                    const isSelected = mod.id === activeModule.id;
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() => handleSelectModule(mod.id)}
+                        className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
+                          isSelected
+                            ? 'border-teal-500 bg-teal-50/80 ring-1 ring-teal-500/20'
+                            : 'border-transparent hover:border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className="mt-0.5 shrink-0">
+                          {mod.status === 'completed' ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : mod.status === 'in_progress' ? (
+                            <span className="mt-0.5 block h-3.5 w-3.5 rounded-full border-2 border-amber-500 bg-amber-100" />
+                          ) : (
+                            <ModIcon className="h-4 w-4 text-slate-400" />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-400">
+                            <span>Month {mod.monthNumber}</span>
+                            <span>+{mod.xpReward} XP</span>
+                          </div>
+                          <p
+                            className={`line-clamp-2 text-xs font-semibold ${
+                              isSelected ? 'text-teal-950' : 'text-slate-800'
+                            }`}
+                          >
+                            {mod.title}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* Main Workspace: Interactive Module Viewer */}
+      <section className="space-y-5 lg:col-span-8">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+          {/* Module Header */}
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+                  Month {activeModule.monthNumber}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.pill}`}
+                >
+                  <ActiveIcon className="h-3.5 w-3.5" />
+                  {meta.label}
+                </span>
+                <span className="text-xs font-medium text-indigo-700">
+                  {activeModule.careerTag}
+                </span>
+              </div>
+
+              <h2 className="mt-2 font-display text-xl font-bold text-slate-900">
+                {activeModule.title}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">{activeModule.description}</p>
+            </div>
+
+            <div className="flex flex-col items-end gap-1.5">
+              <StatusBadge status={activeModule.status} size="md" />
+              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                <Clock className="h-3.5 w-3.5" /> {activeModule.estimatedMinutes} min · +
+                {activeModule.xpReward} XP
+              </span>
+            </div>
+          </div>
+
+          {/* 1. VIDEO LESSON VIEWER */}
+          {activeModule.type === 'video' && (
+            <div className="mt-5 space-y-4">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
+                <div className="flex aspect-video flex-col justify-between bg-gradient-to-br from-slate-900 via-teal-950 to-indigo-950 p-6">
+                  <div className="flex items-center justify-between text-xs text-teal-200">
+                    <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold">
+                      Clinical Studio Lesson · Month {activeModule.monthNumber}
+                    </span>
+                    <span>{activeModule.estimatedMinutes} min</span>
+                  </div>
+
+                  <div className="my-auto flex flex-col items-center text-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPlayingVideo((p) => !p);
+                        if (activeModule.status === 'not_started') {
+                          setModuleStatus(activeModule.id, 'in_progress');
+                        }
+                      }}
+                      className="flex h-16 w-16 items-center justify-center rounded-full bg-teal-500 text-white shadow-lg transition hover:scale-105 hover:bg-teal-400"
+                      aria-label={isPlayingVideo ? 'Pause lesson' : 'Play lesson'}
+                    >
+                      {isPlayingVideo ? (
+                        <Pause className="h-7 w-7" />
+                      ) : (
+                        <Play className="ml-0.5 h-7 w-7" />
+                      )}
+                    </button>
+                    <p className="mt-3 font-display text-sm font-semibold text-white">
+                      {isPlayingVideo
+                        ? `Playing Chapter ${activeChapterIdx + 1}: ${
+                            richContent.videoChapters?.[activeChapterIdx] ??
+                            activeModule.title
+                          }`
+                        : 'Click Play to watch this guided mentor walkthrough'}
+                    </p>
+                  </div>
+
+                  {/* Mock Scrubber */}
+                  <div className="space-y-2">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                      <div
+                        className="h-full rounded-full bg-teal-400 transition-all duration-300"
+                        style={{
+                          width: isPlayingVideo
+                            ? `${((activeChapterIdx + 1) / Math.max(richContent.videoChapters?.length ?? 1, 1)) * 100}%`
+                            : activeModule.status === 'completed'
+                            ? '100%'
+                            : '18%',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {richContent.videoChapters && (
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Lesson Chapters
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {richContent.videoChapters.map((ch, idx) => (
+                      <button
+                        key={ch}
+                        type="button"
+                        onClick={() => {
+                          setActiveChapterIdx(idx);
+                          setIsPlayingVideo(true);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs transition ${
+                          activeChapterIdx === idx && isPlayingVideo
+                            ? 'bg-teal-700 font-semibold text-white'
+                            : 'bg-white text-slate-700 hover:bg-teal-50'
+                        }`}
+                      >
+                        <span>{ch}</span>
+                        <Play className="h-3 w-3 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 2. INTERACTIVE SELF-CHECK QUIZ */}
+          {activeModule.type === 'quiz' && richContent.quizQuestions && (
+            <div className="mt-5 space-y-4">
+              {richContent.quizQuestions.map((q, qIdx) => {
+                const chosen = quizAnswers[q.id];
+                const isGraded =
+                  quizSubmitted[activeModule.id] || activeModule.status === 'completed';
+
+                return (
+                  <div
+                    key={q.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-xs"
+                  >
+                    <p className="font-display text-sm font-bold text-slate-900">
+                      Q{qIdx + 1}. {q.question}
+                    </p>
+                    <div className="mt-3 space-y-2">
+                      {q.options.map((opt, optIdx) => {
+                        const selected = chosen === optIdx;
+                        const isCorrect = optIdx === q.correctIndex;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() =>
+                              setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                            }
+                            className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                              isGraded && isCorrect
+                                ? 'border-emerald-400 bg-emerald-50 font-semibold text-emerald-950'
+                                : selected
+                                ? 'border-indigo-500 bg-indigo-50 font-semibold text-indigo-950'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                            }`}
+                          >
+                            <span>{opt}</span>
+                            {isGraded && isCorrect && (
+                              <Check className="h-4 w-4 text-emerald-600" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {isGraded && (
+                      <p className="mt-2.5 rounded-lg bg-white p-2.5 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                        <strong className="text-indigo-800">Mentor Note:</strong>{' '}
+                        {q.explanation}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {activeModule.quizScore !== undefined && (
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                    Last Score: {activeModule.quizScore}%
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSubmitQuiz}
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Submit Self-Check Quiz
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 3. REFLECTION LOG OR SIDE PROJECT SUBMISSION */}
+          {(activeModule.type === 'reflection_log' ||
+            activeModule.type === 'side_project') && (
+            <form
+              onSubmit={handleSubmitReflectionOrProject}
+              className="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+            >
+              <p className="font-display text-sm font-bold text-slate-900">
+                {activeModule.type === 'side_project'
+                  ? 'Submit Your Project Link & Build Notes'
+                  : 'Guided Reflection Journal'}
+              </p>
+              {richContent.reflectionPrompt && (
+                <p className="text-xs text-slate-600">{richContent.reflectionPrompt}</p>
+              )}
+
+              {activeModule.type === 'side_project' && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    <Link2 className="h-3.5 w-3.5 text-teal-700" />
+                    Project / Prototype Link (Figma, Tinkercad, Google Drive, GitHub)
+                  </label>
+                  <input
+                    type="url"
+                    value={
+                      projectLinkDrafts[activeModule.id] ??
+                      activeModule.submittedProjectUrl ??
+                      ''
+                    }
+                    onChange={(e) =>
+                      setProjectLinkDrafts((prev) => ({
+                        ...prev,
+                        [activeModule.id]: e.target.value,
+                      }))
+                    }
+                    placeholder="https://www.figma.com/file/..."
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-500"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700">
+                  {activeModule.type === 'side_project'
+                    ? 'What you tested & learned'
+                    : 'Your Reflection'}
+                </label>
+                <textarea
+                  rows={3}
+                  value={
+                    reflectionDrafts[activeModule.id] ??
+                    activeModule.submittedReflection ??
+                    ''
+                  }
+                  onChange={(e) =>
+                    setReflectionDrafts((prev) => ({
+                      ...prev,
+                      [activeModule.id]: e.target.value,
+                    }))
+                  }
+                  placeholder="Write a few honest thoughts here..."
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 outline-none focus:border-teal-500"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {activeModule.status === 'completed'
+                    ? 'Update Submission'
+                    : 'Submit & Complete Module'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Study Guide Box (Available for every module) */}
+          <div className="mt-5 rounded-2xl border border-teal-100 bg-teal-50/50 p-4">
+            <h3 className="flex items-center gap-1.5 font-display text-sm font-bold text-teal-950">
+              <BookOpen className="h-4 w-4 text-teal-700" />
+              Study Guide &amp; Key Takeaways
+            </h3>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-teal-900">
+              {richContent.studyGuide.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Direct Completion Toggle Footer */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+              <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+              Completing modules updates your progress bar and Roadmap in real time.
+            </span>
+
+            <div className="flex items-center gap-2">
+              {activeModule.status === 'completed' ? (
+                <button
+                  type="button"
+                  onClick={() => setModuleStatus(activeModule.id, 'in_progress')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reopen Module
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setModuleStatus(activeModule.id, 'completed')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Mark as Completed (+{activeModule.xpReward} XP)
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
