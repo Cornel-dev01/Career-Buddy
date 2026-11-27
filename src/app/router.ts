@@ -14,6 +14,9 @@ export function parseAppPath(pathname: string): {
   section?: NavSectionId;
 } {
   const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/overview') {
+    return { role: 'learner', section: 'overview' };
+  }
   if (clean === '/doctor/patient/alex') {
     return { role: 'doctor', section: 'discovery' };
   }
@@ -54,7 +57,7 @@ export function buildAppPath(role: UserRole, section: NavSectionId): string {
     if (section === 'graduation') return '/doctor/toolkit';
     return `/doctor/patient/alex/${section}`;
   }
-  if (section === 'overview') return '/';
+  if (section === 'overview') return '/overview';
   if (section === 'checkins') return '/check-ins';
   if (section === 'graduation') return '/toolkit';
   return `/${section}`;

@@ -9,16 +9,20 @@ import { DiagnosisView } from '../../features/diagnosis';
 import { CurriculumView } from '../../features/curriculum';
 import { CheckinsView } from '../../features/checkins';
 import { GraduationView } from '../../features/toolkit';
+import { LandingPage } from '../../features/overview/components/LandingPage';
+import { UserRole } from '../../shared/types/ecr';
 
 export const AppShell: React.FC = () => {
   const { activeSection, role, setRole, setActiveSection } = useMockStore();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [routeReady, setRouteReady] = useState(false);
+  const [isLanding, setIsLanding] = useState(() => window.location.pathname === '/');
 
   // Hydrate role & section from URL on load and browser history navigation
   useEffect(() => {
     const applyLocation = () => {
       const parsed = parseAppPath(window.location.pathname);
+      setIsLanding(window.location.pathname === '/');
       if (parsed.role) setRole(parsed.role);
       if (parsed.section) setActiveSection(parsed.section);
     };
@@ -32,12 +36,23 @@ export const AppShell: React.FC = () => {
 
   // Keep browser URL synced with active role + section
   useEffect(() => {
-    if (!routeReady) return;
+    if (!routeReady || isLanding) return;
     const targetPath = buildAppPath(role, activeSection);
     if (window.location.pathname !== targetPath) {
       window.history.replaceState(null, '', targetPath);
     }
-  }, [role, activeSection, routeReady]);
+  }, [role, activeSection, routeReady, isLanding]);
+
+  const enterWorkspace = (nextRole: UserRole) => {
+    setRole(nextRole);
+    setActiveSection('overview');
+    setIsLanding(false);
+    window.history.pushState(null, '', nextRole === 'doctor' ? '/doctor/patient/alex/overview' : '/overview');
+  };
+
+  if (isLanding) {
+    return <LandingPage onEnter={enterWorkspace} />;
+  }
 
   const renderSection = () => {
     switch (activeSection) {
