@@ -9,8 +9,13 @@ import {
   Trash2,
   Sparkles,
 } from 'lucide-react';
-import { useMockStore } from '../../../shared/store/mockStore';
+import {
+  MILESTONE_POINTS,
+  MODULE_TYPE_POINTS,
+  useMockStore,
+} from '../../../shared/store/mockStore';
 import { RoadmapTrack } from '../../../shared/types/ecr';
+import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
 const TRACKS: {
   id: RoadmapTrack;
@@ -56,6 +61,7 @@ const QUARTERS = [
 export const LivingRoadmapTimeline: React.FC = () => {
   const {
     ecr,
+    rewards,
     toggleRoadmapMilestone,
     addPersonalRoadmapGoal,
     deletePersonalRoadmapGoal,
@@ -295,6 +301,28 @@ export const LivingRoadmapTimeline: React.FC = () => {
                               <p className="mt-1 pl-5 text-[10px] text-slate-500">
                                 {ms.detail}
                               </p>
+                              <div className="mt-2 pl-5">
+                                {(() => {
+                                  const linkedMod = ms.linkedModuleId
+                                    ? ecr.curriculum.growthPlanModules.find(
+                                        (m) => m.id === ms.linkedModuleId
+                                      )
+                                    : undefined;
+                                  const pts = linkedMod
+                                    ? MODULE_TYPE_POINTS[linkedMod.type]
+                                    : MILESTONE_POINTS;
+                                  const rewardId = linkedMod
+                                    ? `module:${linkedMod.id}`
+                                    : `milestone:${ms.id}`;
+                                  return (
+                                    <PointRewardPill
+                                      size="sm"
+                                      points={pts}
+                                      earned={rewards.rewardedTaskIds.includes(rewardId)}
+                                    />
+                                  );
+                                })()}
+                              </div>
                             </div>
                           ))
                         )}

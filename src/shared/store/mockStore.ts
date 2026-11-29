@@ -3,11 +3,15 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { INITIAL_ECR_DATA } from '../data/initialEcrData';
 import { CURATED_CAREER_DATABASE } from '../data/careerDatabase';
 import {
+  AuthSession,
+  CareerMomentumState,
   CareerPossibilityReport,
   ConsultationSession,
   ElectronicCareerRecord,
   EmotionalMapping,
+  GrowthMilestoneBadge,
   IntakeResponses,
+  LearningModuleType,
   NavSectionId,
   PrivateClinicalNote,
   RoadmapTrack,
@@ -18,18 +22,147 @@ import {
 const cloneInitialEcr = (): ElectronicCareerRecord =>
   structuredClone(INITIAL_ECR_DATA);
 
+export const MODULE_TYPE_POINTS: Record<LearningModuleType, number> = {
+  video: 10,
+  quiz: 12,
+  reflection_log: 12,
+  side_project: 15,
+};
+export const MICRO_TASK_POINTS = 8;
+export const MILESTONE_POINTS = 5;
+export const DISCOVERY_FIRST_CONTACT_POINTS = 10;
+export const PULSE_CHECK_POINTS = 10;
+export const BOOKING_POINTS = 5;
+export const CONSULTATION_ACTION_POINTS = 5;
+
+export const DISCOVERY_CARD_POINTS = {
+  hobbies: 6,
+  subjects: 4,
+  dreams: 5,
+  roleModels: 5,
+  mood: 5,
+  gauges: 5,
+  fears: 5,
+  hopes: 5,
+  completeFirstContact: 10,
+} as const;
+
+export const createInitialMomentumState = (): CareerMomentumState => ({
+  totalPoints: 0,
+  currentRank: 'Explorer',
+  beginnerCapacity: 50,
+  challengerCapacity: 100,
+  starsEarned: 0,
+  unlockedBadges: [],
+  rewardedTaskIds: [],
+  lastCelebration: null,
+});
+
+const createInitialAuthSession = (): AuthSession => ({
+  isAuthenticated: false,
+  displayName: 'Alex Mokoena',
+  email: 'alex.mokoena@willowridge.edu',
+  isCustomRegistered: false,
+});
+
+function applyMomentumPoints(
+  momentum: CareerMomentumState,
+  taskId: string,
+  points: number,
+  sourceLabel: string
+): CareerMomentumState {
+  if (points <= 0 || momentum.rewardedTaskIds.includes(taskId)) {
+    return momentum;
+  }
+
+  const nextTotal = momentum.totalPoints + points;
+  const nextRewardedIds = [...momentum.rewardedTaskIds, taskId];
+  const nextBadges = [...momentum.unlockedBadges];
+  let nextStars = momentum.starsEarned;
+  let newlyUnlockedBadge: GrowthMilestoneBadge | undefined;
+  const today = new Date().toISOString().slice(0, 10);
+
+  const hasExplorer = nextBadges.some((b) => b.id === 'explorer');
+  if (!hasExplorer && nextTotal >= momentum.beginnerCapacity) {
+    const explorerBadge: GrowthMilestoneBadge = {
+      id: 'explorer',
+      title: 'Explorer',
+      stars: 1,
+      thresholdPoints: momentum.beginnerCapacity,
+      unlockedAt: today,
+    };
+    nextBadges.push(explorerBadge);
+    nextStars += 1;
+    newlyUnlockedBadge = explorerBadge;
+  }
+
+  const hasChallenger = nextBadges.some((b) => b.id === 'challenger');
+  const challengerTarget = momentum.beginnerCapacity + momentum.challengerCapacity;
+  if (!hasChallenger && nextTotal >= challengerTarget) {
+    const challengerBadge: GrowthMilestoneBadge = {
+      id: 'challenger',
+      title: 'Challenger',
+      stars: 2,
+      thresholdPoints: challengerTarget,
+      unlockedAt: today,
+    };
+    nextBadges.push(challengerBadge);
+    nextStars += 2;
+    newlyUnlockedBadge = challengerBadge;
+  }
+
+  const nextRank =
+    nextTotal >= momentum.beginnerCapacity ? 'Challenger' : 'Explorer';
+
+  return {
+    ...momentum,
+    totalPoints: nextTotal,
+    currentRank: nextRank,
+    starsEarned: nextStars,
+    unlockedBadges: nextBadges,
+    rewardedTaskIds: nextRewardedIds,
+    lastCelebration: {
+      id: `cel-${Date.now()}`,
+      pointsAdded: points,
+      sourceLabel,
+      newlyUnlockedBadge,
+    },
+  };
+}
+
 export const ECR_STORAGE_KEY = 'career-doctor-ecr-store-v1';
 
 interface MockEcrStoreState {
   role: UserRole;
   activeSection: NavSectionId;
   ecr: ElectronicCareerRecord;
+  rewards: CareerMomentumState;
+  authSession: AuthSession;
   lastSavedAt: string;
   resetCount: number;
 
-  // Navigation & Role
+  // Navigation, Auth & Role
   setRole: (role: UserRole) => void;
   setActiveSection: (section: NavSectionId) => void;
+  loginAccount: (payload: {
+    email: string;
+    role: UserRole;
+    displayName?: string;
+    targetSection?: NavSectionId;
+  }) => void;
+  registerAccount: (payload: {
+    fullName: string;
+    email: string;
+    role: UserRole;
+    gradeOrCredential?: string;
+    school?: string;
+  }) => void;
+  logoutToHome: () => void;
+
+  // Career Momentum & Growth Milestones
+  awardMomentumTask: (taskId: string, points: number, sourceLabel: string) => void;
+  dismissRewardCelebration: () => void;
+  setChallengerCapacity: (capacity: number) => void;
 
   // Stage 1: Discovery
   updateEmotionalMapping: (
@@ -141,14 +274,106 @@ export const useMockStore = create<MockEcrStoreState>()(
   persist(
     (set) => ({
       role: 'learner',
-      activeSection: 'overview',
+      activeSection: 'home',
       ecr: cloneInitialEcr(),
+      rewards: createInitialMomentumState(),
+      authSession: createInitialAuthSession(),
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
 
       setRole: (role) => set({ role }),
 
       setActiveSection: (activeSection) => set({ activeSection }),
+
+      loginAccount: ({ email, role, displayName, targetSection }) =>
+        set((state) => {
+          const fallbackName =
+            role === 'doctor' ? state.ecr.learner.mentorName : state.ecr.learner.name;
+          return {
+            role,
+            activeSection: targetSection ?? 'overview',
+            authSession: {
+              isAuthenticated: true,
+              email: email.trim() || state.authSession.email,
+              displayName: displayName?.trim() || fallbackName,
+              isCustomRegistered: state.authSession.isCustomRegistered,
+            },
+          };
+        }),
+
+      registerAccount: ({ fullName, email, role, gradeOrCredential, school }) =>
+        set((state) => {
+          const cleanName = fullName.trim() || 'Alex Mokoena';
+          const firstName = cleanName.split(/\s+/)[0] || cleanName;
+          const initials = cleanName
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('');
+
+          return {
+            role,
+            activeSection: 'overview',
+            lastSavedAt: new Date().toISOString(),
+            authSession: {
+              isAuthenticated: true,
+              email: email.trim(),
+              displayName: cleanName,
+              isCustomRegistered: true,
+            },
+            ecr: {
+              ...state.ecr,
+              learner:
+                role === 'learner'
+                  ? {
+                      ...state.ecr.learner,
+                      name: cleanName,
+                      preferredName: firstName,
+                      grade: gradeOrCredential?.trim() || state.ecr.learner.grade,
+                      school: school?.trim() || state.ecr.learner.school,
+                      avatarInitials: initials || state.ecr.learner.avatarInitials,
+                    }
+                  : {
+                      ...state.ecr.learner,
+                      mentorName: cleanName,
+                      mentorCredential:
+                        gradeOrCredential?.trim() ||
+                        state.ecr.learner.mentorCredential,
+                    },
+            },
+          };
+        }),
+
+      logoutToHome: () =>
+        set((state) => ({
+          activeSection: 'home',
+          authSession: {
+            ...state.authSession,
+            isAuthenticated: false,
+          },
+        })),
+
+      awardMomentumTask: (taskId, points, sourceLabel) =>
+        set((state) => ({
+          lastSavedAt: new Date().toISOString(),
+          rewards: applyMomentumPoints(state.rewards, taskId, points, sourceLabel),
+        })),
+
+      dismissRewardCelebration: () =>
+        set((state) => ({
+          rewards: {
+            ...state.rewards,
+            lastCelebration: null,
+          },
+        })),
+
+      setChallengerCapacity: (capacity) =>
+        set((state) => ({
+          rewards: {
+            ...state.rewards,
+            challengerCapacity: Math.max(25, Math.round(capacity)),
+          },
+        })),
 
       updateEmotionalMapping: (updates) =>
         set((state) => ({
@@ -169,6 +394,12 @@ export const useMockStore = create<MockEcrStoreState>()(
       saveDiscoveryFirstContact: ({ intake, emotionalMapping }) =>
         set((state) => ({
           lastSavedAt: new Date().toISOString(),
+          rewards: applyMomentumPoints(
+            state.rewards,
+            'discovery-first-contact',
+            DISCOVERY_FIRST_CONTACT_POINTS,
+            'First Contact Baseline Profile'
+          ),
           ecr: {
             ...state.ecr,
             discovery: {
@@ -285,79 +516,136 @@ export const useMockStore = create<MockEcrStoreState>()(
         }),
 
       setMicroTaskStatus: (reportId, taskId, status) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          ecr: {
-            ...state.ecr,
-            diagnosis: {
-              ...state.ecr.diagnosis,
-              reports: state.ecr.diagnosis.reports.map((report) =>
-                report.id !== reportId
-                  ? report
-                  : {
-                      ...report,
-                      assignedExplorationMicroTasks:
-                        report.assignedExplorationMicroTasks.map((task) =>
-                          task.id === taskId ? { ...task, status } : task
-                        ),
-                    }
-              ),
+        set((state) => {
+          const targetReport = state.ecr.diagnosis.reports.find(
+            (r) => r.id === reportId
+          );
+          const targetTask = targetReport?.assignedExplorationMicroTasks.find(
+            (t) => t.id === taskId
+          );
+          const nextRewards =
+            status === 'completed' && targetTask
+              ? applyMomentumPoints(
+                  state.rewards,
+                  `microtask:${taskId}`,
+                  MICRO_TASK_POINTS,
+                  targetTask.title
+                )
+              : state.rewards;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
+            ecr: {
+              ...state.ecr,
+              diagnosis: {
+                ...state.ecr.diagnosis,
+                reports: state.ecr.diagnosis.reports.map((report) =>
+                  report.id !== reportId
+                    ? report
+                    : {
+                        ...report,
+                        assignedExplorationMicroTasks:
+                          report.assignedExplorationMicroTasks.map((task) =>
+                            task.id === taskId ? { ...task, status } : task
+                          ),
+                      }
+                ),
+              },
             },
-          },
-        })),
+          };
+        }),
 
       cycleMicroTaskStatus: (reportId, taskId) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          ecr: {
-            ...state.ecr,
-            diagnosis: {
-              ...state.ecr.diagnosis,
-              reports: state.ecr.diagnosis.reports.map((report) =>
-                report.id !== reportId
-                  ? report
-                  : {
-                      ...report,
-                      assignedExplorationMicroTasks:
-                        report.assignedExplorationMicroTasks.map((task) =>
-                          task.id === taskId
-                            ? { ...task, status: NEXT_STATUS[task.status] }
-                            : task
-                        ),
-                    }
-              ),
+        set((state) => {
+          const targetReport = state.ecr.diagnosis.reports.find(
+            (r) => r.id === reportId
+          );
+          const targetTask = targetReport?.assignedExplorationMicroTasks.find(
+            (t) => t.id === taskId
+          );
+          const nextStatus = targetTask ? NEXT_STATUS[targetTask.status] : 'not_started';
+          const nextRewards =
+            nextStatus === 'completed' && targetTask
+              ? applyMomentumPoints(
+                  state.rewards,
+                  `microtask:${taskId}`,
+                  MICRO_TASK_POINTS,
+                  targetTask.title
+                )
+              : state.rewards;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
+            ecr: {
+              ...state.ecr,
+              diagnosis: {
+                ...state.ecr.diagnosis,
+                reports: state.ecr.diagnosis.reports.map((report) =>
+                  report.id !== reportId
+                    ? report
+                    : {
+                        ...report,
+                        assignedExplorationMicroTasks:
+                          report.assignedExplorationMicroTasks.map((task) =>
+                            task.id === taskId
+                              ? { ...task, status: nextStatus }
+                              : task
+                          ),
+                      }
+                ),
+              },
             },
-          },
-        })),
+          };
+        }),
 
       completeMicroTaskWithReflection: (reportId, taskId, reflection) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          ecr: {
-            ...state.ecr,
-            diagnosis: {
-              ...state.ecr.diagnosis,
-              reports: state.ecr.diagnosis.reports.map((report) =>
-                report.id !== reportId
-                  ? report
-                  : {
-                      ...report,
-                      assignedExplorationMicroTasks:
-                        report.assignedExplorationMicroTasks.map((task) =>
-                          task.id === taskId
-                            ? {
-                                ...task,
-                                status: 'completed',
-                                learnerReflection: reflection.trim(),
-                                completedAt: todayIso(),
-                              }
-                            : task
-                        ),
-                    }
-              ),
+        set((state) => {
+          const targetReport = state.ecr.diagnosis.reports.find(
+            (r) => r.id === reportId
+          );
+          const targetTask = targetReport?.assignedExplorationMicroTasks.find(
+            (t) => t.id === taskId
+          );
+          const nextRewards = targetTask
+            ? applyMomentumPoints(
+                state.rewards,
+                `microtask:${taskId}`,
+                MICRO_TASK_POINTS,
+                targetTask.title
+              )
+            : state.rewards;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
+            ecr: {
+              ...state.ecr,
+              diagnosis: {
+                ...state.ecr.diagnosis,
+                reports: state.ecr.diagnosis.reports.map((report) =>
+                  report.id !== reportId
+                    ? report
+                    : {
+                        ...report,
+                        assignedExplorationMicroTasks:
+                          report.assignedExplorationMicroTasks.map((task) =>
+                            task.id === taskId
+                              ? {
+                                  ...task,
+                                  status: 'completed',
+                                  learnerReflection: reflection.trim(),
+                                  completedAt: todayIso(),
+                                }
+                              : task
+                          ),
+                      }
+                ),
+              },
             },
-          },
-        })),
+          };
+        }),
 
       toggleCareerShortlist: (reportId) =>
         set((state) => ({
@@ -469,46 +757,77 @@ export const useMockStore = create<MockEcrStoreState>()(
         }),
 
       setModuleStatus: (moduleId, status) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          ecr: {
-            ...state.ecr,
-            curriculum: {
-              ...state.ecr.curriculum,
-              growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
-                mod.id === moduleId ? { ...mod, status } : mod
-              ),
-              roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
-                ms.linkedModuleId === moduleId
-                  ? { ...ms, completed: status === 'completed' }
-                  : ms
-              ),
+        set((state) => {
+          const targetMod = state.ecr.curriculum.growthPlanModules.find(
+            (m) => m.id === moduleId
+          );
+          const nextRewards =
+            status === 'completed' && targetMod
+              ? applyMomentumPoints(
+                  state.rewards,
+                  `module:${moduleId}`,
+                  MODULE_TYPE_POINTS[targetMod.type],
+                  targetMod.title
+                )
+              : state.rewards;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
+            ecr: {
+              ...state.ecr,
+              curriculum: {
+                ...state.ecr.curriculum,
+                growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
+                  mod.id === moduleId ? { ...mod, status } : mod
+                ),
+                roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
+                  ms.linkedModuleId === moduleId
+                    ? { ...ms, completed: status === 'completed' }
+                    : ms
+                ),
+              },
             },
-          },
-        })),
+          };
+        }),
 
       completeModuleSubmission: (moduleId, payload) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          ecr: {
-            ...state.ecr,
-            curriculum: {
-              ...state.ecr.curriculum,
-              growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
-                mod.id === moduleId
-                  ? {
-                      ...mod,
-                      status: 'completed',
-                      ...payload,
-                    }
-                  : mod
-              ),
-              roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
-                ms.linkedModuleId === moduleId ? { ...ms, completed: true } : ms
-              ),
+        set((state) => {
+          const targetMod = state.ecr.curriculum.growthPlanModules.find(
+            (m) => m.id === moduleId
+          );
+          const nextRewards = targetMod
+            ? applyMomentumPoints(
+                state.rewards,
+                `module:${moduleId}`,
+                MODULE_TYPE_POINTS[targetMod.type],
+                targetMod.title
+              )
+            : state.rewards;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
+            ecr: {
+              ...state.ecr,
+              curriculum: {
+                ...state.ecr.curriculum,
+                growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
+                  mod.id === moduleId
+                    ? {
+                        ...mod,
+                        status: 'completed',
+                        ...payload,
+                      }
+                    : mod
+                ),
+                roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
+                  ms.linkedModuleId === moduleId ? { ...ms, completed: true } : ms
+                ),
+              },
             },
-          },
-        })),
+          };
+        }),
 
       toggleRoadmapMilestone: (milestoneId) =>
         set((state) => {
@@ -517,8 +836,31 @@ export const useMockStore = create<MockEcrStoreState>()(
           );
           if (!target) return state;
           const nextCompleted = !target.completed;
+          const linkedMod = target.linkedModuleId
+            ? state.ecr.curriculum.growthPlanModules.find(
+                (m) => m.id === target.linkedModuleId
+              )
+            : undefined;
+
+          const nextRewards = nextCompleted
+            ? linkedMod
+              ? applyMomentumPoints(
+                  state.rewards,
+                  `module:${linkedMod.id}`,
+                  MODULE_TYPE_POINTS[linkedMod.type],
+                  linkedMod.title
+                )
+              : applyMomentumPoints(
+                  state.rewards,
+                  `milestone:${target.id}`,
+                  MILESTONE_POINTS,
+                  target.title
+                )
+            : state.rewards;
+
           return {
             lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
             ecr: {
               ...state.ecr,
               curriculum: {
@@ -584,6 +926,12 @@ export const useMockStore = create<MockEcrStoreState>()(
       bookNextCheckin: ({ date, time, mode, agendaFocus }) =>
         set((state) => ({
           lastSavedAt: new Date().toISOString(),
+          rewards: applyMomentumPoints(
+            state.rewards,
+            'booking:next-checkin',
+            BOOKING_POINTS,
+            '30-Min Consultation Booking'
+          ),
           ecr: {
             ...state.ecr,
             checkins: {
@@ -618,6 +966,12 @@ export const useMockStore = create<MockEcrStoreState>()(
 
           return {
             lastSavedAt: new Date().toISOString(),
+            rewards: applyMomentumPoints(
+              state.rewards,
+              'pulse-check:pre-session',
+              PULSE_CHECK_POINTS,
+              'Pre-Session Pulse Check'
+            ),
             ecr: {
               ...state.ecr,
               discovery: {
@@ -742,25 +1096,43 @@ export const useMockStore = create<MockEcrStoreState>()(
         }),
 
       toggleConsultationActionItem: (consultationId, actionId) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          ecr: {
-            ...state.ecr,
-            checkins: {
-              ...state.ecr.checkins,
-              consultations: state.ecr.checkins.consultations.map((c) =>
-                c.id !== consultationId
-                  ? c
-                  : {
-                      ...c,
-                      actionItems: c.actionItems.map((item) =>
-                        item.id === actionId ? { ...item, done: !item.done } : item
-                      ),
-                    }
-              ),
+        set((state) => {
+          const session = state.ecr.checkins.consultations.find(
+            (c) => c.id === consultationId
+          );
+          const item = session?.actionItems.find((a) => a.id === actionId);
+          const willComplete = item ? !item.done : false;
+          const nextRewards =
+            willComplete && item
+              ? applyMomentumPoints(
+                  state.rewards,
+                  `action:${actionId}`,
+                  CONSULTATION_ACTION_POINTS,
+                  item.text
+                )
+              : state.rewards;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: nextRewards,
+            ecr: {
+              ...state.ecr,
+              checkins: {
+                ...state.ecr.checkins,
+                consultations: state.ecr.checkins.consultations.map((c) =>
+                  c.id !== consultationId
+                    ? c
+                    : {
+                        ...c,
+                        actionItems: c.actionItems.map((ai) =>
+                          ai.id === actionId ? { ...ai, done: !ai.done } : ai
+                        ),
+                      }
+                ),
+              },
             },
-          },
-        })),
+          };
+        }),
 
       updateClinicalNote: (consultationId, updates) =>
         set((state) => ({
@@ -808,8 +1180,11 @@ export const useMockStore = create<MockEcrStoreState>()(
         } catch {
           // Ignore storage unavailability
         }
+        const freshEcr = cloneInitialEcr();
         set((state) => ({
-          ecr: cloneInitialEcr(),
+          ecr: freshEcr,
+          rewards: createInitialMomentumState(),
+          authSession: createInitialAuthSession(),
           lastSavedAt: new Date().toISOString(),
           resetCount: state.resetCount + 1,
         }));
@@ -817,20 +1192,30 @@ export const useMockStore = create<MockEcrStoreState>()(
     }),
     {
       name: ECR_STORAGE_KEY,
-      version: 5,
+      version: 7,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         role: state.role,
         activeSection: state.activeSection,
         ecr: state.ecr,
+        rewards: state.rewards,
+        authSession: state.authSession,
         lastSavedAt: state.lastSavedAt,
       }),
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<MockEcrStoreState>;
         const seed = cloneInitialEcr();
+        const seedRewards = createInitialMomentumState();
+        const seedAuth = createInitialAuthSession();
         const persistedEcr = persisted.ecr;
         if (!persistedEcr) {
-          return { ...currentState, ...persisted, ecr: seed };
+          return {
+            ...currentState,
+            ...persisted,
+            ecr: seed,
+            rewards: persisted.rewards ?? seedRewards,
+            authSession: persisted.authSession ?? seedAuth,
+          };
         }
         const mergedReports = (
           persistedEcr.diagnosis?.reports ?? seed.diagnosis.reports
@@ -869,6 +1254,18 @@ export const useMockStore = create<MockEcrStoreState>()(
         return {
           ...currentState,
           ...persisted,
+          rewards: {
+            ...seedRewards,
+            ...persisted.rewards,
+            unlockedBadges:
+              persisted.rewards?.unlockedBadges ?? seedRewards.unlockedBadges,
+            rewardedTaskIds:
+              persisted.rewards?.rewardedTaskIds ?? seedRewards.rewardedTaskIds,
+          },
+          authSession: {
+            ...seedAuth,
+            ...persisted.authSession,
+          },
           ecr: {
             ...seed,
             ...persistedEcr,
@@ -956,5 +1353,48 @@ export function computeEcrMetrics(ecr: ElectronicCareerRecord) {
     earnedXp,
     unlockedBadges,
     totalBadges: ecr.graduation.achievements.length,
+  };
+}
+
+export function computeMomentumProgress(rewards: CareerMomentumState) {
+  const beginnerCap = rewards.beginnerCapacity;
+  const challengerCap = rewards.challengerCapacity;
+  const isExplorerUnlocked =
+    rewards.unlockedBadges.some((b) => b.id === 'explorer') ||
+    rewards.totalPoints >= beginnerCap;
+  const isChallengerUnlocked =
+    rewards.unlockedBadges.some((b) => b.id === 'challenger') ||
+    rewards.totalPoints >= beginnerCap + challengerCap;
+
+  const activeRankId = isExplorerUnlocked ? ('challenger' as const) : ('explorer' as const);
+  const activeRankLabel = isExplorerUnlocked ? 'Challenger' : 'Beginner';
+  const activeRankDisplay = isExplorerUnlocked
+    ? 'Rank 2 · Challenger'
+    : 'Rank 1 · Explorer (Beginner)';
+
+  const rankPoints = isExplorerUnlocked
+    ? Math.min(Math.max(0, rewards.totalPoints - beginnerCap), challengerCap)
+    : Math.min(rewards.totalPoints, beginnerCap);
+  const rankCapacity = isExplorerUnlocked ? challengerCap : beginnerCap;
+  const rankPercent = Math.min(
+    100,
+    Math.round((rankPoints / Math.max(rankCapacity, 1)) * 100)
+  );
+  const pointsRemaining = Math.max(0, rankCapacity - rankPoints);
+
+  return {
+    activeRankId,
+    activeRankLabel,
+    activeRankDisplay,
+    rankPoints,
+    rankCapacity,
+    rankPercent,
+    pointsRemaining,
+    totalPoints: rewards.totalPoints,
+    starsEarned: rewards.starsEarned,
+    isExplorerUnlocked,
+    isChallengerUnlocked,
+    unlockedBadges: rewards.unlockedBadges,
+    rewardedTaskIds: rewards.rewardedTaskIds,
   };
 }

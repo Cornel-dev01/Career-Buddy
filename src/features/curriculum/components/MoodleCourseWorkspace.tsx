@@ -15,9 +15,13 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { MODULE_RICH_CONTENT } from '../data/curriculumContent';
-import { useMockStore } from '../../../shared/store/mockStore';
+import {
+  MODULE_TYPE_POINTS,
+  useMockStore,
+} from '../../../shared/store/mockStore';
 import { LearningModule, LearningModuleType } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
 const QUARTERS = [
   { id: 'Q1: Foundation', label: 'Q1: Foundations & Subject Alignment' },
@@ -53,7 +57,7 @@ const TYPE_META: Record<
 };
 
 export const MoodleCourseWorkspace: React.FC = () => {
-  const { ecr, setModuleStatus, completeModuleSubmission } = useMockStore();
+  const { ecr, rewards, setModuleStatus, completeModuleSubmission } = useMockStore();
   const modules = ecr.curriculum.growthPlanModules;
 
   // Default to first incomplete module, or first module
@@ -168,7 +172,9 @@ export const MoodleCourseWorkspace: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-400">
                             <span>Month {mod.monthNumber}</span>
-                            <span>+{mod.xpReward} XP</span>
+                            <span className="text-[#0f766e]">
+                              +{MODULE_TYPE_POINTS[mod.type]} pts
+                            </span>
                           </div>
                           <p
                             className={`line-clamp-2 text-xs font-semibold ${
@@ -216,7 +222,13 @@ export const MoodleCourseWorkspace: React.FC = () => {
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <StatusBadge status={activeModule.status} size="md" />
+              <div className="flex flex-wrap items-center gap-2">
+                <PointRewardPill
+                  points={MODULE_TYPE_POINTS[activeModule.type]}
+                  earned={rewards.rewardedTaskIds.includes(`module:${activeModule.id}`)}
+                />
+                <StatusBadge status={activeModule.status} size="md" />
+              </div>
               <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                 <Clock className="h-3.5 w-3.5" /> {activeModule.estimatedMinutes} min · +
                 {activeModule.xpReward} XP

@@ -7,7 +7,7 @@ export type ECRStageId =
   | 'checkins'
   | 'graduation';
 
-export type NavSectionId = 'overview' | ECRStageId;
+export type NavSectionId = 'home' | 'overview' | ECRStageId;
 
 export type TaskStatus = 'not_started' | 'in_progress' | 'completed';
 
@@ -334,4 +334,41 @@ export interface ElectronicCareerRecord {
   curriculum: CurriculumStageData;
   checkins: CheckinsStageData;
   graduation: GraduationStageData;
+}
+
+export type GrowthRankId = 'explorer' | 'challenger';
+
+export type GrowthRankName = 'Explorer' | 'Challenger';
+
+export interface GrowthMilestoneBadge {
+  id: GrowthRankId;
+  title: GrowthRankName;
+  stars: number;
+  thresholdPoints: number;
+  unlockedAt?: string;
+}
+
+export interface MomentumCelebration {
+  id: string;
+  pointsAdded: number;
+  sourceLabel: string;
+  newlyUnlockedBadge?: GrowthMilestoneBadge;
+}
+
+export interface CareerMomentumState {
+  totalPoints: number;
+  currentRank: GrowthRankName;
+  beginnerCapacity: number; // Rank 1 (Explorer / Beginner): 50 pts
+  challengerCapacity: number; // Rank 2 (Challenger): 100 pts
+  starsEarned: number;
+  unlockedBadges: GrowthMilestoneBadge[];
+  rewardedTaskIds: string[];
+  lastCelebration: MomentumCelebration | null;
+}
+
+export interface AuthSession {
+  isAuthenticated: boolean;
+  displayName: string;
+  email: string;
+  isCustomRegistered: boolean;
 }

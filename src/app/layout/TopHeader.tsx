@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import {
   Stethoscope,
-  GraduationCap,
-  UserRoundCheck,
   RotateCcw,
   Menu,
   X,
   Check,
   ShieldCheck,
+  Home,
 } from 'lucide-react';
 import { useMockStore } from '../../shared/store/mockStore';
+import { MomentumStatusWidget } from '../../shared/components/MomentumStatusWidget';
 
 interface TopHeaderProps {
   mobileNavOpen: boolean;
@@ -20,7 +20,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   mobileNavOpen,
   onToggleMobileNav,
 }) => {
-  const { role, setRole, ecr, resetDemoData } = useMockStore();
+  const { role, setActiveSection, ecr, resetDemoData } = useMockStore();
   const [justReset, setJustReset] = useState(false);
 
   const handleReset = () => {
@@ -43,7 +43,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
-          <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveSection('home')}
+            className="flex items-center gap-3 text-left transition hover:opacity-85"
+            title="Return to Official Home Page"
+          >
             <div
               className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-sm transition-colors ${
                 role === 'doctor'
@@ -66,65 +71,28 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 Electronic Career Record · {ecr.learner.ecrCode}
               </p>
             </div>
-          </div>
+          </button>
         </div>
 
-        {/* Right Controls: Learner Context + Role Switcher + Reset */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          {/* Active Learner Pill */}
-          <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600 xl:flex">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal-100 font-semibold text-teal-800">
-              {ecr.learner.avatarInitials}
-            </span>
-            <div className="leading-tight">
-              <span className="font-semibold text-slate-800">
-                {ecr.learner.name}
-              </span>
-              <span className="mx-1.5 text-slate-300">|</span>
-              <span>{ecr.learner.grade}</span>
-            </div>
-          </div>
+        {/* Workspace controls */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {role === 'learner' && <MomentumStatusWidget variant="compact" />}
 
-          {/* Role Switcher */}
-          <div
-            role="group"
-            aria-label="Switch LMS View Role"
-            className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+          <button
+            type="button"
+            onClick={() => setActiveSection('home')}
+            title="Official Home Page"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white hover:text-teal-800"
           >
-            <button
-              type="button"
-              onClick={() => setRole('learner')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
-                role === 'learner'
-                  ? 'bg-teal-700 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <GraduationCap className="h-3.5 w-3.5" />
-              <span>Learner View</span>
-              <span className="hidden opacity-85 sm:inline">(Alex, Grade 10)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRole('doctor')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
-                role === 'doctor'
-                  ? 'bg-indigo-700 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <UserRoundCheck className="h-3.5 w-3.5" />
-              <span>Career Doctor View</span>
-              <span className="hidden opacity-85 sm:inline">(Dr. Sarah)</span>
-            </button>
-          </div>
+            <Home className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Home</span>
+          </button>
 
           {/* Reset Demo Data */}
           <button
             type="button"
             onClick={handleReset}
-            title="Restore initial mock ECR state and clear localStorage changes"
+            title="Restore initial mock ECR state, points, badges, and clear localStorage changes"
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
               justReset
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
@@ -160,7 +128,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             {role === 'doctor' ? (
               <span>
-                <strong>Clinical Mentor Mode (Dr. Sarah Chen):</strong> Viewing{' '}
+                <strong>Clinical Mentor Mode ({ecr.learner.mentorName}):</strong> Viewing{' '}
                 {ecr.learner.name}&apos;s full Electronic Career Record including private{' '}
                 <span className="underline decoration-indigo-300 underline-offset-2">
                   Clinical Notes &amp; Risk Flags

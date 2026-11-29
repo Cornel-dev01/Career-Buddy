@@ -11,8 +11,13 @@ import {
   Sparkles,
   Clock,
 } from 'lucide-react';
-import { useMockStore } from '../../../shared/store/mockStore';
+import {
+  BOOKING_POINTS,
+  PULSE_CHECK_POINTS,
+  useMockStore,
+} from '../../../shared/store/mockStore';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
 const BOOKING_SLOTS = [
   { date: '2026-12-03', time: '15:30 – 16:00', label: 'Thu, Dec 3 · 15:30' },
@@ -32,6 +37,7 @@ const PULSE_MOODS = [
 export const LearnerCheckinsHub: React.FC = () => {
   const {
     ecr,
+    rewards,
     bookNextCheckin,
     submitPulseCheck,
     toggleConsultationActionItem,
@@ -128,11 +134,17 @@ export const LearnerCheckinsHub: React.FC = () => {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Booking Widget */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-          <div className="flex items-center gap-2">
-            <Video className="h-5 w-5 text-teal-700" />
-            <h2 className="font-display text-lg font-bold text-slate-900">
-              Book Next 30-Min Consultation
-            </h2>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Video className="h-5 w-5 text-teal-700" />
+              <h2 className="font-display text-lg font-bold text-slate-900">
+                Book Next 30-Min Consultation
+              </h2>
+            </div>
+            <PointRewardPill
+              points={BOOKING_POINTS}
+              earned={rewards.rewardedTaskIds.includes('booking:next-checkin')}
+            />
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Pick a calm time slot after school or on Saturday morning.
@@ -223,16 +235,22 @@ export const LearnerCheckinsHub: React.FC = () => {
 
         {/* Pre-Session Pulse Check */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <HeartPulse className="h-5 w-5 text-indigo-700" />
               <h2 className="font-display text-lg font-bold text-slate-900">
                 Pre-Session Pulse Check
               </h2>
             </div>
-            <span className="text-[11px] text-slate-500">
-              Last sent: {checkins.latestPulseCheck.submittedAt}
-            </span>
+            <div className="flex items-center gap-2">
+              <PointRewardPill
+                points={PULSE_CHECK_POINTS}
+                earned={rewards.rewardedTaskIds.includes('pulse-check:pre-session')}
+              />
+              <span className="text-[11px] text-slate-500">
+                {checkins.latestPulseCheck.submittedAt}
+              </span>
+            </div>
           </div>
           <p className="mt-1 text-xs text-slate-500">
             Updates your mood, anxiety, and confidence before your chat so Dr. Sarah prepares the right agenda.

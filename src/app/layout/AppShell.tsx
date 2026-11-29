@@ -1,28 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { useMockStore } from '../../shared/store/mockStore';
+import { MomentumCelebrationToast } from '../../shared/components/MomentumCelebrationToast';
 import { buildAppPath, parseAppPath } from '../router';
 import { TopHeader } from './TopHeader';
 import { SidebarNav } from './SidebarNav';
+import { HomePage } from '../../features/home';
 import { OverviewView } from '../../features/overview';
 import { DiscoveryView } from '../../features/discovery';
 import { DiagnosisView } from '../../features/diagnosis';
 import { CurriculumView } from '../../features/curriculum';
 import { CheckinsView } from '../../features/checkins';
 import { GraduationView } from '../../features/toolkit';
-import { LandingPage } from '../../features/overview/components/LandingPage';
-import { UserRole } from '../../shared/types/ecr';
 
 export const AppShell: React.FC = () => {
   const { activeSection, role, setRole, setActiveSection } = useMockStore();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [routeReady, setRouteReady] = useState(false);
-  const [isLanding, setIsLanding] = useState(() => window.location.pathname === '/');
 
   // Hydrate role & section from URL on load and browser history navigation
   useEffect(() => {
     const applyLocation = () => {
       const parsed = parseAppPath(window.location.pathname);
-      setIsLanding(window.location.pathname === '/');
       if (parsed.role) setRole(parsed.role);
       if (parsed.section) setActiveSection(parsed.section);
     };
@@ -36,22 +34,16 @@ export const AppShell: React.FC = () => {
 
   // Keep browser URL synced with active role + section
   useEffect(() => {
-    if (!routeReady || isLanding) return;
+    if (!routeReady) return;
     const targetPath = buildAppPath(role, activeSection);
     if (window.location.pathname !== targetPath) {
       window.history.replaceState(null, '', targetPath);
     }
-  }, [role, activeSection, routeReady, isLanding]);
+  }, [role, activeSection, routeReady]);
 
-  const enterWorkspace = (nextRole: UserRole) => {
-    setRole(nextRole);
-    setActiveSection('overview');
-    setIsLanding(false);
-    window.history.pushState(null, '', nextRole === 'doctor' ? '/doctor/patient/alex/overview' : '/overview');
-  };
-
-  if (isLanding) {
-    return <LandingPage onEnter={enterWorkspace} />;
+  // Official Home Landing Page renders directly at scroll root (no overflow ancestor for OrbitalCards)
+  if (activeSection === 'home') {
+    return <HomePage />;
   }
 
   const renderSection = () => {
@@ -68,6 +60,8 @@ export const AppShell: React.FC = () => {
         return <CheckinsView />;
       case 'graduation':
         return <GraduationView />;
+      default:
+        return <OverviewView />;
     }
   };
 
@@ -103,7 +97,12 @@ export const AppShell: React.FC = () => {
 
         {/* Main Content Canvas */}
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">{renderSection()}</div>
+          <div className="mx-auto max-w-6xl">
+            <div className="no-print">
+              <MomentumCelebrationToast />
+            </div>
+            {renderSection()}
+          </div>
         </main>
       </div>
     </div>

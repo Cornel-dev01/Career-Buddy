@@ -17,7 +17,11 @@ import {
   BookOpen,
   UserCheck,
 } from 'lucide-react';
-import { useMockStore } from '../../../shared/store/mockStore';
+import {
+  DISCOVERY_CARD_POINTS,
+  useMockStore,
+} from '../../../shared/store/mockStore';
+import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 import { EmotionalGauge } from './EmotionalGauge';
 
 const HOBBY_PRESETS = [
@@ -90,8 +94,15 @@ const MOOD_CARDS = [
 type WizardStep = 1 | 2 | 3;
 
 export const LearnerFirstContactWizard: React.FC = () => {
-  const { ecr, saveDiscoveryFirstContact, setActiveSection } = useMockStore();
+  const {
+    ecr,
+    rewards,
+    awardMomentumTask,
+    saveDiscoveryFirstContact,
+    setActiveSection,
+  } = useMockStore();
   const { intake, emotionalMapping, firstContactCompleted } = ecr.discovery;
+  const isCardAwarded = (taskId: string) => rewards.rewardedTaskIds.includes(taskId);
 
   const [step, setStep] = useState<WizardStep>(1);
 
@@ -335,12 +346,20 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
           {/* Hobbies & Curiosity Tags */}
           <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <h2 className="font-display text-base font-bold text-slate-900">
-              1. What hobbies or rabbit holes energize you?
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Tap everything that feels like &ldquo;you&rdquo;, or add your own below.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  1. What hobbies or rabbit holes energize you?
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Tap everything that feels like &ldquo;you&rdquo;, or add your own below.
+                </p>
+              </div>
+              <PointRewardPill
+                points={DISCOVERY_CARD_POINTS.hobbies}
+                earned={isCardAwarded('discovery:hobbies')}
+              />
+            </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
               {allHobbyChoices.map((hobby) => {
@@ -349,7 +368,19 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   <button
                     key={hobby}
                     type="button"
-                    onClick={() => toggleItem(hobbies, setHobbies, hobby)}
+                    onClick={() => {
+                      const next = selected
+                        ? hobbies.filter((i) => i !== hobby)
+                        : [...hobbies, hobby];
+                      setHobbies(next);
+                      if (next.length > 0) {
+                        awardMomentumTask(
+                          'discovery:hobbies',
+                          DISCOVERY_CARD_POINTS.hobbies,
+                          'Hobbies & Curiosity Intake'
+                        );
+                      }
+                    }}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                       selected
                         ? 'border-teal-600 bg-teal-700 text-white shadow-xs'
@@ -363,7 +394,19 @@ export const LearnerFirstContactWizard: React.FC = () => {
               })}
             </div>
 
-            <form onSubmit={handleAddCustomHobby} className="mt-4 flex max-w-md gap-2">
+            <form
+              onSubmit={(e) => {
+                handleAddCustomHobby(e);
+                if (customHobby.trim()) {
+                  awardMomentumTask(
+                    'discovery:hobbies',
+                    DISCOVERY_CARD_POINTS.hobbies,
+                    'Hobbies & Curiosity Intake'
+                  );
+                }
+              }}
+              className="mt-4 flex max-w-md gap-2"
+            >
               <input
                 type="text"
                 value={customHobby}
@@ -382,12 +425,20 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
           {/* Subjects Loved vs Subjects Hated/Draining */}
           <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <h2 className="font-display text-base font-bold text-slate-900">
-              2. Subjects you love vs. subjects that drain you
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Be honest! Knowing what drains your battery is just as useful as knowing what you ace.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  2. Subjects you love vs. subjects that drain you
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Be honest! Knowing what drains your battery is just as useful as knowing what you ace.
+                </p>
+              </div>
+              <PointRewardPill
+                points={DISCOVERY_CARD_POINTS.subjects}
+                earned={isCardAwarded('discovery:subjects')}
+              />
+            </div>
 
             <div className="mt-4 grid gap-5 lg:grid-cols-2">
               <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4">
@@ -401,7 +452,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                       <button
                         key={`love-${subj}`}
                         type="button"
-                        onClick={() => toggleLovedSubject(subj)}
+                        onClick={() => {
+                          toggleLovedSubject(subj);
+                          awardMomentumTask(
+                            'discovery:subjects',
+                            DISCOVERY_CARD_POINTS.subjects,
+                            'Subject Affinities Intake'
+                          );
+                        }}
                         className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                           active
                             ? 'border-emerald-600 bg-emerald-600 text-white'
@@ -426,7 +484,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                       <button
                         key={`hate-${subj}`}
                         type="button"
-                        onClick={() => toggleHatedSubject(subj)}
+                        onClick={() => {
+                          toggleHatedSubject(subj);
+                          awardMomentumTask(
+                            'discovery:subjects',
+                            DISCOVERY_CARD_POINTS.subjects,
+                            'Subject Affinities Intake'
+                          );
+                        }}
                         className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                           active
                             ? 'border-amber-600 bg-amber-600 text-white'
@@ -451,14 +516,32 @@ export const LearnerFirstContactWizard: React.FC = () => {
               />
               <button
                 type="button"
-                onClick={() => handleAddCustomSubject('loved')}
+                onClick={() => {
+                  if (customSubject.trim()) {
+                    awardMomentumTask(
+                      'discovery:subjects',
+                      DISCOVERY_CARD_POINTS.subjects,
+                      'Subject Affinities Intake'
+                    );
+                  }
+                  handleAddCustomSubject('loved');
+                }}
                 className="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
               >
                 + Add to Loved
               </button>
               <button
                 type="button"
-                onClick={() => handleAddCustomSubject('hated')}
+                onClick={() => {
+                  if (customSubject.trim()) {
+                    awardMomentumTask(
+                      'discovery:subjects',
+                      DISCOVERY_CARD_POINTS.subjects,
+                      'Subject Affinities Intake'
+                    );
+                  }
+                  handleAddCustomSubject('hated');
+                }}
                 className="rounded-xl bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800"
               >
                 + Add to Draining
@@ -469,11 +552,17 @@ export const LearnerFirstContactWizard: React.FC = () => {
           {/* Far-Fetched Dreams & Role Models */}
           <section className="grid gap-5 lg:grid-cols-2">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2">
-                <Stars className="h-4 w-4 text-indigo-700" />
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  3. &ldquo;Far-Fetched Dreams&rdquo; Prompt
-                </h2>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Stars className="h-4 w-4 text-indigo-700" />
+                  <h2 className="font-display text-base font-bold text-slate-900">
+                    3. &ldquo;Far-Fetched Dreams&rdquo; Prompt
+                  </h2>
+                </div>
+                <PointRewardPill
+                  points={DISCOVERY_CARD_POINTS.dreams}
+                  earned={isCardAwarded('discovery:dreams')}
+                />
               </div>
               <p className="mt-1 text-xs text-slate-500">
                 If money, marks, or realistic expectations weren&apos;t in the room—what wild future sounds secretly amazing?
@@ -482,6 +571,15 @@ export const LearnerFirstContactWizard: React.FC = () => {
                 rows={4}
                 value={farFetchedDreams}
                 onChange={(e) => setFarFetchedDreams(e.target.value)}
+                onBlur={() => {
+                  if (farFetchedDreams.trim()) {
+                    awardMomentumTask(
+                      'discovery:dreams',
+                      DISCOVERY_CARD_POINTS.dreams,
+                      'Far-Fetched Dreams Prompt'
+                    );
+                  }
+                }}
                 placeholder="Write anything without filtering yourself..."
                 className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
               />
@@ -499,12 +597,20 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
             {/* Role Models */}
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                4. People or Creators You Admire
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Scientists, designers, athletes, YouTubers, or fictional builders.
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-base font-bold text-slate-900">
+                    4. People or Creators You Admire
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Scientists, designers, athletes, YouTubers, or fictional builders.
+                  </p>
+                </div>
+                <PointRewardPill
+                  points={DISCOVERY_CARD_POINTS.roleModels}
+                  earned={isCardAwarded('discovery:role-models')}
+                />
+              </div>
 
               <div className="mt-3 space-y-2.5">
                 {roleModels.map((rm, idx) => (
@@ -560,7 +666,16 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   />
                   <button
                     type="button"
-                    onClick={handleAddRoleModel}
+                    onClick={() => {
+                      if (newRmName.trim()) {
+                        awardMomentumTask(
+                          'discovery:role-models',
+                          DISCOVERY_CARD_POINTS.roleModels,
+                          'Role Models Intake'
+                        );
+                      }
+                      handleAddRoleModel();
+                    }}
                     className="rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
                   >
                     + Add
@@ -574,7 +689,37 @@ export const LearnerFirstContactWizard: React.FC = () => {
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => setStep(2)}
+              onClick={() => {
+                if (hobbies.length > 0) {
+                  awardMomentumTask(
+                    'discovery:hobbies',
+                    DISCOVERY_CARD_POINTS.hobbies,
+                    'Hobbies & Curiosity Intake'
+                  );
+                }
+                if (lovedSubjects.length > 0 || hatedSubjects.length > 0) {
+                  awardMomentumTask(
+                    'discovery:subjects',
+                    DISCOVERY_CARD_POINTS.subjects,
+                    'Subject Affinities Intake'
+                  );
+                }
+                if (farFetchedDreams.trim()) {
+                  awardMomentumTask(
+                    'discovery:dreams',
+                    DISCOVERY_CARD_POINTS.dreams,
+                    'Far-Fetched Dreams Prompt'
+                  );
+                }
+                if (roleModels.length > 0) {
+                  awardMomentumTask(
+                    'discovery:role-models',
+                    DISCOVERY_CARD_POINTS.roleModels,
+                    'Role Models Intake'
+                  );
+                }
+                setStep(2);
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
             >
               <span>Continue to Emotional Mapping</span>
@@ -602,9 +747,15 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
           {/* Mood Cards */}
           <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <h2 className="font-display text-base font-bold text-slate-900">
-              1. Which mood card matches how you feel about your future today?
-            </h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 className="font-display text-base font-bold text-slate-900">
+                1. Which mood card matches how you feel about your future today?
+              </h2>
+              <PointRewardPill
+                points={DISCOVERY_CARD_POINTS.mood}
+                earned={isCardAwarded('discovery:mood')}
+              />
+            </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               {MOOD_CARDS.map((mood) => {
                 const Icon = mood.icon;
@@ -613,7 +764,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   <button
                     key={mood.id}
                     type="button"
-                    onClick={() => setSelectedMood(mood.id)}
+                    onClick={() => {
+                      setSelectedMood(mood.id);
+                      awardMomentumTask(
+                        'discovery:mood',
+                        DISCOVERY_CARD_POINTS.mood,
+                        'Mood Card Check-In'
+                      );
+                    }}
                     className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
                       active
                         ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/20'
@@ -643,9 +801,15 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
           {/* Emotional Sliders */}
           <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <h2 className="font-display text-base font-bold text-slate-900">
-              2. Check-In Gauges (1–10)
-            </h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 className="font-display text-base font-bold text-slate-900">
+                2. Check-In Gauges (1–10)
+              </h2>
+              <PointRewardPill
+                points={DISCOVERY_CARD_POINTS.gauges}
+                earned={isCardAwarded('discovery:gauges')}
+              />
+            </div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {/* Anxiety */}
               <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
@@ -663,7 +827,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   min={1}
                   max={10}
                   value={anxietyLevel}
-                  onChange={(e) => setAnxietyLevel(Number(e.target.value))}
+                  onChange={(e) => {
+                    setAnxietyLevel(Number(e.target.value));
+                    awardMomentumTask(
+                      'discovery:gauges',
+                      DISCOVERY_CARD_POINTS.gauges,
+                      'Emotional Mapping Gauges'
+                    );
+                  }}
                   className="mt-3 w-full accent-amber-600"
                 />
                 <div className="mt-1 flex justify-between text-[11px] text-slate-500">
@@ -688,7 +859,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   min={1}
                   max={10}
                   value={confidenceLevel}
-                  onChange={(e) => setConfidenceLevel(Number(e.target.value))}
+                  onChange={(e) => {
+                    setConfidenceLevel(Number(e.target.value));
+                    awardMomentumTask(
+                      'discovery:gauges',
+                      DISCOVERY_CARD_POINTS.gauges,
+                      'Emotional Mapping Gauges'
+                    );
+                  }}
                   className="mt-3 w-full accent-emerald-600"
                 />
                 <div className="mt-1 flex justify-between text-[11px] text-slate-500">
@@ -713,7 +891,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   min={1}
                   max={10}
                   value={clarityLevel}
-                  onChange={(e) => setClarityLevel(Number(e.target.value))}
+                  onChange={(e) => {
+                    setClarityLevel(Number(e.target.value));
+                    awardMomentumTask(
+                      'discovery:gauges',
+                      DISCOVERY_CARD_POINTS.gauges,
+                      'Emotional Mapping Gauges'
+                    );
+                  }}
                   className="mt-3 w-full accent-teal-700"
                 />
                 <div className="mt-1 flex justify-between text-[11px] text-slate-500">
@@ -727,12 +912,20 @@ export const LearnerFirstContactWizard: React.FC = () => {
           {/* Common Fears & Hopes */}
           <section className="grid gap-5 lg:grid-cols-2">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                3. Common Fears on Your Mind
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Select any worries you relate to—naming them makes them easier to plan around.
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-base font-bold text-slate-900">
+                    3. Common Fears on Your Mind
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Select any worries you relate to—naming them makes them easier to plan around.
+                  </p>
+                </div>
+                <PointRewardPill
+                  points={DISCOVERY_CARD_POINTS.fears}
+                  earned={isCardAwarded('discovery:fears')}
+                />
+              </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {allFearChoices.map((fear) => {
@@ -741,7 +934,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                     <button
                       key={fear}
                       type="button"
-                      onClick={() => toggleItem(recordedFears, setRecordedFears, fear)}
+                      onClick={() => {
+                        toggleItem(recordedFears, setRecordedFears, fear);
+                        awardMomentumTask(
+                          'discovery:fears',
+                          DISCOVERY_CARD_POINTS.fears,
+                          'Naming Career Fears'
+                        );
+                      }}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
                         selected
                           ? 'border-amber-500 bg-amber-100 text-amber-950'
@@ -755,7 +955,19 @@ export const LearnerFirstContactWizard: React.FC = () => {
                 })}
               </div>
 
-              <form onSubmit={handleAddCustomFear} className="mt-4 flex gap-2">
+              <form
+                onSubmit={(e) => {
+                  handleAddCustomFear(e);
+                  if (customFear.trim()) {
+                    awardMomentumTask(
+                      'discovery:fears',
+                      DISCOVERY_CARD_POINTS.fears,
+                      'Naming Career Fears'
+                    );
+                  }
+                }}
+                className="mt-4 flex gap-2"
+              >
                 <input
                   type="text"
                   value={customFear}
@@ -773,9 +985,15 @@ export const LearnerFirstContactWizard: React.FC = () => {
             </div>
 
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                4. Hopes &amp; Personal Note to Future You
-              </h2>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  4. Hopes &amp; Personal Note to Future You
+                </h2>
+                <PointRewardPill
+                  points={DISCOVERY_CARD_POINTS.hopes}
+                  earned={isCardAwarded('discovery:hopes')}
+                />
+              </div>
               <div className="mt-3 space-y-2">
                 {recordedHopes.map((hope, idx) => (
                   <div
@@ -797,7 +1015,19 @@ export const LearnerFirstContactWizard: React.FC = () => {
                 ))}
               </div>
 
-              <form onSubmit={handleAddCustomHope} className="mt-3 flex gap-2">
+              <form
+                onSubmit={(e) => {
+                  handleAddCustomHope(e);
+                  if (customHope.trim()) {
+                    awardMomentumTask(
+                      'discovery:hopes',
+                      DISCOVERY_CARD_POINTS.hopes,
+                      'Hopes & Aspirations'
+                    );
+                  }
+                }}
+                className="mt-3 flex gap-2"
+              >
                 <input
                   type="text"
                   value={customHope}
@@ -820,6 +1050,15 @@ export const LearnerFirstContactWizard: React.FC = () => {
                 type="text"
                 value={quote}
                 onChange={(e) => setQuote(e.target.value)}
+                onBlur={() => {
+                  if (quote.trim()) {
+                    awardMomentumTask(
+                      'discovery:hopes',
+                      DISCOVERY_CARD_POINTS.hopes,
+                      'Hopes & Aspirations'
+                    );
+                  }
+                }}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
               />
             </div>
@@ -838,11 +1077,42 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
             <button
               type="button"
-              onClick={handleCompleteFirstContact}
+              onClick={() => {
+                if (selectedMood) {
+                  awardMomentumTask(
+                    'discovery:mood',
+                    DISCOVERY_CARD_POINTS.mood,
+                    'Mood Card Check-In'
+                  );
+                }
+                awardMomentumTask(
+                  'discovery:gauges',
+                  DISCOVERY_CARD_POINTS.gauges,
+                  'Emotional Mapping Gauges'
+                );
+                if (recordedFears.length > 0) {
+                  awardMomentumTask(
+                    'discovery:fears',
+                    DISCOVERY_CARD_POINTS.fears,
+                    'Naming Career Fears'
+                  );
+                }
+                if (recordedHopes.length > 0 || quote.trim()) {
+                  awardMomentumTask(
+                    'discovery:hopes',
+                    DISCOVERY_CARD_POINTS.hopes,
+                    'Hopes & Aspirations'
+                  );
+                }
+                handleCompleteFirstContact();
+              }}
               className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Save &amp; Generate Baseline Learner Profile</span>
+              <span>Save &amp; Generate Baseline Profile</span>
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
+                +{DISCOVERY_CARD_POINTS.completeFirstContact} pts
+              </span>
             </button>
           </div>
         </div>

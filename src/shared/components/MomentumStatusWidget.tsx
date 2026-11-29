@@ -1,0 +1,205 @@
+import React from 'react';
+import { Award, Lock, Sparkles, Star, Trophy } from 'lucide-react';
+import {
+  computeMomentumProgress,
+  DISCOVERY_CARD_POINTS,
+  MICRO_TASK_POINTS,
+  MILESTONE_POINTS,
+  MODULE_TYPE_POINTS,
+  useMockStore,
+} from '../store/mockStore';
+
+interface MomentumStatusWidgetProps {
+  variant?: 'compact' | 'full';
+}
+
+export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
+  variant = 'full',
+}) => {
+  const { rewards } = useMockStore();
+  const progress = computeMomentumProgress(rewards);
+
+  if (variant === 'compact') {
+    return (
+      <div
+        className="hidden items-center gap-2.5 rounded-xl border border-teal-200/90 bg-[#ecfdf5] px-3 py-1.5 text-xs xl:flex"
+        title={`Career Momentum · ${progress.activeRankDisplay} (${progress.rankPoints}/${progress.rankCapacity} pts)`}
+      >
+        <div className="flex items-center gap-1 font-bold text-[#0f766e]">
+          <Trophy className="h-3.5 w-3.5 text-amber-600" />
+          <span>{progress.activeRankLabel}</span>
+        </div>
+
+        <div className="w-20">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-teal-200/80">
+            <div
+              className="h-full rounded-full bg-[#0f766e] transition-all duration-500"
+              style={{ width: `${progress.rankPercent}%` }}
+            />
+          </div>
+        </div>
+
+        <span className="font-semibold text-[#0f766e]">
+          {progress.rankPoints} / {progress.rankCapacity} pts
+        </span>
+
+        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+          <Star className="h-3 w-3 fill-amber-500 text-amber-600" />
+          {progress.starsEarned}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <section className="rounded-2xl border border-teal-200/90 bg-white p-5 shadow-xs">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        {/* Left: Active Rank & Progress Bar */}
+        <div className="flex-1 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-3 py-1 text-xs font-bold text-[#0f766e] ring-1 ring-[#0f766e]/20">
+              <Trophy className="h-3.5 w-3.5 text-amber-600" />
+              Career Momentum · {progress.activeRankDisplay}
+            </span>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+              {progress.totalPoints} total pts
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              {progress.starsEarned} {progress.starsEarned === 1 ? 'Star' : 'Stars'} Earned
+            </span>
+          </div>
+
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-display text-base font-bold text-slate-900">
+              {progress.isChallengerUnlocked
+                ? 'Challenger Milestone Mastered! Keep growing your Career Toolkit.'
+                : `${progress.rankPoints} / ${progress.rankCapacity} pts toward ${
+                    progress.isExplorerUnlocked ? 'Challenger' : 'Explorer'
+                  } Badge`}
+            </p>
+            <span className="font-display text-sm font-bold text-[#0f766e]">
+              {progress.rankPercent}%
+            </span>
+          </div>
+
+          <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                progress.activeRankId === 'challenger'
+                  ? 'bg-gradient-to-r from-indigo-600 to-teal-600'
+                  : 'bg-gradient-to-r from-teal-600 to-emerald-500'
+              }`}
+              style={{ width: `${progress.rankPercent}%` }}
+            />
+          </div>
+
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1 font-medium text-[#0f766e]">
+              <Sparkles className="h-3 w-3" />
+              Growth Milestones:
+            </span>
+            <span>Intake Cards +{DISCOVERY_CARD_POINTS.hobbies}/+{DISCOVERY_CARD_POINTS.subjects}/+{DISCOVERY_CARD_POINTS.dreams} pts</span>
+            <span>· Micro-Task +{MICRO_TASK_POINTS} pts</span>
+            <span>· LMS Modules +{MODULE_TYPE_POINTS.video}–{MODULE_TYPE_POINTS.side_project} pts</span>
+            <span>· Roadmap +{MILESTONE_POINTS} pts</span>
+          </p>
+        </div>
+
+        {/* Right: Rank Badges (Explorer ★ & Challenger ★★) */}
+        <div className="grid shrink-0 grid-cols-2 gap-3 sm:min-w-[310px]">
+          {/* Rank 1: Explorer (Beginner) */}
+          <div
+            className={`rounded-2xl border p-3.5 transition ${
+              progress.isExplorerUnlocked
+                ? 'border-emerald-300 bg-emerald-50/70'
+                : 'border-teal-200 bg-[#ecfdf5]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                  progress.isExplorerUnlocked
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-teal-100 text-[#0f766e]'
+                }`}
+              >
+                {progress.isExplorerUnlocked ? (
+                  <Award className="h-4 w-4" />
+                ) : (
+                  <Lock className="h-4 w-4" />
+                )}
+              </span>
+              <span className="inline-flex items-center gap-0.5 text-amber-500">
+                <Star
+                  className={`h-4 w-4 ${
+                    progress.isExplorerUnlocked ? 'fill-amber-400' : 'opacity-30'
+                  }`}
+                />
+              </span>
+            </div>
+            <p className="mt-2 font-display text-xs font-bold text-slate-900">
+              Rank 1 · Explorer
+            </p>
+            <p className="text-[11px] text-slate-600">
+              {progress.isExplorerUnlocked
+                ? 'Unlocked (1 Star ★)'
+                : `Beginner · ${rewards.beginnerCapacity} pts`}
+            </p>
+          </div>
+
+          {/* Rank 2: Challenger */}
+          <div
+            className={`rounded-2xl border p-3.5 transition ${
+              progress.isChallengerUnlocked
+                ? 'border-indigo-300 bg-indigo-50/70'
+                : progress.isExplorerUnlocked
+                ? 'border-indigo-200 bg-white'
+                : 'border-slate-200 bg-slate-50/70 opacity-75'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                  progress.isChallengerUnlocked
+                    ? 'bg-indigo-700 text-white'
+                    : progress.isExplorerUnlocked
+                    ? 'bg-indigo-100 text-indigo-700'
+                    : 'bg-slate-200 text-slate-500'
+                }`}
+              >
+                {progress.isChallengerUnlocked ? (
+                  <Trophy className="h-4 w-4" />
+                ) : (
+                  <Lock className="h-4 w-4" />
+                )}
+              </span>
+              <span className="inline-flex items-center gap-0.5 text-amber-500">
+                <Star
+                  className={`h-4 w-4 ${
+                    progress.isChallengerUnlocked ? 'fill-amber-400' : 'opacity-30'
+                  }`}
+                />
+                <Star
+                  className={`h-4 w-4 ${
+                    progress.isChallengerUnlocked ? 'fill-amber-400' : 'opacity-30'
+                  }`}
+                />
+              </span>
+            </div>
+            <p className="mt-2 font-display text-xs font-bold text-slate-900">
+              Rank 2 · Challenger
+            </p>
+            <p className="text-[11px] text-slate-600">
+              {progress.isChallengerUnlocked
+                ? 'Unlocked (2 Stars ★★)'
+                : progress.isExplorerUnlocked
+                ? `Active (${rewards.challengerCapacity} pts)`
+                : `Unlocks at ${rewards.beginnerCapacity} pts`}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

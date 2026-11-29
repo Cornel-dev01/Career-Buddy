@@ -13,6 +13,7 @@ import {
 import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore';
 import { ECRStageId } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { MomentumStatusWidget } from '../../../shared/components/MomentumStatusWidget';
 
 export const OverviewView: React.FC = () => {
   const { ecr, role, setActiveSection } = useMockStore();
@@ -153,6 +154,9 @@ export const OverviewView: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Career Momentum & Growth Milestones (Learner View) */}
+      {!isDoctor && <MomentumStatusWidget variant="full" />}
 
       {/* 5-Stage ECR Stepper Grid */}
       <section className="space-y-3">

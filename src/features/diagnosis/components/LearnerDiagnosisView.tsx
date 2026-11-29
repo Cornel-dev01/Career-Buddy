@@ -15,14 +15,19 @@ import {
   Bookmark,
   MessageSquareText,
 } from 'lucide-react';
-import { useMockStore } from '../../../shared/store/mockStore';
+import {
+  MICRO_TASK_POINTS,
+  useMockStore,
+} from '../../../shared/store/mockStore';
 import { CareerPossibilityReport } from '../../../shared/types/ecr';
 import { evaluateSubjectMatches } from '../../../shared/utils/subjectMatch';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
 export const LearnerDiagnosisView: React.FC = () => {
   const {
     ecr,
+    rewards,
     toggleCareerSelectedPath,
     toggleCareerShortlist,
     completeMicroTaskWithReflection,
@@ -447,7 +452,16 @@ export const LearnerDiagnosisView: React.FC = () => {
                               {task.title}
                             </h4>
                           </div>
-                          <StatusBadge status={task.status} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <PointRewardPill
+                              size="sm"
+                              points={MICRO_TASK_POINTS}
+                              earned={rewards.rewardedTaskIds.includes(
+                                `microtask:${task.id}`
+                              )}
+                            />
+                            <StatusBadge status={task.status} />
+                          </div>
                         </div>
 
                         <p className="mt-1.5 text-slate-600">{task.description}</p>

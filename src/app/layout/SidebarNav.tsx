@@ -9,7 +9,11 @@ import {
   Lock,
   Sparkles,
 } from 'lucide-react';
-import { computeEcrMetrics, useMockStore } from '../../shared/store/mockStore';
+import {
+  computeEcrMetrics,
+  computeMomentumProgress,
+  useMockStore,
+} from '../../shared/store/mockStore';
 import { ECRStageId, NavSectionId } from '../../shared/types/ecr';
 
 interface SidebarNavProps {
@@ -63,8 +67,9 @@ const STAGE_ITEMS: StageNavMeta[] = [
 ];
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
-  const { activeSection, setActiveSection, ecr, role } = useMockStore();
+  const { activeSection, setActiveSection, ecr, rewards, role } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
+  const momentum = computeMomentumProgress(rewards);
   const { emotionalMapping } = ecr.discovery;
 
   const handleSelect = (id: NavSectionId) => {
@@ -159,7 +164,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
               <span>ECR Overview</span>
             </span>
             <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200/80">
-              {metrics.earnedXp} XP
+              {momentum.rankPoints}/{momentum.rankCapacity} pts
             </span>
           </button>
         </div>
