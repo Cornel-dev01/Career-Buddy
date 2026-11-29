@@ -3,7 +3,7 @@ import { Award, Lock, Sparkles, Star, Trophy } from 'lucide-react';
 import {
   computeMomentumProgress,
   DISCOVERY_CARD_POINTS,
-  MICRO_TASK_POINTS,
+  MICRO_TASK_POINTS_BY_EFFORT,
   MILESTONE_POINTS,
   MODULE_TYPE_POINTS,
   useMockStore,
@@ -18,6 +18,9 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
 }) => {
   const { rewards } = useMockStore();
   const progress = computeMomentumProgress(rewards);
+  const microTaskPointValues = Object.values(MICRO_TASK_POINTS_BY_EFFORT);
+  const minMicroTaskPoints = Math.min(...microTaskPointValues);
+  const maxMicroTaskPoints = Math.max(...microTaskPointValues);
 
   if (variant === 'compact') {
     return (
@@ -100,7 +103,9 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
               Growth Milestones:
             </span>
             <span>Intake Cards +{DISCOVERY_CARD_POINTS.hobbies}/+{DISCOVERY_CARD_POINTS.subjects}/+{DISCOVERY_CARD_POINTS.dreams} pts</span>
-            <span>· Micro-Task +{MICRO_TASK_POINTS} pts</span>
+            <span>
+              · Micro-Task +{minMicroTaskPoints}–{maxMicroTaskPoints} pts
+            </span>
             <span>· LMS Modules +{MODULE_TYPE_POINTS.video}–{MODULE_TYPE_POINTS.side_project} pts</span>
             <span>· Roadmap +{MILESTONE_POINTS} pts</span>
           </p>

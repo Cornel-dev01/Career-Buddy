@@ -5,6 +5,7 @@ import { CURATED_CAREER_DATABASE } from '../data/careerDatabase';
 import {
   AuthSession,
   CareerMomentumState,
+  CareerPathEffort,
   CareerPossibilityReport,
   ConsultationSession,
   ElectronicCareerRecord,
@@ -28,7 +29,11 @@ export const MODULE_TYPE_POINTS: Record<LearningModuleType, number> = {
   reflection_log: 12,
   side_project: 15,
 };
-export const MICRO_TASK_POINTS = 8;
+export const MICRO_TASK_POINTS_BY_EFFORT: Record<CareerPathEffort, number> = {
+  light: 8,
+  moderate: 12,
+  challenging: 16,
+};
 export const MILESTONE_POINTS = 5;
 export const DISCOVERY_FIRST_CONTACT_POINTS = 10;
 export const PULSE_CHECK_POINTS = 10;
@@ -46,6 +51,19 @@ export const DISCOVERY_CARD_POINTS = {
   hopes: 5,
   completeFirstContact: 10,
 } as const;
+
+export const getMicroTaskPoints = (
+  report: Pick<CareerPossibilityReport, 'explorationEffort'>
+): number =>
+  MICRO_TASK_POINTS_BY_EFFORT[report.explorationEffort ?? 'moderate'];
+
+export const getCareerPathTotalPoints = (
+  report: Pick<
+    CareerPossibilityReport,
+    'explorationEffort' | 'assignedExplorationMicroTasks'
+  >
+): number =>
+  report.assignedExplorationMicroTasks.length * getMicroTaskPoints(report);
 
 export const createInitialMomentumState = (): CareerMomentumState => ({
   totalPoints: 0,
@@ -524,11 +542,11 @@ export const useMockStore = create<MockEcrStoreState>()(
             (t) => t.id === taskId
           );
           const nextRewards =
-            status === 'completed' && targetTask
+            status === 'completed' && targetReport && targetTask
               ? applyMomentumPoints(
                   state.rewards,
                   `microtask:${taskId}`,
-                  MICRO_TASK_POINTS,
+                  getMicroTaskPoints(targetReport),
                   targetTask.title
                 )
               : state.rewards;
@@ -566,11 +584,11 @@ export const useMockStore = create<MockEcrStoreState>()(
           );
           const nextStatus = targetTask ? NEXT_STATUS[targetTask.status] : 'not_started';
           const nextRewards =
-            nextStatus === 'completed' && targetTask
+            nextStatus === 'completed' && targetReport && targetTask
               ? applyMomentumPoints(
                   state.rewards,
                   `microtask:${taskId}`,
-                  MICRO_TASK_POINTS,
+                  getMicroTaskPoints(targetReport),
                   targetTask.title
                 )
               : state.rewards;
@@ -608,11 +626,11 @@ export const useMockStore = create<MockEcrStoreState>()(
           const targetTask = targetReport?.assignedExplorationMicroTasks.find(
             (t) => t.id === taskId
           );
-          const nextRewards = targetTask
+          const nextRewards = targetReport && targetTask
             ? applyMomentumPoints(
                 state.rewards,
                 `microtask:${taskId}`,
-                MICRO_TASK_POINTS,
+                getMicroTaskPoints(targetReport),
                 targetTask.title
               )
             : state.rewards;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -7,11 +7,11 @@ import {
   HeartPulse,
   LockKeyhole,
   ShieldCheck,
-  Stethoscope,
 } from 'lucide-react';
 import OrbitalCards from '../../../shared/components/OrbitalCards/OrbitalCards';
 import { useMockStore } from '../../../shared/store/mockStore';
 import { UserRole } from '../../../shared/types/ecr';
+import { RegistrationLoader } from '../../../shared/components/RegistrationLoader/RegistrationLoader';
 
 const stages = [
   {
@@ -53,6 +53,7 @@ export const HomePage: React.FC = () => {
   const [regPassword, setRegPassword] = useState('');
   const [loginEmail, setLoginEmail] = useState('alex.mokoena@willowridge.edu');
   const [loginPassword, setLoginPassword] = useState('••••••••');
+  const [registrationInProgress, setRegistrationInProgress] = useState(false);
 
   const handleRoleSelection = (selectedRole: UserRole) => {
     if (selectedRole === authRole) return;
@@ -66,13 +67,7 @@ export const HomePage: React.FC = () => {
     event.preventDefault();
     if (authTab === 'register') {
       if (!regName.trim() || !regEmail.trim()) return;
-      registerAccount({
-        fullName: regName,
-        email: regEmail,
-        role: authRole,
-        gradeOrCredential: regGradeOrCred,
-        school: authRole === 'learner' ? regSchool : undefined,
-      });
+      setRegistrationInProgress(true);
       return;
     }
 
@@ -82,17 +77,38 @@ export const HomePage: React.FC = () => {
     });
   };
 
+  const completeRegistration = useCallback(() => {
+    registerAccount({
+      fullName: regName,
+      email: regEmail,
+      role: authRole,
+      gradeOrCredential: regGradeOrCred,
+      school: authRole === 'learner' ? regSchool : undefined,
+    });
+  }, [
+    authRole,
+    regEmail,
+    regGradeOrCred,
+    regName,
+    regSchool,
+    registerAccount,
+  ]);
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <a href="/" className="flex items-center gap-3" aria-label="Career Doctor home">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-xs">
-              <Stethoscope className="h-5 w-5" />
+          <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
+            <span className="h-10 w-10 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs">
+              <img
+                src="/logo/owl-doctor.png"
+                alt=""
+                className="h-full w-full object-contain"
+              />
             </span>
             <span>
               <span className="block font-display text-lg font-bold tracking-tight text-slate-900">
-                Career Doctor
+                Career Buddy
               </span>
               <span className="block text-[11px] text-slate-500">
                 Personalized Mentorship for High Schoolers
@@ -201,9 +217,9 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        <section id="method" aria-label="The Career Doctor Method">
+        <section id="method" aria-label="The Career Buddy Method">
           <OrbitalCards
-            eyebrow="The Career Doctor Method"
+            eyebrow="The Career Buddy Method"
             headline="Turning career uncertainty into a clear, living learning roadmap."
             cardCount={6}
             background="#f8fafc"
@@ -453,8 +469,11 @@ export const HomePage: React.FC = () => {
       </main>
 
       <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
-        Career Doctor Clinical LMS · Personalized career mentorship
+        Career Buddy Clinical LMS · Personalized career mentorship
       </footer>
+      {registrationInProgress && (
+        <RegistrationLoader onComplete={completeRegistration} />
+      )}
     </div>
   );
 };

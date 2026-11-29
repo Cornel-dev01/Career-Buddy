@@ -5,6 +5,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-biomed-eng',
     title: 'Biomedical Engineer',
     cluster: 'HealthTech & Applied Science',
+    explorationEffort: 'challenging',
     matchScore: 93,
     tagline: 'Design prosthetics, wearable diagnostics, and life-improving medical devices.',
     clinicalFitRationale:
@@ -94,6 +95,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-ux-researcher',
     title: 'UX Researcher',
     cluster: 'Human-Centered Technology & Psychology',
+    explorationEffort: 'moderate',
     matchScore: 89,
     tagline: 'Uncover how real people think and feel so digital tools reduce friction and stress.',
     clinicalFitRationale:
@@ -177,6 +179,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-renewable-analyst',
     title: 'Renewable Energy Analyst',
     cluster: 'Climate Systems & Quantitative Strategy',
+    explorationEffort: 'challenging',
     matchScore: 81,
     tagline: 'Model solar, wind, and battery microgrids to power communities cleanly and reliably.',
     clinicalFitRationale:
@@ -248,6 +251,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-game-narrative',
     title: 'Game Narrative Designer',
     cluster: 'Interactive Media & Storytelling',
+    explorationEffort: 'moderate',
     matchScore: 78,
     tagline: 'Craft branching stories, dialogue systems, and world lore that respond to player agency.',
     clinicalFitRationale:
@@ -322,6 +326,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-industrial-prosthetics',
     title: 'Industrial & Assistive Product Designer',
     cluster: 'Physical Product & Bio-Design',
+    explorationEffort: 'moderate',
     matchScore: 86,
     tagline: 'Shape everyday ergonomic tools, adaptive sports gear, and calming physical hardware.',
     clinicalFitRationale:
@@ -384,6 +389,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-clinical-data',
     title: 'Health & Clinical Data Scientist',
     cluster: 'Bio-Statistics & Digital Health',
+    explorationEffort: 'challenging',
     matchScore: 76,
     tagline: 'Turn wearable and clinic health data into early-warning insights that help doctors.',
     clinicalFitRationale:
@@ -446,6 +452,7 @@ export const CURATED_CAREER_DATABASE: CareerPossibilityReport[] = [
     id: 'career-edtech-communicator',
     title: 'Science Communicator & EdTech Designer',
     cluster: 'Visual Learning & Public Science',
+    explorationEffort: 'moderate',
     matchScore: 80,
     tagline: 'Transform complex biology and physics concepts into interactive visual stories.',
     clinicalFitRationale:

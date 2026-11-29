@@ -32,13 +32,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
       <header className="relative z-20 border-b border-slate-200/80 bg-white/95">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8">
-          <a href="/" className="flex items-center gap-3" aria-label="Career Doctor home">
+          <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
               <Stethoscope className="h-5 w-5" />
             </span>
             <span>
               <span className="block font-display text-base font-bold leading-tight sm:text-lg">
-                Career Doctor
+                Career Buddy
               </span>
               <span className="block text-xs text-slate-500">Clinical Career LMS</span>
             </span>
@@ -64,7 +64,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
               Build a career you understand, choose, and grow into.
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-              Career Doctor combines career counselling, structured subject guidance,
+              Career Buddy combines career counselling, structured subject guidance,
               a living roadmap, and real mentor check-ins in one private learning record.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -98,7 +98,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
               </p>
               <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-950">
                 {authMode === 'register'
-                  ? 'Create your Career Doctor account'
+                  ? 'Create your Career Buddy account'
                   : 'Welcome back'}
               </h2>
               <p className="mt-4 max-w-md text-sm leading-6 text-slate-600">

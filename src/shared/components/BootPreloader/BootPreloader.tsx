@@ -66,7 +66,7 @@ export function BootPreloader() {
         <span />
       </div>
       <p className="cd-pulse-loader-label">
-        Preparing your Career Doctor workspace...
+        Preparing your Career Buddy workspace...
       </p>
     </div>
   );

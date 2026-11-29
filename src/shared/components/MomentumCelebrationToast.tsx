@@ -1,10 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Award, Sparkles, Star, X } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
 
 export const MomentumCelebrationToast: React.FC = () => {
   const { rewards, role, dismissRewardCelebration } = useMockStore();
   const celebration = rewards.lastCelebration;
+
+  useEffect(() => {
+    if (!celebration || role !== 'learner') return;
+
+    const timeoutId = window.setTimeout(dismissRewardCelebration, 7000);
+    return () => window.clearTimeout(timeoutId);
+  }, [celebration, dismissRewardCelebration, role]);
 
   if (!celebration || role !== 'learner') return null;
 
@@ -14,7 +21,7 @@ export const MomentumCelebrationToast: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className={`mb-5 flex items-start justify-between gap-4 rounded-2xl border p-4 shadow-sm transition ${
+      className={`pointer-events-auto absolute right-4 top-full z-50 mt-4 flex w-[calc(100vw-2rem)] max-w-md items-start justify-between gap-4 rounded-2xl border p-4 shadow-lg transition ${
         badge
           ? 'border-amber-300 bg-gradient-to-r from-amber-50 via-emerald-50 to-teal-50 text-slate-900'
           : 'border-emerald-200 bg-[#ecfdf5] text-emerald-950'

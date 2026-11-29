@@ -1,27 +1,35 @@
 import React, { useState } from 'react';
 import {
-  Stethoscope,
   RotateCcw,
   Menu,
   X,
   Check,
   ShieldCheck,
   Home,
+  Moon,
+  Settings as SettingsIcon,
+  Sun,
 } from 'lucide-react';
 import { useMockStore } from '../../shared/store/mockStore';
 import { MomentumStatusWidget } from '../../shared/components/MomentumStatusWidget';
+import { MomentumCelebrationToast } from '../../shared/components/MomentumCelebrationToast';
 
 interface TopHeaderProps {
   mobileNavOpen: boolean;
   onToggleMobileNav: () => void;
+  isDarkMode: boolean;
+  onToggleDarkMode: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   mobileNavOpen,
   onToggleMobileNav,
+  isDarkMode,
+  onToggleDarkMode,
 }) => {
   const { role, setActiveSection, ecr, resetDemoData } = useMockStore();
   const [justReset, setJustReset] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleReset = () => {
     resetDemoData();
@@ -30,7 +38,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <header className="no-print sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Brand + Mobile Nav Trigger */}
         <div className="flex items-center gap-3">
@@ -49,19 +57,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             className="flex items-center gap-3 text-left transition hover:opacity-85"
             title="Return to Official Home Page"
           >
-            <div
-              className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-sm transition-colors ${
-                role === 'doctor'
-                  ? 'bg-indigo-700 text-white'
-                  : 'bg-teal-700 text-white'
-              }`}
-            >
-              <Stethoscope className="h-5 w-5" />
+            <div className="h-10 w-10 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-sm">
+              <img
+                src="/logo/owl-doctor.png"
+                alt=""
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                  Career Doctor
+                  Career Buddy
                 </span>
                 <span className="hidden rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 sm:inline-flex">
                   Clinical LMS
@@ -75,7 +81,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
 
         {/* Workspace controls */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           {role === 'learner' && <MomentumStatusWidget variant="compact" />}
 
           <button
@@ -110,6 +116,90 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 <span className="hidden sm:inline">Reset Demo Data</span>
                 <span className="sm:hidden">Reset</span>
               </>
+            )}
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((open) => !open)}
+              aria-label="Settings"
+              aria-expanded={settingsOpen}
+              aria-controls="workspace-settings"
+              title="Settings"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+            >
+              <SettingsIcon className="h-4 w-4" />
+            </button>
+
+            {settingsOpen && (
+              <div
+                id="workspace-settings"
+                role="dialog"
+                aria-label="Settings"
+                className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-sm font-bold text-slate-900">
+                      Settings
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Personalize your workspace.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(false)}
+                    aria-label="Close settings"
+                    className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800">
+                      Dark mode
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Use a darker workspace theme.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label="Dark mode"
+                    aria-checked={isDarkMode}
+                    onClick={onToggleDarkMode}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                      isDarkMode ? 'bg-teal-700' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`dark-mode-switch-thumb inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                        isDarkMode ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={isDarkMode}
+            title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+          >
+            {isDarkMode ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
             )}
           </button>
         </div>
@@ -147,6 +237,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </span>
         </div>
       </div>
+      <MomentumCelebrationToast />
     </header>
   );
 };

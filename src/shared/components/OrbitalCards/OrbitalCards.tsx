@@ -82,7 +82,7 @@ export default function OrbitalCards({
   headlineFont = { fontFamily: "Plus Jakarta Sans", fontWeight: 700, fontSize: 40, letterSpacing: -0.8 },
   headline = "Turning career uncertainty into a clear, living learning roadmap.",
   eyebrowFont = { fontFamily: "Inter", fontWeight: 600, fontSize: 12, letterSpacing: 0.4 },
-  eyebrow = "The Career Doctor Method",
+  eyebrow = "The Career Buddy Method",
   cardCount = 6,
   titleFont = { fontFamily: "Plus Jakarta Sans", fontWeight: 600, fontSize: 18, letterSpacing: -0.18 },
   textFont = { fontFamily: "Inter", fontWeight: 400, fontSize: 15, letterSpacing: 0 },

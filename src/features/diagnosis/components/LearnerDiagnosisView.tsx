@@ -16,7 +16,8 @@ import {
   MessageSquareText,
 } from 'lucide-react';
 import {
-  MICRO_TASK_POINTS,
+  getCareerPathTotalPoints,
+  getMicroTaskPoints,
   useMockStore,
 } from '../../../shared/store/mockStore';
 import { CareerPossibilityReport } from '../../../shared/types/ecr';
@@ -117,6 +118,20 @@ export const LearnerDiagnosisView: React.FC = () => {
           const completedTasks = report.assignedExplorationMicroTasks.filter(
             (t) => t.status === 'completed'
           ).length;
+          const totalEffortMinutes = report.assignedExplorationMicroTasks.reduce(
+            (total, task) => total + task.estimatedMinutes,
+            0
+          );
+          const effortLevel = report.explorationEffort ?? 'moderate';
+          const effortLabel =
+            effortLevel.charAt(0).toUpperCase() + effortLevel.slice(1);
+          const formatEffortTime = (minutes: number) => {
+            const hours = Math.floor(minutes / 60);
+            const remainingMinutes = minutes % 60;
+            if (hours === 0) return `${minutes} min`;
+            if (remainingMinutes === 0) return `${hours} hr`;
+            return `${hours} hr ${remainingMinutes} min`;
+          };
 
           return (
             <article
@@ -185,6 +200,21 @@ export const LearnerDiagnosisView: React.FC = () => {
                     <p className="font-semibold text-slate-400">Micro-Tasks</p>
                     <p className="mt-0.5 font-bold text-indigo-700">
                       {completedTasks}/{totalTasks} done
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="rounded-xl bg-amber-50 p-2.5">
+                    <p className="font-semibold text-amber-700">Estimated Effort</p>
+                    <p className="mt-0.5 font-bold text-amber-900">
+                      {formatEffortTime(totalEffortMinutes)} · {effortLabel}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-teal-50 p-2.5">
+                    <p className="font-semibold text-teal-700">Potential Points</p>
+                    <p className="mt-0.5 font-bold text-teal-900">
+                      Up to +{getCareerPathTotalPoints(report)} points
                     </p>
                   </div>
                 </div>
@@ -455,7 +485,7 @@ export const LearnerDiagnosisView: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <PointRewardPill
                               size="sm"
-                              points={MICRO_TASK_POINTS}
+                              points={getMicroTaskPoints(activeDrawerReport)}
                               earned={rewards.rewardedTaskIds.includes(
                                 `microtask:${task.id}`
                               )}

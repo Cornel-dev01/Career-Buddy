@@ -204,7 +204,7 @@ export const YearEndSummaryDashboard: React.FC = () => {
       {/* Anxiety-to-Confidence SVG Growth Chart + Reflections Feed */}
       <div className="no-print grid gap-6 lg:grid-cols-12">
         {/* SVG Chart */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-7">
+        <section className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
@@ -359,7 +359,7 @@ export const YearEndSummaryDashboard: React.FC = () => {
         </section>
 
         {/* Logged Reflections Feed */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-5">
+        <section className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-slate-900">
               Logged Reflections Archive

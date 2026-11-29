@@ -686,7 +686,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         activitiesAndAwards: [
           'School Makerspace & Arduino Club (2025–2026)',
           'Cross-Country Trail Running Squad',
-          'Career Doctor Living Growth Plan — 50% Milestone Honors',
+          'Career Buddy Living Growth Plan — 50% Milestone Honors',
         ],
       },
       bursaryMatches: [

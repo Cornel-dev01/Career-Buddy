@@ -105,10 +105,13 @@ export interface IndustryOutlook {
   trends: string[];
 }
 
+export type CareerPathEffort = 'light' | 'moderate' | 'challenging';
+
 export interface CareerPossibilityReport {
   id: string;
   title: string;
   cluster: string;
+  explorationEffort?: CareerPathEffort;
   matchScore: number; // percentage 0-100
   tagline: string;
   clinicalFitRationale: string;
