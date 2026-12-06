@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import {
   LayoutDashboard,
   HeartPulse,
@@ -12,9 +12,16 @@ import {
 import {
   computeEcrMetrics,
   computeMomentumProgress,
+  getLevelProgress,
   useMockStore,
 } from '../../shared/store/mockStore';
 import { ECRStageId, NavSectionId } from '../../shared/types/ecr';
+
+const CompanionOwl3D = React.lazy(() =>
+  import('../../shared/components/three/CompanionOwl3D').then((m) => ({
+    default: m.CompanionOwl3D,
+  }))
+);
 
 interface SidebarNavProps {
   onSelectSection?: () => void;
@@ -32,36 +39,36 @@ const STAGE_ITEMS: StageNavMeta[] = [
   {
     id: 'discovery',
     step: 1,
-    label: 'Discovery',
-    subtitle: 'Intake & Emotional Map',
+    label: 'About Me',
+    subtitle: 'Interests & feelings',
     icon: HeartPulse,
   },
   {
     id: 'diagnosis',
     step: 2,
-    label: 'Diagnosis',
-    subtitle: '4 Possibility Reports',
+    label: 'Career Explorer',
+    subtitle: 'Fun career matches',
     icon: Compass,
   },
   {
     id: 'curriculum',
     step: 3,
-    label: 'Curriculum',
-    subtitle: '12-Mo Growth Plan',
+    label: 'My Learning Plan',
+    subtitle: 'Step-by-step quests',
     icon: BookOpenCheck,
   },
   {
     id: 'checkins',
     step: 4,
-    label: 'Check-ins',
-    subtitle: 'Hub & Roadmap Versions',
+    label: 'Mentor Check-In',
+    subtitle: 'Chat & progress',
     icon: CalendarClock,
   },
   {
     id: 'graduation',
     step: 5,
-    label: 'Year-End Toolkit',
-    subtitle: 'Review, CV & Bursaries',
+    label: 'Trophy Case',
+    subtitle: 'Badges & portfolio',
     icon: Award,
   },
 ];
@@ -70,6 +77,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
   const { activeSection, setActiveSection, ecr, rewards, role } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
   const momentum = computeMomentumProgress(rewards);
+  const levelInfo = getLevelProgress(rewards.totalPoints);
   const { emotionalMapping } = ecr.discovery;
 
   const handleSelect = (id: NavSectionId) => {
@@ -103,43 +111,81 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
   return (
     <aside className="flex h-full flex-col justify-between gap-6 p-4">
       <div className="space-y-5">
-        {/* Learner Snapshot Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+        {/* Player / Companion 3D Card */}
+        <div className="hud-panel overflow-hidden p-4 shadow-xs">
+          {!isDoctor && (
+            <div className="mb-3 overflow-hidden rounded-xl border border-teal-500/25 bg-[#090D16]">
+              <Suspense
+                fallback={
+                  <div className="flex h-28 items-center justify-center text-xs text-teal-400">
+                    Loading 3D Companion...
+                  </div>
+                }
+              >
+                <CompanionOwl3D
+                  cosmetic={rewards.equippedCosmetic ?? 'default'}
+                  celebrateKey={rewards.lastCelebration?.id}
+                  reducedMotion={rewards.reducedMotion3D}
+                  className="h-28 w-full"
+                />
+              </Suspense>
+            </div>
+          )}
+
           <div className="flex items-center gap-3">
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-game text-sm font-bold ${
                 isDoctor
                   ? 'bg-indigo-100 text-indigo-800'
-                  : 'bg-teal-100 text-teal-800'
+                  : 'bg-teal-500/15 text-teal-400 ring-1 ring-teal-400/40'
               }`}
             >
-              {ecr.learner.avatarInitials}
+              {isDoctor ? ecr.learner.avatarInitials : `L${levelInfo.level}`}
             </div>
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-bold text-slate-900">
                 {ecr.learner.name}
               </p>
-              <p className="truncate text-xs text-slate-500">
-                {ecr.learner.grade} · {ecr.learner.school}
+              <p className="truncate font-game text-[11px] font-semibold text-teal-500">
+                {isDoctor
+                  ? `${ecr.learner.grade} · ${ecr.learner.school}`
+                  : levelInfo.title}
               </p>
             </div>
           </div>
 
+          {!isDoctor && (
+            <div className="mt-3 space-y-1">
+              <div className="flex items-center justify-between font-game text-[10px] font-semibold text-slate-400">
+                <span>XP TO LV {levelInfo.level + 1}</span>
+                <span className="text-cyan-400">
+                  {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp}
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="xp-bar-glow h-full rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 transition-all duration-500"
+                  style={{ width: `${levelInfo.percent}%` }}
+                />
+              </div>
+            </div>
+          )}
+
           <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
             <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="font-game text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Confidence
               </p>
-              <p className="mt-0.5 font-display text-sm font-bold text-emerald-700">
+              <p className="mt-0.5 font-game text-sm font-bold text-emerald-500">
                 {emotionalMapping.confidenceLevel}/10
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Anxiety
+              <p className="font-game text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Calmness
               </p>
-              <p className="mt-0.5 font-display text-sm font-bold text-amber-700">
-                {emotionalMapping.anxietyLevel}/10
+              <p className="mt-0.5 font-game text-sm font-bold text-cyan-500">
+                {Math.max(1, 11 - emotionalMapping.anxietyLevel)}/10
               </p>
             </div>
           </div>
@@ -147,8 +193,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
 
         {/* Overview Button */}
         <div>
-          <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Clinic Workspace
+          <p className="mb-2 px-2 font-game text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Quest Hub
           </p>
           <button
             type="button"
@@ -161,21 +207,20 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
           >
             <span className="flex items-center gap-2.5">
               <LayoutDashboard className="h-4 w-4" />
-              <span>ECR Overview</span>
+              <span>My World Map</span>
             </span>
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200/80">
-              {momentum.rankPoints}/{momentum.rankCapacity} pts
+            <span className="rounded-full bg-white/90 px-2 py-0.5 font-game text-[11px] font-bold text-slate-600 ring-1 ring-slate-200/80">
+              {momentum.totalPoints} XP
             </span>
           </button>
         </div>
 
-        {/* 5-Stage Electronic Career Record Navigation */}
+        {/* 5-Stage Quest Journey Navigation */}
         <div>
           <div className="mb-2 flex items-center justify-between px-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              5-Stage ECR Journey
+            <p className="font-game text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Quest Stages
             </p>
-            <span className="text-[11px] font-medium text-slate-400">Moodle Track</span>
           </div>
 
           <nav aria-label="ECR Stages" className="space-y-1.5">

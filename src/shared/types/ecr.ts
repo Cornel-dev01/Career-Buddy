@@ -351,9 +351,32 @@ export interface GrowthMilestoneBadge {
   unlockedAt?: string;
 }
 
+export type CompanionCosmeticId =
+  | 'default'
+  | 'scholar_cap'
+  | 'cyber_visor'
+  | 'golden_halo'
+  | 'nebula_aura';
+
+export interface GameQuest {
+  id: string;
+  title: string;
+  description: string;
+  category: 'daily' | 'stage' | 'mastery';
+  target: number;
+  progress: number;
+  rewardXp: number;
+  rewardCoins: number;
+  claimed: boolean;
+  targetSection?: NavSectionId;
+}
+
 export interface MomentumCelebration {
   id: string;
   pointsAdded: number;
+  coinsAdded?: number;
+  comboMultiplier?: number;
+  leveledUpTo?: number;
   sourceLabel: string;
   newlyUnlockedBadge?: GrowthMilestoneBadge;
 }
@@ -367,6 +390,17 @@ export interface CareerMomentumState {
   unlockedBadges: GrowthMilestoneBadge[];
   rewardedTaskIds: string[];
   lastCelebration: MomentumCelebration | null;
+  // RPG Game Engine extensions
+  level: number;
+  careerCoins: number;
+  streakDays: number;
+  lastActiveDate: string;
+  sessionCombo: number;
+  quests: GameQuest[];
+  unlockedCosmetics: CompanionCosmeticId[];
+  equippedCosmetic: CompanionCosmeticId;
+  soundEnabled: boolean;
+  reducedMotion3D: boolean;
 }
 
 export interface AuthSession {

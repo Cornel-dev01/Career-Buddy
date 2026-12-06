@@ -18,7 +18,7 @@ export const AppShell: React.FC = () => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [routeReady, setRouteReady] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(
-    () => window.localStorage.getItem('career-buddy-theme') === 'dark'
+    () => window.localStorage.getItem('career-buddy-theme') !== 'light'
   );
 
   useLayoutEffect(() => {
@@ -85,7 +85,7 @@ export const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8FB] text-slate-800">
+    <div className="hud-grid-bg min-h-screen bg-[#F6F8FB] text-slate-800">
       <TopHeader
         mobileNavOpen={mobileNavOpen}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
@@ -114,7 +114,7 @@ export const AppShell: React.FC = () => {
               <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
-                    src="/logo/owl-doctor.png"
+                    src="/logo/owl-doctor.svg"
                     alt=""
                     className="h-9 w-9 shrink-0 rounded-lg border border-teal-200 bg-white object-contain"
                   />

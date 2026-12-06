@@ -7,9 +7,11 @@ import {
   CareerMomentumState,
   CareerPathEffort,
   CareerPossibilityReport,
+  CompanionCosmeticId,
   ConsultationSession,
   ElectronicCareerRecord,
   EmotionalMapping,
+  GameQuest,
   GrowthMilestoneBadge,
   IntakeResponses,
   LearningModuleType,
@@ -19,6 +21,7 @@ import {
   TaskStatus,
   UserRole,
 } from '../types/ecr';
+import { soundEngine } from '../utils/soundEngine';
 
 const cloneInitialEcr = (): ElectronicCareerRecord =>
   structuredClone(INITIAL_ECR_DATA);
@@ -65,6 +68,131 @@ export const getCareerPathTotalPoints = (
 ): number =>
   report.assignedExplorationMicroTasks.length * getMicroTaskPoints(report);
 
+export const COMPANION_COSMETICS: {
+  id: CompanionCosmeticId;
+  name: string;
+  description: string;
+  cost: number;
+  accent: string;
+}[] = [
+  {
+    id: 'default',
+    name: 'Classic Dr. Hoot',
+    description: 'Standard clinical mentor owl form.',
+    cost: 0,
+    accent: '#14b8a6',
+  },
+  {
+    id: 'scholar_cap',
+    name: 'Scholar Crest',
+    description: 'Academic mortarboard with glowing tassel.',
+    cost: 30,
+    accent: '#38bdf8',
+  },
+  {
+    id: 'cyber_visor',
+    name: 'Cyber Visor',
+    description: 'Holographic cyan scanner visor for future-tech quests.',
+    cost: 60,
+    accent: '#22d3ee',
+  },
+  {
+    id: 'golden_halo',
+    name: 'Vanguard Crown',
+    description: 'Orbiting gold ring of mastery.',
+    cost: 100,
+    accent: '#f59e0b',
+  },
+  {
+    id: 'nebula_aura',
+    name: 'Nebula Aura',
+    description: 'Arcane violet energy rings around your companion.',
+    cost: 140,
+    accent: '#a855f7',
+  },
+];
+
+export const getLevelFromXp = (xp: number): number => {
+  // Smooth RPG curve: Lv1 = 0, Lv2 = 25, Lv3 = 60, Lv4 = 105...
+  let level = 1;
+  let threshold = 0;
+  while (level < 20) {
+    const nextStep = 25 + (level - 1) * 15;
+    if (xp < threshold + nextStep) break;
+    threshold += nextStep;
+    level += 1;
+  }
+  return level;
+};
+
+export const getLevelProgress = (xp: number) => {
+  let level = 1;
+  let threshold = 0;
+  let step = 25;
+  while (level < 20) {
+    step = 25 + (level - 1) * 15;
+    if (xp < threshold + step) break;
+    threshold += step;
+    level += 1;
+  }
+  const currentLevelXp = xp - threshold;
+  const percent = Math.min(100, Math.round((currentLevelXp / step) * 100));
+  return {
+    level,
+    currentLevelXp,
+    nextLevelXp: step,
+    percent,
+    title: getRankTitleForLevel(level),
+  };
+};
+
+export const getRankTitleForLevel = (level: number): string => {
+  if (level >= 15) return 'Career Vanguard';
+  if (level >= 10) return 'Future Architect';
+  if (level >= 6) return 'Pathfinder Strategist';
+  if (level >= 3) return 'Quest Challenger';
+  return 'Rookie Explorer';
+};
+
+export const createInitialQuests = (): GameQuest[] => [
+  {
+    id: 'q-daily-pulse',
+    title: 'Mindset Check-In',
+    description: 'Log a mood & confidence pulse or complete any Discovery card.',
+    category: 'daily',
+    target: 1,
+    progress: 0,
+    rewardXp: 15,
+    rewardCoins: 20,
+    claimed: false,
+    targetSection: 'checkins',
+  },
+  {
+    id: 'q-stage-micro',
+    title: 'Field Explorer',
+    description: 'Complete 2 career exploration tasks or modules.',
+    category: 'stage',
+    target: 2,
+    progress: 0,
+    rewardXp: 25,
+    rewardCoins: 35,
+    claimed: false,
+    targetSection: 'diagnosis',
+  },
+  {
+    id: 'q-mastery-streak',
+    title: 'Momentum Builder',
+    description: 'Earn points from 3 learning activities in your workspace.',
+    category: 'mastery',
+    target: 3,
+    progress: 0,
+    rewardXp: 40,
+    rewardCoins: 50,
+    claimed: false,
+    targetSection: 'curriculum',
+  },
+];
+
 export const createInitialMomentumState = (): CareerMomentumState => ({
   totalPoints: 0,
   currentRank: 'Explorer',
@@ -74,6 +202,16 @@ export const createInitialMomentumState = (): CareerMomentumState => ({
   unlockedBadges: [],
   rewardedTaskIds: [],
   lastCelebration: null,
+  level: 1,
+  careerCoins: 25,
+  streakDays: 3,
+  lastActiveDate: new Date().toISOString().slice(0, 10),
+  sessionCombo: 0,
+  quests: createInitialQuests(),
+  unlockedCosmetics: ['default'],
+  equippedCosmetic: 'default',
+  soundEnabled: true,
+  reducedMotion3D: false,
 });
 
 const createInitialAuthSession = (): AuthSession => ({
@@ -93,7 +231,16 @@ function applyMomentumPoints(
     return momentum;
   }
 
-  const nextTotal = momentum.totalPoints + points;
+  const nextCombo = (momentum.sessionCombo ?? 0) + 1;
+  const comboMultiplier = nextCombo >= 3 ? 1.5 : nextCombo === 2 ? 1.25 : 1;
+  const boostedPoints = Math.round(points * comboMultiplier);
+  const coinsEarned = Math.max(5, Math.round(boostedPoints * 1.2));
+
+  const prevLevel = getLevelFromXp(momentum.totalPoints);
+  const nextTotal = momentum.totalPoints + boostedPoints;
+  const nextLevel = getLevelFromXp(nextTotal);
+  const leveledUpTo = nextLevel > prevLevel ? nextLevel : undefined;
+
   const nextRewardedIds = [...momentum.rewardedTaskIds, taskId];
   const nextBadges = [...momentum.unlockedBadges];
   let nextStars = momentum.starsEarned;
@@ -132,16 +279,43 @@ function applyMomentumPoints(
   const nextRank =
     nextTotal >= momentum.beginnerCapacity ? 'Challenger' : 'Explorer';
 
+  const nextQuests = (momentum.quests ?? createInitialQuests()).map((q) => {
+    if (q.claimed || q.progress >= q.target) return q;
+    const isPulseOrDiscovery =
+      taskId.includes('pulse') || taskId.includes('discovery');
+    if (q.id === 'q-daily-pulse' && !isPulseOrDiscovery) {
+      return q;
+    }
+    return {
+      ...q,
+      progress: Math.min(q.target, q.progress + 1),
+    };
+  });
+
+  if (leveledUpTo || newlyUnlockedBadge) {
+    soundEngine.levelUp(momentum.soundEnabled ?? true);
+  } else {
+    soundEngine.xpGain(momentum.soundEnabled ?? true);
+  }
+
   return {
     ...momentum,
     totalPoints: nextTotal,
+    level: nextLevel,
+    careerCoins: (momentum.careerCoins ?? 0) + coinsEarned,
+    sessionCombo: nextCombo,
+    lastActiveDate: today,
+    quests: nextQuests,
     currentRank: nextRank,
     starsEarned: nextStars,
     unlockedBadges: nextBadges,
     rewardedTaskIds: nextRewardedIds,
     lastCelebration: {
       id: `cel-${Date.now()}`,
-      pointsAdded: points,
+      pointsAdded: boostedPoints,
+      coinsAdded: coinsEarned,
+      comboMultiplier: comboMultiplier > 1 ? comboMultiplier : undefined,
+      leveledUpTo,
       sourceLabel,
       newlyUnlockedBadge,
     },
@@ -181,6 +355,11 @@ interface MockEcrStoreState {
   awardMomentumTask: (taskId: string, points: number, sourceLabel: string) => void;
   dismissRewardCelebration: () => void;
   setChallengerCapacity: (capacity: number) => void;
+  claimQuestReward: (questId: string) => void;
+  purchaseCosmetic: (cosmeticId: CompanionCosmeticId) => void;
+  equipCosmetic: (cosmeticId: CompanionCosmeticId) => void;
+  toggleSound: () => void;
+  toggleReducedMotion3D: () => void;
 
   // Stage 1: Discovery
   updateEmotionalMapping: (
@@ -390,6 +569,85 @@ export const useMockStore = create<MockEcrStoreState>()(
           rewards: {
             ...state.rewards,
             challengerCapacity: Math.max(25, Math.round(capacity)),
+          },
+        })),
+
+      claimQuestReward: (questId) =>
+        set((state) => {
+          const quests = state.rewards.quests ?? createInitialQuests();
+          const target = quests.find((q) => q.id === questId);
+          if (!target || target.claimed || target.progress < target.target) {
+            return state;
+          }
+          const prevLevel = getLevelFromXp(state.rewards.totalPoints);
+          const nextTotal = state.rewards.totalPoints + target.rewardXp;
+          const nextLevel = getLevelFromXp(nextTotal);
+          soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: {
+              ...state.rewards,
+              totalPoints: nextTotal,
+              level: nextLevel,
+              careerCoins: (state.rewards.careerCoins ?? 0) + target.rewardCoins,
+              quests: quests.map((q) =>
+                q.id === questId ? { ...q, claimed: true } : q
+              ),
+              lastCelebration: {
+                id: `quest-${Date.now()}`,
+                pointsAdded: target.rewardXp,
+                coinsAdded: target.rewardCoins,
+                leveledUpTo: nextLevel > prevLevel ? nextLevel : undefined,
+                sourceLabel: `Quest Claimed: ${target.title}`,
+              },
+            },
+          };
+        }),
+
+      purchaseCosmetic: (cosmeticId) =>
+        set((state) => {
+          const item = COMPANION_COSMETICS.find((c) => c.id === cosmeticId);
+          const unlocked = state.rewards.unlockedCosmetics ?? ['default'];
+          if (!item || unlocked.includes(cosmeticId)) return state;
+          if ((state.rewards.careerCoins ?? 0) < item.cost) return state;
+          soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: {
+              ...state.rewards,
+              careerCoins: state.rewards.careerCoins - item.cost,
+              unlockedCosmetics: [...unlocked, cosmeticId],
+              equippedCosmetic: cosmeticId,
+            },
+          };
+        }),
+
+      equipCosmetic: (cosmeticId) =>
+        set((state) => {
+          const unlocked = state.rewards.unlockedCosmetics ?? ['default'];
+          if (!unlocked.includes(cosmeticId)) return state;
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            rewards: {
+              ...state.rewards,
+              equippedCosmetic: cosmeticId,
+            },
+          };
+        }),
+
+      toggleSound: () =>
+        set((state) => ({
+          rewards: {
+            ...state.rewards,
+            soundEnabled: !(state.rewards.soundEnabled ?? true),
+          },
+        })),
+
+      toggleReducedMotion3D: () =>
+        set((state) => ({
+          rewards: {
+            ...state.rewards,
+            reducedMotion3D: !(state.rewards.reducedMotion3D ?? false),
           },
         })),
 
@@ -1279,6 +1537,9 @@ export const useMockStore = create<MockEcrStoreState>()(
               persisted.rewards?.unlockedBadges ?? seedRewards.unlockedBadges,
             rewardedTaskIds:
               persisted.rewards?.rewardedTaskIds ?? seedRewards.rewardedTaskIds,
+            quests: persisted.rewards?.quests ?? seedRewards.quests,
+            unlockedCosmetics:
+              persisted.rewards?.unlockedCosmetics ?? seedRewards.unlockedCosmetics,
           },
           authSession: {
             ...seedAuth,

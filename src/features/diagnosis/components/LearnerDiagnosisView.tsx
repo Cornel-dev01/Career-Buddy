@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import {
   Compass,
   Sparkles,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   TrendingUp,
   BookOpen,
   Banknote,
@@ -14,6 +13,8 @@ import {
   Check,
   Bookmark,
   MessageSquareText,
+  Target,
+  Zap,
 } from 'lucide-react';
 import {
   getCareerPathTotalPoints,
@@ -24,6 +25,12 @@ import { CareerPossibilityReport } from '../../../shared/types/ecr';
 import { evaluateSubjectMatches } from '../../../shared/utils/subjectMatch';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
+
+const CareerConstellation3D = React.lazy(() =>
+  import('../../../shared/components/three/CareerConstellation3D').then((m) => ({
+    default: m.CareerConstellation3D,
+  }))
+);
 
 export const LearnerDiagnosisView: React.FC = () => {
   const {
@@ -38,7 +45,13 @@ export const LearnerDiagnosisView: React.FC = () => {
   const { diagnosis } = ecr;
 
   const [openReportId, setOpenReportId] = useState<string | null>(null);
+  const [drawerTab, setDrawerTab] = useState<'quest' | 'subjects' | 'future'>('quest');
   const [reflectionDrafts, setReflectionDrafts] = useState<Record<string, string>>({});
+
+  const openCareerDrawer = (reportId: string) => {
+    setOpenReportId(reportId);
+    setDrawerTab('quest');
+  };
 
   const activeDrawerReport: CareerPossibilityReport | undefined =
     diagnosis.reports.find((r) => r.id === openReportId);
@@ -58,6 +71,22 @@ export const LearnerDiagnosisView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* 3D Interactive Career Constellation */}
+      <Suspense
+        fallback={
+          <div className="flex h-56 items-center justify-center rounded-2xl border border-indigo-500/30 bg-[#090D16] font-game text-xs text-indigo-300">
+            Loading 3D Career Constellation...
+          </div>
+        }
+      >
+        <CareerConstellation3D
+          reports={diagnosis.reports}
+          activeReportId={openReportId ?? undefined}
+          onSelectReport={(id) => openCareerDrawer(id)}
+          reducedMotion={rewards.reducedMotion3D}
+        />
+      </Suspense>
+
       {/* Stage Header & Primary Path Trigger Banner */}
       <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -272,324 +301,355 @@ export const LearnerDiagnosisView: React.FC = () => {
       {/* Detailed Career Drawer / Modal */}
       {activeDrawerReport && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs"
           onClick={() => setOpenReportId(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={`${activeDrawerReport.title} detailed report`}
+            aria-label={`${activeDrawerReport.title} career quest card`}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+            className="flex h-full w-full max-w-xl flex-col border-l border-teal-500/25 bg-white shadow-2xl"
           >
-            {/* Drawer Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-6 py-5">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">
-                    {activeDrawerReport.cluster}
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                    {activeDrawerReport.matchScore}% Clinical Match
-                  </span>
+            {/* Gamified Drawer Header */}
+            <div className="border-b border-slate-200 bg-slate-50/90 px-6 py-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-game text-[11px] font-bold text-indigo-500">
+                      {activeDrawerReport.cluster}
+                    </span>
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-game text-[11px] font-bold text-emerald-500">
+                      {activeDrawerReport.matchScore}% Great Fit
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 font-display text-2xl font-bold text-slate-900">
+                    {activeDrawerReport.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {activeDrawerReport.tagline}
+                  </p>
                 </div>
-                <h2 className="mt-1.5 font-display text-2xl font-bold text-slate-900">
-                  {activeDrawerReport.title}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {activeDrawerReport.tagline}
-                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenReportId(null)}
+                  aria-label="Close career quest card"
+                  className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setOpenReportId(null)}
-                aria-label="Close career detail drawer"
-                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              {/* 3-Tab Progressive Disclosure Bar */}
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab('quest')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-game text-xs font-bold transition ${
+                    drawerTab === 'quest'
+                      ? 'bg-teal-600 text-white shadow'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Quest &amp; Tasks</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab('subjects')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-game text-xs font-bold transition ${
+                    drawerTab === 'subjects'
+                      ? 'bg-teal-600 text-white shadow'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400'
+                  }`}
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>Power-Ups</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab('future')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-game text-xs font-bold transition ${
+                    drawerTab === 'future'
+                      ? 'bg-teal-600 text-white shadow'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400'
+                  }`}
+                >
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  <span>Future &amp; Pay</span>
+                </button>
+              </div>
             </div>
 
-            {/* Drawer Scrollable Body */}
-            <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-              {/* Day in the Life */}
-              <section className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
-                <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-                  <Clock className="h-4 w-4 text-teal-700" />
-                  Day-in-the-Life Overview
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-700">
-                  {activeDrawerReport.dayInTheLifeSummary}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {activeDrawerReport.keySkills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </section>
+            {/* Drawer Scrollable Body (Only 1 Focused Tab at a Time) */}
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              {drawerTab === 'quest' && (
+                <>
+                  {/* Bite-sized Day in the Life */}
+                  <section className="hud-panel p-4">
+                    <h3 className="flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-teal-500">
+                      <Clock className="h-4 w-4" />
+                      A Day in This Career
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                      {activeDrawerReport.dayInTheLifeSummary}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {activeDrawerReport.keySkills.slice(0, 4).map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-full border border-teal-500/25 bg-teal-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-teal-600"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </section>
 
-              {/* Required High School Subjects (Matches & Gaps) */}
-              <section>
-                <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-                  <BookOpen className="h-4 w-4 text-indigo-700" />
-                  Required High School Subjects vs. Your Current Subjects
-                </h3>
-                <div className="mt-3 space-y-2">
-                  {evaluateSubjectMatches(
-                    activeDrawerReport.requiredHighSchoolSubjects,
-                    ecr
-                  ).map((item) => (
-                    <div
-                      key={item.subject}
-                      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
-                        item.status === 'matched'
-                          ? 'border-emerald-200 bg-emerald-50/50'
-                          : item.status === 'in_progress'
-                          ? 'border-amber-200 bg-amber-50/50'
-                          : 'border-rose-200 bg-rose-50/40'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          {item.status === 'matched' ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <AlertTriangle className="h-4 w-4 text-amber-600" />
-                          )}
-                          <span className="font-bold text-slate-900">
-                            {item.subject}
-                          </span>
-                          <span className="text-[11px] text-slate-500">
-                            · Target {item.targetGrade}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 pl-6 text-[11px] text-slate-600">
-                          {item.note}
-                        </p>
-                      </div>
-
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                          item.status === 'matched'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : item.status === 'in_progress'
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-rose-100 text-rose-800'
-                        }`}
-                      >
-                        {item.status === 'matched'
-                          ? 'Subject Match'
-                          : item.status === 'in_progress'
-                          ? 'Needs Lift'
-                          : 'Subject Gap'}
+                  {/* Playable Micro-Task Quests */}
+                  <section>
+                    <div className="flex items-center justify-between">
+                      <h3 className="flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-amber-500">
+                        <Target className="h-4 w-4" />
+                        Try-It Mini Quests
+                      </h3>
+                      <span className="text-[11px] text-slate-500">
+                        Complete to earn XP &amp; Coins
                       </span>
                     </div>
-                  ))}
-                </div>
-              </section>
 
-              {/* Industry Outlook & Salary Bands */}
-              <section className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 p-4 text-xs">
-                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
-                    <TrendingUp className="h-4 w-4 text-emerald-700" />
-                    Industry Outlook
-                  </p>
-                  <p className="mt-1.5 font-semibold text-emerald-700">
-                    {activeDrawerReport.industryOutlook.growthRate} ·{' '}
-                    {activeDrawerReport.industryOutlook.demandLevel}
-                  </p>
-                  <p className="mt-1.5 leading-relaxed text-slate-600">
-                    {activeDrawerReport.industryOutlook.summary}
-                  </p>
-                  <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] text-slate-600">
-                    {activeDrawerReport.industryOutlook.trends.map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                </div>
+                    <div className="mt-3 space-y-3">
+                      {activeDrawerReport.assignedExplorationMicroTasks.map((task) => {
+                        const draftValue =
+                          reflectionDrafts[task.id] ?? task.learnerReflection ?? '';
 
-                <div className="rounded-2xl border border-slate-200 p-4 text-xs">
-                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
-                    <Banknote className="h-4 w-4 text-teal-700" />
-                    Salary Expectations
-                  </p>
-                  <dl className="mt-2.5 space-y-2">
-                    <div className="flex justify-between gap-2 border-b border-slate-100 pb-1.5">
-                      <dt className="text-slate-500">Entry Level</dt>
-                      <dd className="font-semibold text-slate-800">
-                        {activeDrawerReport.salaryBands.entry}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2 border-b border-slate-100 pb-1.5">
-                      <dt className="text-slate-500">Mid Career</dt>
-                      <dd className="font-semibold text-slate-800">
-                        {activeDrawerReport.salaryBands.mid}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-500">Senior</dt>
-                      <dd className="font-semibold text-slate-800">
-                        {activeDrawerReport.salaryBands.senior}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="mt-2 text-[10px] text-slate-400">
-                    {activeDrawerReport.salaryBands.currencyNote}
-                  </p>
-                </div>
-              </section>
-
-              {/* Assigned Exploration Micro-Tasks with Reflection Completion */}
-              <section>
-                <div className="flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-                    <Sparkles className="h-4 w-4 text-amber-600" />
-                    2-Week Exploration Micro-Tasks
-                  </h3>
-                  <span className="text-[11px] text-slate-500">
-                    Type a quick reflection to complete
-                  </span>
-                </div>
-
-                <div className="mt-3 space-y-3">
-                  {activeDrawerReport.assignedExplorationMicroTasks.map((task) => {
-                    const draftValue =
-                      reflectionDrafts[task.id] ?? task.learnerReflection ?? '';
-
-                    return (
-                      <div
-                        key={task.id}
-                        className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-xs"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
-                                {task.weekLabel ?? 'Week 1'}
-                              </span>
-                              <span className="text-[11px] text-slate-500">
-                                ~{task.estimatedMinutes} min
-                              </span>
+                        return (
+                          <div
+                            key={task.id}
+                            className="hud-panel p-4 text-xs"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 font-game text-[10px] font-bold text-indigo-500">
+                                    {task.weekLabel ?? 'Quest'}
+                                  </span>
+                                  <span className="text-[11px] text-slate-500">
+                                    ~{task.estimatedMinutes} min
+                                  </span>
+                                </div>
+                                <h4 className="mt-1 font-display text-sm font-bold text-slate-900">
+                                  {task.title}
+                                </h4>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <PointRewardPill
+                                  size="sm"
+                                  points={getMicroTaskPoints(activeDrawerReport)}
+                                  earned={rewards.rewardedTaskIds.includes(
+                                    `microtask:${task.id}`
+                                  )}
+                                />
+                                <StatusBadge status={task.status} />
+                              </div>
                             </div>
-                            <h4 className="mt-1 font-display text-sm font-bold text-slate-900">
-                              {task.title}
-                            </h4>
+
+                            <p className="mt-1.5 text-slate-600">{task.description}</p>
+
+                            {task.status === 'completed' ? (
+                              <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
+                                    <MessageSquareText className="h-3.5 w-3.5" />
+                                    Your Note {task.completedAt ? `(${task.completedAt})` : ''}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setMicroTaskStatus(
+                                        activeDrawerReport.id,
+                                        task.id,
+                                        'in_progress'
+                                      )
+                                    }
+                                    className="text-[11px] font-semibold text-teal-600 hover:underline"
+                                  >
+                                    Edit note
+                                  </button>
+                                </div>
+                                <p className="mt-1 text-slate-700">
+                                  {task.learnerReflection || 'Quest completed!'}
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="mt-3 space-y-2">
+                                <textarea
+                                  rows={2}
+                                  value={draftValue}
+                                  onChange={(e) =>
+                                    setReflectionDrafts((prev) => ({
+                                      ...prev,
+                                      [task.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="What did you discover or enjoy? (1–2 sentences)"
+                                  className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 outline-none focus:border-teal-500"
+                                />
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReflectionSubmit(
+                                        activeDrawerReport.id,
+                                        task.id,
+                                        task.learnerReflection
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 px-4 py-2 font-game text-xs font-bold text-slate-950 shadow transition hover:brightness-110"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                    Complete Quest
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <PointRewardPill
-                              size="sm"
-                              points={getMicroTaskPoints(activeDrawerReport)}
-                              earned={rewards.rewardedTaskIds.includes(
-                                `microtask:${task.id}`
-                              )}
-                            />
-                            <StatusBadge status={task.status} />
+                        );
+                      })}
+                    </div>
+                  </section>
+                </>
+              )}
+
+              {drawerTab === 'subjects' && (
+                <section className="space-y-3">
+                  <div>
+                    <h3 className="flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-teal-500">
+                      <BookOpen className="h-4 w-4" />
+                      School Subject Power-Ups
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Subjects that help you unlock this career path—no stress, grow at your own pace!
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {evaluateSubjectMatches(
+                      activeDrawerReport.requiredHighSchoolSubjects,
+                      ecr
+                    ).map((item) => (
+                      <div
+                        key={item.subject}
+                        className="hud-panel flex flex-wrap items-center justify-between gap-2 p-3.5 text-xs"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            {item.status === 'matched' ? (
+                              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                            ) : item.status === 'in_progress' ? (
+                              <Target className="h-4 w-4 text-cyan-500" />
+                            ) : (
+                              <Sparkles className="h-4 w-4 text-violet-500" />
+                            )}
+                            <span className="font-bold text-slate-900">
+                              {item.subject}
+                            </span>
+                            <span className="text-[11px] text-slate-500">
+                              · Goal {item.targetGrade}
+                            </span>
                           </div>
+                          <p className="mt-0.5 pl-6 text-[11px] text-slate-500">
+                            {item.note}
+                          </p>
                         </div>
 
-                        <p className="mt-1.5 text-slate-600">{task.description}</p>
-
-                        {task.status === 'completed' ? (
-                          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1 font-semibold text-emerald-900">
-                                <MessageSquareText className="h-3.5 w-3.5" />
-                                Your Reflection {task.completedAt ? `(${task.completedAt})` : ''}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setMicroTaskStatus(
-                                    activeDrawerReport.id,
-                                    task.id,
-                                    'in_progress'
-                                  )
-                                }
-                                className="text-[11px] font-semibold text-teal-800 hover:underline"
-                              >
-                                Edit reflection
-                              </button>
-                            </div>
-                            <p className="mt-1 text-emerald-950">
-                              {task.learnerReflection || 'Marked complete.'}
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="mt-3 space-y-2">
-                            <textarea
-                              rows={2}
-                              value={draftValue}
-                              onChange={(e) =>
-                                setReflectionDrafts((prev) => ({
-                                  ...prev,
-                                  [task.id]: e.target.value,
-                                }))
-                              }
-                              placeholder="Write 1–2 quick takeaways or how this task felt..."
-                              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 outline-none focus:border-teal-500"
-                            />
-                            <div className="flex items-center justify-end gap-2">
-                              {task.status === 'not_started' && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setMicroTaskStatus(
-                                      activeDrawerReport.id,
-                                      task.id,
-                                      'in_progress'
-                                    )
-                                  }
-                                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-                                >
-                                  Start Task
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleReflectionSubmit(
-                                    activeDrawerReport.id,
-                                    task.id,
-                                    task.learnerReflection
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                                Complete Micro-Task
-                              </button>
-                            </div>
-                          </div>
-                        )}
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 font-game text-[10px] font-bold uppercase ${
+                            item.status === 'matched'
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : item.status === 'in_progress'
+                              ? 'bg-cyan-500/15 text-cyan-500'
+                              : 'bg-violet-500/15 text-violet-500'
+                          }`}
+                        >
+                          {item.status === 'matched'
+                            ? 'Ready!'
+                            : item.status === 'in_progress'
+                            ? 'Level-Up Goal'
+                            : 'Bonus Subject'}
+                        </span>
                       </div>
-                    );
-                  })}
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {drawerTab === 'future' && (
+                <div className="space-y-4">
+                  {/* Visual Pay Progression Ladder */}
+                  <section className="hud-panel p-4 text-xs">
+                    <p className="flex items-center gap-1.5 font-game text-xs font-bold uppercase tracking-wider text-teal-500">
+                      <Banknote className="h-4 w-4" />
+                      Pay Growth Ladder
+                    </p>
+                    <div className="mt-3 space-y-2.5">
+                      {[
+                        { label: 'Starter', value: activeDrawerReport.salaryBands.entry, width: '40%', bar: 'bg-teal-500' },
+                        { label: 'Mid-Level', value: activeDrawerReport.salaryBands.mid, width: '70%', bar: 'bg-cyan-500' },
+                        { label: 'Senior Pro', value: activeDrawerReport.salaryBands.senior, width: '100%', bar: 'bg-amber-500' },
+                      ].map((tier) => (
+                        <div key={tier.label} className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-slate-600">{tier.label}</span>
+                            <span className="font-bold text-slate-900">{tier.value}</span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                            <div className={`h-full rounded-full ${tier.bar}`} style={{ width: tier.width }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* Future Demand Meter */}
+                  <section className="hud-panel p-4 text-xs">
+                    <p className="flex items-center gap-1.5 font-game text-xs font-bold uppercase tracking-wider text-emerald-500">
+                      <TrendingUp className="h-4 w-4" />
+                      Future Job Demand
+                    </p>
+                    <p className="mt-2 font-display text-sm font-bold text-emerald-500">
+                      {activeDrawerReport.industryOutlook.growthRate} ·{' '}
+                      {activeDrawerReport.industryOutlook.demandLevel}
+                    </p>
+                    <p className="mt-1.5 leading-relaxed text-slate-600">
+                      {activeDrawerReport.industryOutlook.summary}
+                    </p>
+                    <ul className="mt-2.5 list-disc space-y-1 pl-4 text-[11px] text-slate-500">
+                      {activeDrawerReport.industryOutlook.trends.slice(0, 2).map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </section>
                 </div>
-              </section>
+              )}
             </div>
 
-            {/* Drawer Sticky Footer */}
+            {/* Simplified Sticky Footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
               <button
                 type="button"
                 onClick={() => toggleCareerSelectedPath(activeDrawerReport.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold transition ${
                   activeDrawerReport.isSelectedPath
-                    ? 'bg-teal-700 text-white hover:bg-teal-800'
-                    : 'border border-teal-300 bg-white text-teal-800 hover:bg-teal-50'
+                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                    : 'border border-teal-400 bg-white text-teal-700 hover:bg-teal-50'
                 }`}
               >
                 <Star className="h-4 w-4" />
                 {activeDrawerReport.isSelectedPath
-                  ? 'Selected as Primary Path (Click to Remove)'
-                  : 'Select as Primary Path'}
+                  ? 'Picked! ✓'
+                  : 'Pick This Career'}
               </button>
 
               <button
@@ -599,9 +659,9 @@ export const LearnerDiagnosisView: React.FC = () => {
                   setOpenReportId(null);
                   setActiveSection('curriculum');
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 px-5 py-2.5 font-game text-xs font-bold uppercase tracking-wider text-slate-950 shadow transition hover:brightness-110 disabled:opacity-50"
               >
-                <span>Trigger Stage 3: Curriculum ({selectedPrimaryReports.length}/2)</span>
+                <span>Go to Learning Plan</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>

@@ -1,45 +1,24 @@
-import React, { useCallback, useState } from 'react';
+import React, { Suspense, useCallback, useState } from 'react';
 import {
   ArrowRight,
   Award,
   CheckCircle2,
+  Gamepad2,
   GraduationCap,
   HeartPulse,
   LockKeyhole,
-  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import OrbitalCards from '../../../shared/components/OrbitalCards/OrbitalCards';
 import { useMockStore } from '../../../shared/store/mockStore';
 import { UserRole } from '../../../shared/types/ecr';
 import { RegistrationLoader } from '../../../shared/components/RegistrationLoader/RegistrationLoader';
 
-const stages = [
-  {
-    step: '01',
-    title: 'Discovery Intake',
-    description: 'Map interests, strengths, and confidence without exam stress.',
-  },
-  {
-    step: '02',
-    title: 'Possibility Diagnosis',
-    description: 'Explore matched career paths through practical micro-tasks.',
-  },
-  {
-    step: '03',
-    title: 'Living Growth Plan',
-    description: 'Build a 12-month learning plan with subject guidance.',
-  },
-  {
-    step: '04',
-    title: 'Monthly Check-Ins',
-    description: 'Review progress and adjust the plan with a mentor.',
-  },
-  {
-    step: '05',
-    title: 'Graduation Toolkit',
-    description: 'Bring together projects, a CV, and bursary opportunities.',
-  },
-];
+const CompanionOwl3D = React.lazy(() =>
+  import('../../../shared/components/three/CompanionOwl3D').then((m) => ({
+    default: m.CompanionOwl3D,
+  }))
+);
 
 export const HomePage: React.FC = () => {
   const { loginAccount, registerAccount } = useMockStore();
@@ -95,42 +74,42 @@ export const HomePage: React.FC = () => {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div className="hud-grid-bg min-h-screen bg-[#090D16] text-slate-100">
+      <header className="sticky top-0 z-30 border-b border-teal-500/20 bg-[#090D16]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
-            <span className="h-10 w-10 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs">
+            <span className="h-10 w-10 overflow-hidden rounded-xl border border-teal-400/40 bg-slate-900 shadow-xs">
               <img
-                src="/logo/owl-doctor.png"
+                src="/logo/owl-doctor.svg"
                 alt=""
                 className="h-full w-full object-contain"
               />
             </span>
             <span>
-              <span className="block font-display text-lg font-bold tracking-tight text-slate-900">
+              <span className="block font-display text-lg font-bold tracking-tight text-white">
                 Career Buddy
               </span>
-              <span className="block text-[11px] text-slate-500">
-                Personalized Mentorship for High Schoolers
+              <span className="block font-game text-[11px] uppercase tracking-wider text-teal-400">
+                Career Quest · Mentorship RPG
               </span>
             </span>
           </a>
-          <nav className="hidden items-center gap-6 text-xs font-semibold text-slate-600 sm:flex">
-            <a href="#method" className="transition hover:text-teal-700">
+          <nav className="hidden items-center gap-6 text-xs font-semibold text-slate-300 sm:flex">
+            <a href="#method" className="transition hover:text-teal-400">
               The Method
             </a>
-            <a href="#journey" className="transition hover:text-teal-700">
-              The ECR Journey
+            <a href="#journey" className="transition hover:text-teal-400">
+              Quest Map
             </a>
-            <a href="#auth" className="transition hover:text-teal-700">
-              Register / Sign In
+            <a href="#auth" className="transition hover:text-teal-400">
+              Press Start
             </a>
           </nav>
           <a
             href="#auth"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 px-4 py-2 font-game text-xs font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-teal-500/20 transition hover:brightness-110"
           >
-            Register / Sign In
+            Press Start
             <ArrowRight className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -140,38 +119,42 @@ export const HomePage: React.FC = () => {
         <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 lg:py-16">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-800">
-                <HeartPulse className="h-3.5 w-3.5" />
-                A clearer path, one calm step at a time
+              <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/40 bg-teal-500/10 px-3.5 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-300">
+                <Gamepad2 className="h-3.5 w-3.5" />
+                Level Up Your Future · Career Quest LMS
               </span>
-              <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1]">
-                Build a career you understand, choose, and grow into.
+              <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:leading-[1.1]">
+                Build a career you{' '}
+                <span className="bg-gradient-to-r from-teal-300 via-cyan-300 to-indigo-300 bg-clip-text text-transparent">
+                  explore, master, and level up
+                </span>{' '}
+                into.
               </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-                Explore career possibilities, connect school subjects to future
-                goals, and follow a living learning plan with regular mentor
-                check-ins.
+              <p className="max-w-2xl text-base leading-relaxed text-slate-300">
+                Explore 3D career constellations, earn XP and Career Coins,
+                complete daily quests, and follow a living learning roadmap with
+                your 3D companion Dr. Hoot.
               </p>
               <a
                 href="#auth"
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 px-5 py-3 font-game text-sm font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-teal-500/25 transition hover:brightness-110"
               >
                 <GraduationCap className="h-4 w-4" />
-                Create Account or Sign In
+                Create Player or Sign In
                 <ArrowRight className="h-4 w-4" />
               </a>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-xs font-medium text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-xs font-medium text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <HeartPulse className="h-4 w-4 text-teal-700" />
-                  Emotional mapping
+                  <HeartPulse className="h-4 w-4 text-teal-400" />
+                  RPG Emotional Stats
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-teal-700" />
-                  Personal learning record
+                  <Sparkles className="h-4 w-4 text-cyan-400" />
+                  Interactive 3D Worlds
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Award className="h-4 w-4 text-amber-600" />
-                  Milestones and growth
+                  <Award className="h-4 w-4 text-amber-400" />
+                  3D Trophy Vault &amp; Quests
                 </span>
               </div>
             </div>
@@ -179,38 +162,50 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-5">
               <div
                 id="journey"
-                className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm"
+                className="rounded-3xl border border-teal-500/30 bg-[#131C31]/90 p-6 shadow-2xl backdrop-blur-md"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div className="overflow-hidden rounded-2xl border border-teal-500/25 bg-[#090D16]">
+                  <Suspense
+                    fallback={
+                      <div className="flex h-56 items-center justify-center font-game text-xs text-teal-400">
+                        Summoning Dr. Hoot 3D...
+                      </div>
+                    }
+                  >
+                    <CompanionOwl3D
+                      cosmetic="golden_halo"
+                      className="h-56 w-full"
+                    />
+                  </Suspense>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                      Electronic Career Record
+                    <p className="font-game text-xs font-bold uppercase tracking-wider text-teal-400">
+                      Meet Dr. Hoot
                     </p>
-                    <h2 className="mt-0.5 font-display text-lg font-bold text-slate-900">
-                      A five-stage learning journey
-                    </h2>
+                    <p className="mt-0.5 text-sm font-semibold text-white">
+                      Your 3D Career Quest Buddy
+                    </p>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    Grade 9–12
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 font-game text-xs font-bold text-emerald-300">
+                    Grades 4–12
                   </span>
                 </div>
-                <div className="mt-4 space-y-3 text-xs">
-                  {stages.map((stage) => (
-                    <div
-                      key={stage.step}
-                      className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-3"
-                    >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-700 font-display text-xs font-bold text-white">
-                        {stage.step}
-                      </span>
-                      <div>
-                        <p className="font-display font-bold text-slate-900">
-                          {stage.title}
-                        </p>
-                        <p className="text-slate-600">{stage.description}</p>
-                      </div>
-                    </div>
-                  ))}
+
+                <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="rounded-xl border border-slate-700/60 bg-slate-900/70 p-2.5">
+                    <p className="font-game font-bold text-teal-300">01. Map</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">Know yourself</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-700/60 bg-slate-900/70 p-2.5">
+                    <p className="font-game font-bold text-cyan-300">02. Explore</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">Try 3D paths</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-700/60 bg-slate-900/70 p-2.5">
+                    <p className="font-game font-bold text-amber-300">03. Grow</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">Earn trophies</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -220,11 +215,11 @@ export const HomePage: React.FC = () => {
         <section id="method" aria-label="The Career Buddy Method">
           <OrbitalCards
             eyebrow="The Career Buddy Method"
-            headline="Turning career uncertainty into a clear, living learning roadmap."
+            headline="Turning career uncertainty into a clear, living learning quest."
             cardCount={6}
-            background="#f8fafc"
-            card="#ffffff"
-            ink="#0f172a"
+            background="#090D16"
+            card="#131C31"
+            ink="#f1f5f9"
           />
         </section>
 

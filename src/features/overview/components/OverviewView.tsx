@@ -1,29 +1,35 @@
-import React from 'react';
+import React, { Suspense, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
   CalendarClock,
-  CheckCircle2,
   Compass,
   HeartPulse,
   Lock,
+  Palette,
   Sparkles,
+  Swords,
+  Target,
   Award,
 } from 'lucide-react';
 import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore';
 import { ECRStageId } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
-import { MomentumStatusWidget } from '../../../shared/components/MomentumStatusWidget';
+import { ActiveQuestBoard, RpgStatsAndShop } from './GameHubWidgets';
+
+const CareerWorldMap3D = React.lazy(() =>
+  import('../../../shared/components/three/CareerWorldMap3D').then((m) => ({
+    default: m.CareerWorldMap3D,
+  }))
+);
+
+type LearnerHubTab = 'quests' | 'shop' | 'stages';
 
 export const OverviewView: React.FC = () => {
-  const { ecr, role, setActiveSection } = useMockStore();
+  const { ecr, rewards, role, setActiveSection } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
   const isDoctor = role === 'doctor';
-
-  const selectedCareers = ecr.diagnosis.reports.filter((r) => r.isSelectedPath);
-  const nextModules = ecr.curriculum.growthPlanModules
-    .filter((m) => m.status !== 'completed')
-    .slice(0, 2);
+  const [hubTab, setHubTab] = useState<LearnerHubTab>('quests');
 
   const stageCards: {
     id: ECRStageId;
@@ -36,325 +42,267 @@ export const OverviewView: React.FC = () => {
   }[] = [
     {
       id: 'discovery',
-      step: 'Stage 01',
-      title: 'Discovery & Emotional Map',
+      step: 'Stage 1',
+      title: isDoctor ? 'Discovery & Emotional Map' : 'About Me',
       status: ecr.discovery.status,
-      highlight: `Confidence ${ecr.discovery.emotionalMapping.confidenceLevel}/10 · Anxiety ${ecr.discovery.emotionalMapping.anxietyLevel}/10`,
-      detail: `${ecr.discovery.intake.favoriteSubjects.length} favorite subjects, ${ecr.discovery.intake.roleModels.length} role models & emotional baseline logged.`,
+      highlight: `Confidence ${ecr.discovery.emotionalMapping.confidenceLevel}/10`,
+      detail: 'Share your favorite subjects, hobbies, and how you feel.',
       icon: HeartPulse,
     },
     {
       id: 'diagnosis',
-      step: 'Stage 02',
-      title: 'Clinical Diagnosis Reports',
+      step: 'Stage 2',
+      title: isDoctor ? 'Clinical Diagnosis Reports' : 'Career Explorer',
       status: ecr.diagnosis.status,
-      highlight: `${ecr.diagnosis.reports.length} Career Possibility Reports`,
-      detail: `${metrics.completedMicroTasks}/${metrics.totalMicroTasks} exploration micro-tasks completed across top matches.`,
+      highlight: `${metrics.completedMicroTasks}/${metrics.totalMicroTasks} tasks done`,
+      detail: 'Try fun mini-tasks to test out career ideas.',
       icon: Compass,
     },
     {
       id: 'curriculum',
-      step: 'Stage 03',
-      title: '12-Month Living Curriculum',
+      step: 'Stage 3',
+      title: isDoctor ? '12-Month Living Curriculum' : 'My Learning Plan',
       status: ecr.curriculum.status,
-      highlight: `${metrics.completedModules}/${metrics.totalModules} Modules (${metrics.curriculumPercent}%)`,
-      detail: `${ecr.curriculum.subjectRecommendations.length} Grade 11–12 subject tracks aligned to selected paths.`,
+      highlight: `${metrics.curriculumPercent}% complete`,
+      detail: 'Step-by-step lessons and goals for your future.',
       icon: BookOpenCheck,
     },
     {
       id: 'checkins',
-      step: 'Stage 04',
-      title: 'Monthly Clinical Check-ins',
+      step: 'Stage 4',
+      title: isDoctor ? 'Monthly Clinical Check-ins' : 'Mentor Check-In',
       status: ecr.checkins.status,
-      highlight: `${ecr.checkins.consultations.length} Consultations Recorded`,
-      detail: isDoctor
-        ? 'Includes private clinical risk flags, parent alignment & session strategy.'
-        : `Next 30-min session on ${ecr.checkins.nextScheduledSession.date}.`,
+      highlight: `Next: ${ecr.checkins.nextScheduledSession.date}`,
+      detail: 'Check in with your mentor and share your mood.',
       icon: CalendarClock,
     },
     {
       id: 'graduation',
-      step: 'Stage 05',
-      title: 'Graduation & Career Toolkit',
+      step: 'Stage 5',
+      title: isDoctor ? 'Graduation & Career Toolkit' : 'Trophy Case',
       status: ecr.graduation.status,
-      highlight: `${metrics.unlockedBadges}/${metrics.totalBadges} Badges · ${ecr.graduation.portfolioItems.length} Projects`,
-      detail: `${ecr.graduation.careerToolkit.bursaryMatches.length} bursary matches & live high school CV preview ready.`,
+      highlight: `${metrics.unlockedBadges}/${metrics.totalBadges} badges`,
+      detail: 'See your 3D trophies, projects, and CV.',
       icon: Award,
     },
   ];
 
+  const nextActiveStage =
+    stageCards.find((s) => s.status === 'in_progress') ?? stageCards[1];
+
   return (
     <div className="space-y-6">
-      {/* Hero Summary Card */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+      {/* Clean Hero Banner with 1 Clear Primary Action */}
+      <section className="hud-panel p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                  isDoctor
-                    ? 'bg-indigo-50 text-indigo-800'
-                    : 'bg-teal-50 text-teal-800'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {isDoctor ? 'Clinician Case Overview' : 'Welcome back, Alex'}
-              </span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                {ecr.learner.grade} · {ecr.learner.school}
-              </span>
-            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-game text-xs font-bold uppercase tracking-wider ${
+                isDoctor
+                  ? 'bg-indigo-500/15 text-indigo-400'
+                  : 'bg-teal-500/15 text-teal-400'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {isDoctor ? 'Mentor Overview' : `Welcome back, ${ecr.learner.preferredName}!`}
+            </span>
 
             <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {isDoctor
-                ? `${ecr.learner.name}'s Electronic Career Record`
-                : 'Your Living Career Mentorship Hub'}
+                ? `${ecr.learner.name}'s Career Record`
+                : 'Your Career Quest World'}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
+            <p className="max-w-xl text-sm text-slate-600">
               {isDoctor
                 ? ecr.diagnosis.diagnosticSummary
-                : 'Take one calm step at a time. Explore your Career Possibility Reports, keep building your 12-month Living Growth Plan, and track how your confidence evolves.'}
+                : 'Click any island on your 3D map below to jump into a quest, or continue your current step.'}
             </p>
           </div>
 
-          {/* Quick Vital KPIs */}
-          <div className="grid shrink-0 grid-cols-3 gap-3 sm:min-w-[340px]">
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Plan Progress
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold text-teal-700">
-                {metrics.curriculumPercent}%
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {metrics.completedModules}/{metrics.totalModules} modules
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Confidence
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold text-emerald-700">
-                {ecr.discovery.emotionalMapping.confidenceLevel}
-                <span className="text-sm font-medium text-slate-400">/10</span>
-              </p>
-              <p className="text-[11px] text-emerald-700">+3 since Apr</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Readiness
-              </p>
-              <p className="mt-1 font-display text-2xl font-bold text-indigo-700">
-                {ecr.graduation.readinessScore}%
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {metrics.earnedXp} XP earned
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Career Momentum & Growth Milestones (Learner View) */}
-      {!isDoctor && <MomentumStatusWidget variant="full" />}
-
-      {/* 5-Stage ECR Stepper Grid */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-slate-900">
-            5-Stage Electronic Career Record (ECR)
-          </h2>
-          <span className="text-xs text-slate-500">
-            Click any stage to open its interactive workspace
-          </span>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {stageCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => setActiveSection(card.id)}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                      <Icon className="h-4 w-4 text-teal-700" />
-                      {card.step}
-                    </span>
-                    <StatusBadge status={card.status} />
-                  </div>
-
-                  <h3 className="mt-3 font-display text-base font-bold text-slate-900 group-hover:text-teal-800">
-                    {card.title}
-                  </h3>
-                  <p className="mt-1 text-xs font-semibold text-indigo-700">
-                    {card.highlight}
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                    {card.detail}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-end gap-1 text-xs font-semibold text-teal-700">
-                  <span>Open stage</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Two-column Bottom Split: Active Career Paths + Next Modules / Doctor Snapshot */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* Selected Career Paths */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-base font-bold text-slate-900">
-              Active Prescribed Career Paths
-            </h3>
+          {!isDoctor ? (
             <button
               type="button"
-              onClick={() => setActiveSection('diagnosis')}
-              className="text-xs font-semibold text-teal-700 hover:underline"
+              onClick={() => setActiveSection(nextActiveStage.id)}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-500 px-5 py-3.5 font-game text-sm font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-teal-500/20 transition hover:brightness-110"
             >
-              Compare all 4 reports
+              <span>Continue: {nextActiveStage.title}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <div className="flex items-center gap-3 rounded-2xl border border-indigo-200/70 bg-indigo-50/40 px-4 py-3 text-xs">
+              <span className="font-semibold text-indigo-800">
+                Plan: {metrics.curriculumPercent}%
+              </span>
+              <span className="text-slate-400">·</span>
+              <span className="font-semibold text-emerald-700">
+                Confidence: {ecr.discovery.emotionalMapping.confidenceLevel}/10
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3D Interactive Career World Map */}
+      <Suspense
+        fallback={
+          <div className="flex h-64 items-center justify-center rounded-2xl border border-teal-500/30 bg-[#090D16] font-game text-xs text-teal-400">
+            Loading 3D Career World Map...
+          </div>
+        }
+      >
+        <CareerWorldMap3D
+          stages={stageCards.map((c) => ({
+            id: c.id,
+            step: c.step,
+            label: c.title,
+            status: c.status,
+            highlight: c.highlight,
+          }))}
+          onSelectStage={(id) => setActiveSection(id)}
+          reducedMotion={rewards.reducedMotion3D}
+        />
+      </Suspense>
+
+      {/* Progressive Disclosure Tabs for Learners (Less Is More) */}
+      {!isDoctor ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHubTab('quests')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                hubTab === 'quests'
+                  ? 'bg-teal-500 text-slate-950 shadow'
+                  : 'hud-panel text-slate-500 hover:text-teal-400'
+              }`}
+            >
+              <Target className="h-4 w-4" />
+              Active Quests
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTab('shop')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                hubTab === 'shop'
+                  ? 'bg-teal-500 text-slate-950 shadow'
+                  : 'hud-panel text-slate-500 hover:text-teal-400'
+              }`}
+            >
+              <Palette className="h-4 w-4" />
+              Stats &amp; Buddy Shop
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTab('stages')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                hubTab === 'stages'
+                  ? 'bg-teal-500 text-slate-950 shadow'
+                  : 'hud-panel text-slate-500 hover:text-teal-400'
+              }`}
+            >
+              <Swords className="h-4 w-4" />
+              All 5 Stages
             </button>
           </div>
 
-          <div className="mt-4 space-y-3">
-            {selectedCareers.length === 0 ? (
-              <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">
-                No active paths selected yet. Visit the Diagnosis stage to select 1–2 paths.
-              </p>
-            ) : (
-              selectedCareers.map((career) => {
-                const doneCount = career.assignedExplorationMicroTasks.filter(
-                  (t) => t.status === 'completed'
-                ).length;
+          {hubTab === 'quests' && <ActiveQuestBoard />}
+          {hubTab === 'shop' && <RpgStatsAndShop />}
+          {hubTab === 'stages' && (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {stageCards.map((card) => {
+                const Icon = card.icon;
                 return (
-                  <div
-                    key={career.id}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4"
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => setActiveSection(card.id)}
+                    className="hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-teal-400"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
-                          {career.cluster}
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-teal-400">
+                          <Icon className="h-4 w-4" />
+                          {card.step}
                         </span>
-                        <h4 className="font-display text-sm font-bold text-slate-900">
-                          {career.title}
-                        </h4>
+                        <StatusBadge status={card.status} />
                       </div>
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                        {career.matchScore}% Fit
-                      </span>
+                      <h3 className="mt-3 font-display text-base font-bold text-slate-900">
+                        {card.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">{card.detail}</p>
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-600">{career.tagline}</p>
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>
-                        Micro-tasks: {doneCount}/
-                        {career.assignedExplorationMicroTasks.length} complete
-                      </span>
-                      <span>{career.salaryBands.entry}</span>
+                    <div className="mt-4 flex items-center justify-between text-xs font-semibold text-teal-500">
+                      <span>{card.highlight}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
-                  </div>
+                  </button>
                 );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* Right Card: Role-Aware Focus */}
-        {isDoctor ? (
-          <section className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-indigo-700" />
-                <h3 className="font-display text-base font-bold text-indigo-950">
-                  Latest Clinical Note (Doctor Only)
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveSection('checkins')}
-                className="text-xs font-semibold text-indigo-700 hover:underline"
-              >
-                Open Check-ins
-              </button>
+              })}
             </div>
-
-            {ecr.checkins.consultations[0] && (
-              <div className="mt-4 space-y-3 rounded-xl border border-indigo-100 bg-white p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-800">
-                    {ecr.checkins.consultations[0].monthLabel} (
-                    {ecr.checkins.consultations[0].date})
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-semibold uppercase text-emerald-800">
-                    Risk: {ecr.checkins.consultations[0].clinicalNotes.riskFlag}
-                  </span>
-                </div>
-                <p className="leading-relaxed text-slate-600">
-                  <strong className="text-slate-800">Observation:</strong>{' '}
-                  {ecr.checkins.consultations[0].clinicalNotes.observation}
-                </p>
-                <p className="leading-relaxed text-slate-600">
-                  <strong className="text-slate-800">Next Plan:</strong>{' '}
-                  {ecr.checkins.consultations[0].clinicalNotes.nextSessionPlan}
-                </p>
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-slate-900">
-                Up Next in Your Growth Plan
-              </h3>
-              <button
-                type="button"
-                onClick={() => setActiveSection('curriculum')}
-                className="text-xs font-semibold text-teal-700 hover:underline"
-              >
-                View all 12 months
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {nextModules.map((mod) => (
-                <div
-                  key={mod.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4"
+          )}
+        </div>
+      ) : (
+        /* Doctor / Mentor View: 5-Stage Grid + Private Clinical Note */
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {stageCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setActiveSection(card.id)}
+                  className="hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-indigo-400"
                 >
                   <div>
-                    <div className="flex items-center gap-2 text-[11px] font-semibold text-teal-700">
-                      <span>Month {mod.monthNumber}</span>
-                      <span>·</span>
-                      <span className="uppercase">{mod.type.replace('_', ' ')}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-500">
+                        <Icon className="h-4 w-4" />
+                        {card.step}
+                      </span>
+                      <StatusBadge status={card.status} />
                     </div>
-                    <h4 className="mt-1 font-display text-sm font-bold text-slate-900">
-                      {mod.title}
-                    </h4>
-                    <p className="mt-1 text-xs text-slate-600">{mod.description}</p>
+                    <h3 className="mt-3 font-display text-base font-bold text-slate-900">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1 text-xs font-semibold text-indigo-600">
+                      {card.highlight}
+                    </p>
                   </div>
-                  <StatusBadge status={mod.status} />
+                  <div className="mt-4 flex items-center justify-end gap-1 text-xs font-semibold text-indigo-600">
+                    <span>Open stage</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {ecr.checkins.consultations[0] && (
+            <section className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-indigo-700" />
+                  <h3 className="font-display text-base font-bold text-indigo-950">
+                    Latest Clinical Note (Doctor Only)
+                  </h3>
                 </div>
-              ))}
-              {nextModules.length === 0 && (
-                <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-xs font-medium text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>All 12 Living Growth Plan modules completed!</span>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-      </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('checkins')}
+                  className="text-xs font-semibold text-indigo-700 hover:underline"
+                >
+                  Open Check-ins
+                </button>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                <strong className="text-slate-800">Observation:</strong>{' '}
+                {ecr.checkins.consultations[0].clinicalNotes.observation}
+              </p>
+            </section>
+          )}
+        </div>
+      )}
     </div>
   );
 };

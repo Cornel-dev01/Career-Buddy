@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import {
   Award,
   TrendingUp,
@@ -16,6 +16,12 @@ import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore
 import { AchievementBadge } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 
+const TrophyVault3D = React.lazy(() =>
+  import('../../../shared/components/three/TrophyVault3D').then((m) => ({
+    default: m.TrophyVault3D,
+  }))
+);
+
 const BADGE_ICONS: Record<
   AchievementBadge['iconName'],
   React.ComponentType<{ className?: string }>
@@ -29,7 +35,7 @@ const BADGE_ICONS: Record<
 };
 
 export const YearEndSummaryDashboard: React.FC = () => {
-  const { ecr, role } = useMockStore();
+  const { ecr, rewards, role } = useMockStore();
   const { graduation, checkins, curriculum, diagnosis, learner } = ecr;
   const metrics = computeEcrMetrics(ecr);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -109,6 +115,22 @@ export const YearEndSummaryDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* 3D Achievement Trophy Vault */}
+      <div className="no-print">
+        <Suspense
+          fallback={
+            <div className="flex h-48 items-center justify-center rounded-2xl border border-amber-500/30 bg-[#090D16] font-game text-xs text-amber-300">
+              Loading 3D Trophy Vault...
+            </div>
+          }
+        >
+          <TrophyVault3D
+            achievements={graduation.achievements}
+            reducedMotion={rewards.reducedMotion3D}
+          />
+        </Suspense>
+      </div>
+
       {/* Celebratory Year-End Hero Banner */}
       <section className="no-print overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-xs">
         <div className="bg-gradient-to-r from-teal-700 via-teal-800 to-indigo-800 p-6 text-white">
