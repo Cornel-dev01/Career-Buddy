@@ -115,7 +115,7 @@ export const OverviewView: React.FC = () => {
             <p className="max-w-xl text-sm text-slate-600">
               {isDoctor
                 ? ecr.diagnosis.diagnosticSummary
-                : 'Click any island on your 3D map below to jump into a quest, or continue your current step.'}
+                : 'Click any hub on your 3D globe below to jump into a quest, or continue your current step.'}
             </p>
           </div>
 
@@ -145,7 +145,7 @@ export const OverviewView: React.FC = () => {
       {/* 3D Interactive Career World Map */}
       <Suspense
         fallback={
-          <div className="flex h-64 items-center justify-center rounded-2xl border border-teal-500/30 bg-[#090D16] font-game text-xs text-teal-400">
+          <div className="flex h-[430px] items-center justify-center rounded-2xl border border-slate-200 bg-[#eef4f9] font-game text-xs text-sky-600 dark:border-cyan-500/30 dark:bg-[#060b14] dark:text-cyan-400">
             Loading 3D Career World Map...
           </div>
         }
