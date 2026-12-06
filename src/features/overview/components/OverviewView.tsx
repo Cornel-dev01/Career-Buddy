@@ -1,0 +1,308 @@
+import React, { Suspense, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpenCheck,
+  CalendarClock,
+  Compass,
+  HeartPulse,
+  Lock,
+  Palette,
+  Sparkles,
+  Swords,
+  Target,
+  Award,
+} from 'lucide-react';
+import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore';
+import { ECRStageId } from '../../../shared/types/ecr';
+import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { ActiveQuestBoard, RpgStatsAndShop } from './GameHubWidgets';
+
+const CareerWorldMap3D = React.lazy(() =>
+  import('../../../shared/components/three/CareerWorldMap3D').then((m) => ({
+    default: m.CareerWorldMap3D,
+  }))
+);
+
+type LearnerHubTab = 'quests' | 'shop' | 'stages';
+
+export const OverviewView: React.FC = () => {
+  const { ecr, rewards, role, setActiveSection } = useMockStore();
+  const metrics = computeEcrMetrics(ecr);
+  const isDoctor = role === 'doctor';
+  const [hubTab, setHubTab] = useState<LearnerHubTab>('quests');
+
+  const stageCards: {
+    id: ECRStageId;
+    step: string;
+    title: string;
+    status: 'completed' | 'in_progress' | 'not_started';
+    highlight: string;
+    detail: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    {
+      id: 'discovery',
+      step: 'Stage 1',
+      title: isDoctor ? 'Discovery & Emotional Map' : 'About Me',
+      status: ecr.discovery.status,
+      highlight: `Confidence ${ecr.discovery.emotionalMapping.confidenceLevel}/10`,
+      detail: 'Share your favorite subjects, hobbies, and how you feel.',
+      icon: HeartPulse,
+    },
+    {
+      id: 'diagnosis',
+      step: 'Stage 2',
+      title: isDoctor ? 'Clinical Diagnosis Reports' : 'Career Explorer',
+      status: ecr.diagnosis.status,
+      highlight: `${metrics.completedMicroTasks}/${metrics.totalMicroTasks} tasks done`,
+      detail: 'Try fun mini-tasks to test out career ideas.',
+      icon: Compass,
+    },
+    {
+      id: 'curriculum',
+      step: 'Stage 3',
+      title: isDoctor ? '12-Month Living Curriculum' : 'My Learning Plan',
+      status: ecr.curriculum.status,
+      highlight: `${metrics.curriculumPercent}% complete`,
+      detail: 'Step-by-step lessons and goals for your future.',
+      icon: BookOpenCheck,
+    },
+    {
+      id: 'checkins',
+      step: 'Stage 4',
+      title: isDoctor ? 'Monthly Clinical Check-ins' : 'Mentor Check-In',
+      status: ecr.checkins.status,
+      highlight: `Next: ${ecr.checkins.nextScheduledSession.date}`,
+      detail: 'Check in with your mentor and share your mood.',
+      icon: CalendarClock,
+    },
+    {
+      id: 'graduation',
+      step: 'Stage 5',
+      title: isDoctor ? 'Graduation & Career Toolkit' : 'Trophy Case',
+      status: ecr.graduation.status,
+      highlight: `${metrics.unlockedBadges}/${metrics.totalBadges} badges`,
+      detail: 'See your 3D trophies, projects, and CV.',
+      icon: Award,
+    },
+  ];
+
+  const nextActiveStage =
+    stageCards.find((s) => s.status === 'in_progress') ?? stageCards[1];
+
+  return (
+    <div className="space-y-6">
+      {/* Clean Hero Banner with 1 Clear Primary Action */}
+      <section className="hud-panel p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="space-y-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-game text-xs font-bold uppercase tracking-wider ${
+                isDoctor
+                  ? 'bg-indigo-500/15 text-indigo-400'
+                  : 'bg-teal-500/15 text-teal-400'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {isDoctor ? 'Mentor Overview' : `Welcome back, ${ecr.learner.preferredName}!`}
+            </span>
+
+            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {isDoctor
+                ? `${ecr.learner.name}'s Career Record`
+                : 'Your Career Quest World'}
+            </h1>
+            <p className="max-w-xl text-sm text-slate-600">
+              {isDoctor
+                ? ecr.diagnosis.diagnosticSummary
+                : 'Click any hub on your 3D globe below to jump into a quest, or continue your current step.'}
+            </p>
+          </div>
+
+          {!isDoctor ? (
+            <button
+              type="button"
+              onClick={() => setActiveSection(nextActiveStage.id)}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-500 px-5 py-3.5 font-game text-sm font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-teal-500/20 transition hover:brightness-110"
+            >
+              <span>Continue: {nextActiveStage.title}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <div className="flex items-center gap-3 rounded-2xl border border-indigo-200/70 bg-indigo-50/40 px-4 py-3 text-xs">
+              <span className="font-semibold text-indigo-800">
+                Plan: {metrics.curriculumPercent}%
+              </span>
+              <span className="text-slate-400">·</span>
+              <span className="font-semibold text-emerald-700">
+                Confidence: {ecr.discovery.emotionalMapping.confidenceLevel}/10
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3D Interactive Career World Map */}
+      <Suspense
+        fallback={
+          <div className="flex h-[430px] items-center justify-center rounded-2xl border border-slate-200 bg-[#eef4f9] font-game text-xs text-sky-600 dark:border-cyan-500/30 dark:bg-[#060b14] dark:text-cyan-400">
+            Loading 3D Career World Map...
+          </div>
+        }
+      >
+        <CareerWorldMap3D
+          stages={stageCards.map((c) => ({
+            id: c.id,
+            step: c.step,
+            label: c.title,
+            status: c.status,
+            highlight: c.highlight,
+          }))}
+          onSelectStage={(id) => setActiveSection(id)}
+          reducedMotion={rewards.reducedMotion3D}
+        />
+      </Suspense>
+
+      {/* Progressive Disclosure Tabs for Learners (Less Is More) */}
+      {!isDoctor ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHubTab('quests')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                hubTab === 'quests'
+                  ? 'bg-teal-500 text-slate-950 shadow'
+                  : 'hud-panel text-slate-500 hover:text-teal-400'
+              }`}
+            >
+              <Target className="h-4 w-4" />
+              Active Quests
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTab('shop')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                hubTab === 'shop'
+                  ? 'bg-teal-500 text-slate-950 shadow'
+                  : 'hud-panel text-slate-500 hover:text-teal-400'
+              }`}
+            >
+              <Palette className="h-4 w-4" />
+              Stats &amp; Buddy Shop
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTab('stages')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                hubTab === 'stages'
+                  ? 'bg-teal-500 text-slate-950 shadow'
+                  : 'hud-panel text-slate-500 hover:text-teal-400'
+              }`}
+            >
+              <Swords className="h-4 w-4" />
+              All 5 Stages
+            </button>
+          </div>
+
+          {hubTab === 'quests' && <ActiveQuestBoard />}
+          {hubTab === 'shop' && <RpgStatsAndShop />}
+          {hubTab === 'stages' && (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {stageCards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => setActiveSection(card.id)}
+                    className="hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-teal-400"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-teal-400">
+                          <Icon className="h-4 w-4" />
+                          {card.step}
+                        </span>
+                        <StatusBadge status={card.status} />
+                      </div>
+                      <h3 className="mt-3 font-display text-base font-bold text-slate-900">
+                        {card.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">{card.detail}</p>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between text-xs font-semibold text-teal-500">
+                      <span>{card.highlight}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Doctor / Mentor View: 5-Stage Grid + Private Clinical Note */
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {stageCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setActiveSection(card.id)}
+                  className="hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-indigo-400"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-500">
+                        <Icon className="h-4 w-4" />
+                        {card.step}
+                      </span>
+                      <StatusBadge status={card.status} />
+                    </div>
+                    <h3 className="mt-3 font-display text-base font-bold text-slate-900">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1 text-xs font-semibold text-indigo-600">
+                      {card.highlight}
+                    </p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-end gap-1 text-xs font-semibold text-indigo-600">
+                    <span>Open stage</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {ecr.checkins.consultations[0] && (
+            <section className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-indigo-700" />
+                  <h3 className="font-display text-base font-bold text-indigo-950">
+                    Latest Clinical Note (Doctor Only)
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('checkins')}
+                  className="text-xs font-semibold text-indigo-700 hover:underline"
+                >
+                  Open Check-ins
+                </button>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                <strong className="text-slate-800">Observation:</strong>{' '}
+                {ecr.checkins.consultations[0].clinicalNotes.observation}
+              </p>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

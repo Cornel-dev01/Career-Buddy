@@ -1,0 +1,423 @@
+import React, { useState } from 'react';
+import {
+  HeartPulse,
+  Sparkles,
+  Check,
+  Compass,
+  Stars,
+  PencilLine,
+  BookOpen,
+  UserCheck,
+} from 'lucide-react';
+import {
+  DISCOVERY_CARD_POINTS,
+  useMockStore,
+} from '../../../shared/store/mockStore';
+import { VoiceNoteClip } from '../../../shared/types/ecr';
+import { EmotionalGauge } from './EmotionalGauge';
+import { StreetStoryWizard } from './StreetStoryWizard';
+import { EmotionalMappingWizard } from './EmotionalMappingWizard';
+
+type WizardStep = 1 | 2 | 3;
+
+export const LearnerFirstContactWizard: React.FC = () => {
+  const {
+    ecr,
+    awardMomentumTask,
+    saveDiscoveryFirstContact,
+    setActiveSection,
+  } = useMockStore();
+  const { intake, emotionalMapping, firstContactCompleted } = ecr.discovery;
+
+  const [step, setStep] = useState<WizardStep>(1);
+
+  // Local draft state initialized from mockStore so learner can edit smoothly & commit on Step 3
+  const [hobbies, setHobbies] = useState<string[]>(intake.hobbies);
+  const [lovedSubjects, setLovedSubjects] = useState<string[]>(intake.favoriteSubjects);
+  const [hatedSubjects, setHatedSubjects] = useState<string[]>(intake.challengingSubjects);
+  const [farFetchedDreams, setFarFetchedDreams] = useState(intake.farFetchedDreams);
+  const [preferredWorkStyle] = useState(intake.preferredWorkStyle);
+  const [roleModels, setRoleModels] = useState(intake.roleModels);
+  const [voiceNotes, setVoiceNotes] = useState<Record<string, VoiceNoteClip>>(
+    intake.voiceNotes ?? {}
+  );
+
+  // Step 2 Emotional Mapping draft state
+  const [selectedMood, setSelectedMood] = useState(emotionalMapping.selectedMood);
+  const [anxietyLevel, setAnxietyLevel] = useState(emotionalMapping.anxietyLevel);
+  const [confidenceLevel, setConfidenceLevel] = useState(emotionalMapping.confidenceLevel);
+  const [clarityLevel, setClarityLevel] = useState(emotionalMapping.clarityLevel);
+  const [recordedFears, setRecordedFears] = useState<string[]>(
+    emotionalMapping.recordedFears
+  );
+  const [recordedHopes, setRecordedHopes] = useState<string[]>(
+    emotionalMapping.recordedHopes
+  );
+  const [quote, setQuote] = useState(emotionalMapping.learnerCheckinQuote);
+  const [justSaved, setJustSaved] = useState(false);
+
+  const handleCompleteFirstContact = () => {
+    saveDiscoveryFirstContact({
+      intake: {
+        hobbies,
+        favoriteSubjects: lovedSubjects,
+        challengingSubjects: hatedSubjects,
+        farFetchedDreams,
+        preferredWorkStyle,
+        roleModels,
+        voiceNotes,
+      },
+      emotionalMapping: {
+        selectedMood,
+        anxietyLevel,
+        confidenceLevel,
+        clarityLevel,
+        recordedFears,
+        recordedHopes,
+        learnerCheckinQuote: quote,
+      },
+    });
+    setJustSaved(true);
+    setStep(3);
+    window.setTimeout(() => setJustSaved(false), 3000);
+  };
+
+  const derivedArchetype =
+    lovedSubjects.some((s) => s.toLowerCase().includes('science') || s.includes('Math')) &&
+    (lovedSubjects.some((s) => s.toLowerCase().includes('art') || s.includes('Design')) ||
+      hobbies.some((h) => h.toLowerCase().includes('sketch') || h.toLowerCase().includes('story')))
+      ? 'Analytical-Creative Bridge'
+      : 'Curious Systems Explorer';
+
+  return (
+    <div className="space-y-6">
+      {/* Conversational Wizard Header */}
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
+                <HeartPulse className="h-3.5 w-3.5" />
+                Stage 1 · Discovery Consultation
+              </span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                &ldquo;First Contact&rdquo; Intake
+              </span>
+            </div>
+            <h1 className="mt-2 font-display text-2xl font-bold text-slate-900">
+              First Contact: Let&apos;s Map Your Story &amp; Headspace
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Not a test, and nothing here locks you in. Share what makes you curious—and how career decisions feel right now—so Dr. Sarah can tailor your possibilities calmly.
+            </p>
+          </div>
+
+          {firstContactCompleted && step !== 3 && (
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              View Baseline Profile
+            </button>
+          )}
+        </div>
+
+        {/* 3-Step Interactive Progress Bar */}
+        <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+          {(
+            [
+              { num: 1, title: 'Step 1 · Interests & Story', sub: 'Hobbies, subjects & wild dreams' },
+              { num: 2, title: 'Step 2 · Emotional Mapping', sub: 'Mood, anxiety, confidence & fears' },
+              { num: 3, title: 'Step 3 · Baseline Profile', sub: 'Your clinical summary card' },
+            ] as { num: WizardStep; title: string; sub: string }[]
+          ).map((item) => {
+            const active = step === item.num;
+            const completed = step > item.num || (item.num === 3 && firstContactCompleted);
+            return (
+              <button
+                key={item.num}
+                type="button"
+                onClick={() => setStep(item.num)}
+                className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${
+                  active
+                    ? 'border-teal-500 bg-teal-50/80 ring-2 ring-teal-500/15'
+                    : completed
+                    ? 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50'
+                    : 'border-slate-200 bg-slate-50/70 hover:bg-white'
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                    active
+                      ? 'bg-teal-700 text-white'
+                      : completed
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {completed && !active ? <Check className="h-3.5 w-3.5" /> : item.num}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-slate-900">{item.title}</p>
+                  <p className="truncate text-[11px] text-slate-500">{item.sub}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* STEP 1: INTERESTS & STORY (ANIME STREET RACING 3D) */}
+      {step === 1 && (
+        <StreetStoryWizard
+          hobbies={hobbies}
+          setHobbies={setHobbies}
+          lovedSubjects={lovedSubjects}
+          setLovedSubjects={setLovedSubjects}
+          hatedSubjects={hatedSubjects}
+          setHatedSubjects={setHatedSubjects}
+          farFetchedDreams={farFetchedDreams}
+          setFarFetchedDreams={setFarFetchedDreams}
+          roleModels={roleModels}
+          setRoleModels={setRoleModels}
+          voiceNotes={voiceNotes}
+          setVoiceNotes={setVoiceNotes}
+          onFinishStep1={() => setStep(2)}
+        />
+      )}
+
+      {/* STEP 2: EMOTIONAL MAPPING (3D MINDSCAPE ISLAND) */}
+      {step === 2 && (
+        <EmotionalMappingWizard
+          selectedMood={selectedMood}
+          setSelectedMood={setSelectedMood}
+          anxietyLevel={anxietyLevel}
+          setAnxietyLevel={setAnxietyLevel}
+          confidenceLevel={confidenceLevel}
+          setConfidenceLevel={setConfidenceLevel}
+          clarityLevel={clarityLevel}
+          setClarityLevel={setClarityLevel}
+          recordedFears={recordedFears}
+          setRecordedFears={setRecordedFears}
+          recordedHopes={recordedHopes}
+          setRecordedHopes={setRecordedHopes}
+          quote={quote}
+          setQuote={setQuote}
+          onBackToStep1={() => setStep(1)}
+          onCompleteStep2={() => {
+            if (selectedMood) {
+              awardMomentumTask(
+                'discovery:mood',
+                DISCOVERY_CARD_POINTS.mood,
+                'Mood Card Check-In'
+              );
+            }
+            awardMomentumTask(
+              'discovery:gauges',
+              DISCOVERY_CARD_POINTS.gauges,
+              'Emotional Mapping Gauges'
+            );
+            if (recordedFears.length > 0) {
+              awardMomentumTask(
+                'discovery:fears',
+                DISCOVERY_CARD_POINTS.fears,
+                'Naming Career Fears'
+              );
+            }
+            if (recordedHopes.length > 0 || quote.trim()) {
+              awardMomentumTask(
+                'discovery:hopes',
+                DISCOVERY_CARD_POINTS.hopes,
+                'Hopes & Aspirations'
+              );
+            }
+            handleCompleteFirstContact();
+          }}
+        />
+      )}
+
+      {/* STEP 3: BASELINE LEARNER PROFILE SUMMARY */}
+      {step === 3 && (
+        <div className="space-y-5">
+          {justSaved && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+              <Check className="h-4 w-4 text-emerald-700" />
+              <span>
+                First Contact saved to your Electronic Career Record and persisted to localStorage!
+              </span>
+            </div>
+          )}
+
+          <section className="overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-xs">
+            {/* Profile Banner */}
+            <div className="border-b border-teal-100 bg-gradient-to-r from-teal-700 to-indigo-800 p-6 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 font-display text-lg font-bold backdrop-blur-xs">
+                    {ecr.learner.avatarInitials}
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+                      <Sparkles className="h-3 w-3" /> Baseline Learner Profile
+                    </span>
+                    <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">
+                      {ecr.learner.name} · {derivedArchetype}
+                    </h2>
+                    <p className="text-xs text-teal-100">
+                      {ecr.learner.grade} · {ecr.learner.school} · Mood: {emotionalMapping.selectedMood}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+                >
+                  <PencilLine className="h-3.5 w-3.5" />
+                  Edit First Contact Answers
+                </button>
+              </div>
+            </div>
+
+            {/* Profile Body */}
+            <div className="space-y-6 p-6">
+              {/* Emotional Baseline Gauges */}
+              <div>
+                <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-400">
+                  Emotional Baseline Snapshot
+                </h3>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <EmotionalGauge
+                    label="Career Anxiety"
+                    value={emotionalMapping.anxietyLevel}
+                    tone="amber"
+                    caption={
+                      emotionalMapping.anxietyLevel >= 7
+                        ? 'High pressure — gentle pacing'
+                        : 'Manageable & improving'
+                    }
+                  />
+                  <EmotionalGauge
+                    label="Self-Confidence"
+                    value={emotionalMapping.confidenceLevel}
+                    tone="emerald"
+                    caption="Growing through hands-on wins"
+                  />
+                  <EmotionalGauge
+                    label="Direction Clarity"
+                    value={emotionalMapping.clarityLevel}
+                    tone="teal"
+                    caption={`Mood: ${emotionalMapping.selectedMood}`}
+                  />
+                </div>
+              </div>
+
+              {/* Strengths, Hobbies & Subject Affinities */}
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
+                    <UserCheck className="h-4 w-4 text-teal-700" />
+                    Core Strengths &amp; Curiosity Signals
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {intake.hobbies.map((h) => (
+                      <span
+                        key={h}
+                        className="rounded-full border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-900"
+                      >
+                        {h}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-slate-600">
+                    <strong className="text-slate-800">Work Style:</strong>{' '}
+                    {intake.preferredWorkStyle}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
+                    <BookOpen className="h-4 w-4 text-indigo-700" />
+                    Subject Affinities
+                  </p>
+                  <div className="mt-3 space-y-2.5 text-xs">
+                    <div>
+                      <span className="font-semibold text-emerald-800">Energizing / Loved:</span>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {intake.favoriteSubjects.map((s) => (
+                          <span
+                            key={s}
+                            className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-medium text-emerald-900"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-amber-800">Draining / Challenging:</span>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {intake.challengingSubjects.map((s) => (
+                          <span
+                            key={s}
+                            className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Far-Fetched Dream Spotlight & Fears/Hopes */}
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-4">
+                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-indigo-950">
+                    <Stars className="h-4 w-4 text-indigo-700" />
+                    Far-Fetched Dream North Star
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-indigo-900">
+                    &ldquo;{intake.farFetchedDreams}&rdquo;
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs">
+                  <p className="font-display text-sm font-bold text-slate-900">
+                    Named Fears &amp; Hopes
+                  </p>
+                  <p className="mt-2 text-slate-600">
+                    <strong className="text-amber-800">Fears we&apos;ll pace around:</strong>{' '}
+                    {emotionalMapping.recordedFears.join(' · ') || 'None listed'}
+                  </p>
+                  <p className="mt-1.5 text-slate-600">
+                    <strong className="text-emerald-800">Hopes guiding us:</strong>{' '}
+                    {emotionalMapping.recordedHopes.join(' · ') || 'None listed'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <p className="text-xs italic text-slate-500">
+                  &ldquo;{emotionalMapping.learnerCheckinQuote}&rdquo;
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('diagnosis')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-800"
+                >
+                  <Compass className="h-4 w-4" />
+                  <span>Explore Stage 2: Diagnosis Reports</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};

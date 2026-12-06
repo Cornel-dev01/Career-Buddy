@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 360" width="100%" height="100%">
+  <defs>
+    <linearGradient id="mainGrad" x1="0%" y1="20%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#c3ddf5" />
+      <stop offset="35%" stop-color="#48a3e0" />
+      <stop offset="70%" stop-color="#1476be" />
+      <stop offset="100%" stop-color="#054580" />
+    </linearGradient>
+    <linearGradient id="highlightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dcebfa" />
+      <stop offset="45%" stop-color="#69b8eb" />
+      <stop offset="100%" stop-color="#1065a8" />
+    </linearGradient>
+    <linearGradient id="crownGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#5bb1e8" />
+      <stop offset="50%" stop-color="#228cd3" />
+      <stop offset="100%" stop-color="#0d5c9e" />
+    </linearGradient>
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#88c9f2" />
+      <stop offset="50%" stop-color="#248ad1" />
+      <stop offset="100%" stop-color="#0d5b9c" />
+    </linearGradient>
+    <linearGradient id="leftEyeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cce3f7" />
+      <stop offset="55%" stop-color="#3e9ce0" />
+      <stop offset="100%" stop-color="#0d5b9c" />
+    </linearGradient>
+    <linearGradient id="rightEyeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#98cef2" />
+      <stop offset="50%" stop-color="#2289cf" />
+      <stop offset="100%" stop-color="#064580" />
+    </linearGradient>
+    <linearGradient id="beakLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a8d5f5" />
+      <stop offset="100%" stop-color="#268fd6" />
+    </linearGradient>
+    <linearGradient id="beakRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b7ec4" />
+      <stop offset="100%" stop-color="#06437d" />
+    </linearGradient>
+  </defs>
+
+  <path d="M 116 92 C 156 54, 244 54, 284 92 L 281 95 C 242 74, 158 74, 119 95 Z" fill="url(#crownGrad)" />
+  <path d="M 119 92 C 158 60, 242 60, 281 92 C 242 69, 158 69, 119 92 Z" fill="#a8d6f7" opacity="0.7" />
+
+  <path d="M 200 97 Q 204 114, 224 118 Q 204 122, 200 139 Q 196 122, 176 118 Q 196 114, 200 97 Z" fill="url(#starGrad)" />
+
+  <path d="M 117 151 A 35 35 0 1 0 175 182 L 166 177 A 23 23 0 1 1 127 157 Z" fill="url(#leftEyeGrad)" />
+  <path d="M 283 151 A 35 35 0 1 1 225 182 L 234 177 A 23 23 0 1 0 273 157 Z" fill="url(#rightEyeGrad)" />
+
+  <path d="M 60 63 C 88 98, 128 112, 160 134 C 184 150, 196 176, 200 202 C 190 182, 172 166, 146 154 C 102 134, 62 114, 60 63 Z" fill="url(#mainGrad)" />
+  <path d="M 60 63 C 88 98, 128 112, 160 134 C 181 148, 193 170, 199 194 C 188 172, 172 154, 144 139 C 106 118, 72 100, 60 63 Z" fill="url(#highlightGrad)" />
+
+  <path d="M 340 63 C 312 98, 272 112, 240 134 C 216 150, 204 176, 200 202 C 210 182, 228 166, 254 154 C 298 134, 338 114, 340 63 Z" fill="url(#mainGrad)" />
+  <path d="M 340 63 C 312 98, 272 112, 240 134 C 219 148, 207 170, 201 194 C 212 172, 228 154, 256 139 C 294 118, 328 100, 340 63 Z" fill="url(#highlightGrad)" />
+
+  <path d="M 200 200 C 184 205, 184 228, 200 264 Z" fill="url(#beakLeft)" />
+  <path d="M 200 200 C 216 205, 216 228, 200 264 Z" fill="url(#beakRight)" />
+
+  <path d="M 81 136 C 60 182, 74 244, 134 270 C 166 284, 190 296, 200 315 C 194 294, 174 276, 146 262 C 92 236, 70 186, 81 136 Z" fill="url(#mainGrad)" />
+  <path d="M 81 136 C 72 184, 92 232, 146 256 C 174 268, 192 284, 200 307 C 192 288, 172 273, 144 260 C 90 235, 69 186, 81 136 Z" fill="url(#highlightGrad)" />
+
+  <path d="M 319 136 C 340 182, 326 244, 266 270 C 234 284, 210 296, 200 315 C 206 294, 226 276, 254 262 C 308 236, 330 186, 319 136 Z" fill="url(#mainGrad)" />
+  <path d="M 319 136 C 328 184, 308 232, 254 256 C 226 268, 208 284, 200 307 C 208 288, 228 273, 256 260 C 310 235, 331 186, 319 136 Z" fill="url(#highlightGrad)" />
+</svg>
