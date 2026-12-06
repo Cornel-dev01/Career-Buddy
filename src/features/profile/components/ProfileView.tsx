@@ -1,0 +1,294 @@
+import React, { Suspense, useState } from 'react';
+import {
+  CheckCircle2,
+  Moon,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Sun,
+  UserRound,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { getLevelProgress, useMockStore } from '../../../shared/store/mockStore';
+import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
+
+const OwlEvolution3D = React.lazy(() =>
+  import('../../../shared/components/three/OwlEvolution3D').then((m) => ({
+    default: m.OwlEvolution3D,
+  }))
+);
+
+interface ProfileViewProps {
+  isDarkMode: boolean;
+  onToggleDarkMode: () => void;
+}
+
+const inputClass =
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100';
+
+const labelClass = 'text-sm font-medium text-slate-700 dark:text-slate-300';
+
+const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string }> = ({
+  on,
+  onClick,
+  label,
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={on}
+    aria-label={label}
+    onClick={onClick}
+    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+      on ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-600'
+    }`}
+  >
+    <span
+      className={`dark-mode-switch-thumb inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+        on ? 'translate-x-6' : 'translate-x-1'
+      }`}
+    />
+  </button>
+);
+
+export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDarkMode }) => {
+  const { ecr, rewards, updateLearnerProfile, toggleSound, toggleReducedMotion3D, resetDemoData } =
+    useMockStore();
+
+  const levelInfo = getLevelProgress(rewards.totalPoints);
+  const currentPhase = getOwlGrowthPhase(levelInfo.level);
+
+  const [name, setName] = useState(ecr.learner.name);
+  const [preferredName, setPreferredName] = useState(ecr.learner.preferredName);
+  const [grade, setGrade] = useState(ecr.learner.grade);
+  const [school, setSchool] = useState(ecr.learner.school);
+  const [age, setAge] = useState(String(ecr.learner.age));
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const soundEnabled = rewards.soundEnabled ?? true;
+  const reducedMotion3D = rewards.reducedMotion3D ?? false;
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAge = Number.parseInt(age, 10);
+    updateLearnerProfile({
+      name,
+      preferredName,
+      grade,
+      school,
+      age: Number.isFinite(parsedAge) && parsedAge > 5 && parsedAge < 25 ? parsedAge : ecr.learner.age,
+    });
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 2600);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <section className="hud-panel p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-600 font-display text-lg font-bold text-white shadow-sm">
+              {ecr.learner.avatarInitials}
+            </div>
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-800 dark:bg-teal-500/20 dark:text-teal-200">
+                <Sparkles className="h-3 w-3" />
+                Level {levelInfo.level} · {levelInfo.title}
+              </span>
+              <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                My Profile
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Update your details, pick how the site looks, and watch your owl grow.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 sm:text-right dark:border-teal-500/30 dark:bg-slate-800">
+            <p className="text-xs font-medium text-teal-700 dark:text-teal-300">Your owl right now</p>
+            <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+              Phase {currentPhase.num}: {currentPhase.name}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{currentPhase.levelRange}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Owl growth */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Owl Growth Journey</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Earn XP to help your owl grow from an egg into a wise adult barn owl.
+          </p>
+        </div>
+        <Suspense
+          fallback={
+            <div className="flex h-[400px] items-center justify-center rounded-2xl border border-slate-200 bg-[#c9d3c8] text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-[#1c2620] dark:text-slate-200">
+              Loading your owl...
+            </div>
+          }
+        >
+          <OwlEvolution3D level={levelInfo.level} mode="timeline" reducedMotion={reducedMotion3D} />
+        </Suspense>
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Profile form */}
+        <form onSubmit={handleSaveProfile} className="hud-panel space-y-4 p-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
+            <div className="flex items-center gap-2">
+              <UserRound className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">About Me</h2>
+            </div>
+            {savedNotice && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Saved!
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block space-y-1.5">
+              <span className={labelClass}>Full name</span>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className={labelClass}>Nickname</span>
+              <input
+                type="text"
+                value={preferredName}
+                onChange={(e) => setPreferredName(e.target.value)}
+                required
+                className={inputClass}
+              />
+            </label>
+            <label className="block space-y-1.5">
+              <span className={labelClass}>Grade</span>
+              <input type="text" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className={labelClass}>Age</span>
+              <input
+                type="number"
+                min={7}
+                max={22}
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                className={inputClass}
+              />
+            </label>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className={labelClass}>School</span>
+            <input type="text" value={school} onChange={(e) => setSchool(e.target.value)} className={inputClass} />
+          </label>
+
+          <p className="rounded-xl bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            Your mentor: <strong className="font-semibold text-slate-900 dark:text-white">{ecr.learner.mentorName}</strong>
+          </p>
+
+          <button
+            type="submit"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700"
+          >
+            <Save className="h-4 w-4" />
+            Save changes
+          </button>
+        </form>
+
+        {/* Settings */}
+        <section className="hud-panel flex flex-col justify-between gap-4 p-6 shadow-xs">
+          <div className="space-y-3">
+            <div className="border-b border-slate-200 pb-3 dark:border-slate-700">
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">Look &amp; Feel</h2>
+              <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">Choose how Career Buddy looks and sounds.</p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                {isDarkMode ? <Moon className="h-5 w-5 text-indigo-400" /> : <Sun className="h-5 w-5 text-amber-500" />}
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Dark mode</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isDarkMode ? 'On — easier on the eyes at night' : 'Off — bright daytime look'}
+                  </p>
+                </div>
+              </div>
+              <Toggle on={isDarkMode} onClick={onToggleDarkMode} label="Dark mode" />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                {soundEnabled ? (
+                  <Volume2 className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                ) : (
+                  <VolumeX className="h-5 w-5 text-slate-400" />
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Sound effects</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Chimes when you earn XP or finish a quest</p>
+                </div>
+              </div>
+              <Toggle on={soundEnabled} onClick={toggleSound} label="Sound effects" />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">3D animations</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {reducedMotion3D ? 'Off — calmer, still pictures' : 'On — moving 3D worlds'}
+                  </p>
+                </div>
+              </div>
+              <Toggle on={!reducedMotion3D} onClick={toggleReducedMotion3D} label="3D animations" />
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200 pt-3 dark:border-slate-700">
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Start over (reset progress)
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm dark:border-rose-500/40 dark:bg-rose-950/40">
+                <span className="font-medium text-rose-800 dark:text-rose-200">Reset all quests and XP?</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetDemoData();
+                      setConfirmReset(false);
+                    }}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                  >
+                    Yes, reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

@@ -3,6 +3,7 @@ import { NavSectionId, UserRole } from '../shared/types/ecr';
 export const VALID_STAGES: NavSectionId[] = [
   'home',
   'overview',
+  'profile',
   'discovery',
   'diagnosis',
   'curriculum',

@@ -360,6 +360,14 @@ interface MockEcrStoreState {
   equipCosmetic: (cosmeticId: CompanionCosmeticId) => void;
   toggleSound: () => void;
   toggleReducedMotion3D: () => void;
+  updateLearnerProfile: (
+    updates: Partial<
+      Pick<
+        ElectronicCareerRecord['learner'],
+        'name' | 'preferredName' | 'grade' | 'school' | 'age'
+      >
+    >
+  ) => void;
 
   // Stage 1: Discovery
   updateEmotionalMapping: (
@@ -505,7 +513,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           const initials = cleanName
             .split(/\s+/)
             .slice(0, 2)
-            .map((part) => part[0]?.toUpperCase() ?? '')
+            .map((part: string) => part[0]?.toUpperCase() ?? '')
             .join('');
 
           return {
@@ -650,6 +658,32 @@ export const useMockStore = create<MockEcrStoreState>()(
             reducedMotion3D: !(state.rewards.reducedMotion3D ?? false),
           },
         })),
+
+      updateLearnerProfile: (updates) =>
+        set((state) => {
+          const nextName = updates.name?.trim() || state.ecr.learner.name;
+          const initials = nextName
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part: string) => part[0]?.toUpperCase() ?? '')
+            .join('') || state.ecr.learner.avatarInitials;
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              learner: {
+                ...state.ecr.learner,
+                ...updates,
+                name: nextName,
+                preferredName:
+                  updates.preferredName?.trim() ||
+                  state.ecr.learner.preferredName,
+                avatarInitials: initials,
+              },
+            },
+          };
+        }),
 
       updateEmotionalMapping: (updates) =>
         set((state) => ({

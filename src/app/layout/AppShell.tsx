@@ -11,6 +11,7 @@ import { DiagnosisView } from '../../features/diagnosis';
 import { CurriculumView } from '../../features/curriculum';
 import { CheckinsView } from '../../features/checkins';
 import { GraduationView } from '../../features/toolkit';
+import { ProfileView } from '../../features/profile';
 
 export const AppShell: React.FC = () => {
   const { activeSection, role, setRole, setActiveSection } = useMockStore();
@@ -69,6 +70,13 @@ export const AppShell: React.FC = () => {
     switch (activeSection) {
       case 'overview':
         return <OverviewView />;
+      case 'profile':
+        return (
+          <ProfileView
+            isDarkMode={isDarkMode}
+            onToggleDarkMode={() => setIsDarkMode((prev) => !prev)}
+          />
+        );
       case 'discovery':
         return <DiscoveryView />;
       case 'diagnosis':

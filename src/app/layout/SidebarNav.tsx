@@ -8,6 +8,7 @@ import {
   Award,
   Lock,
   Sparkles,
+  UserCog,
 } from 'lucide-react';
 import {
   computeEcrMetrics,
@@ -17,9 +18,9 @@ import {
 } from '../../shared/store/mockStore';
 import { ECRStageId, NavSectionId } from '../../shared/types/ecr';
 
-const CompanionOwl3D = React.lazy(() =>
-  import('../../shared/components/three/CompanionOwl3D').then((m) => ({
-    default: m.CompanionOwl3D,
+const OwlEvolution3D = React.lazy(() =>
+  import('../../shared/components/three/OwlEvolution3D').then((m) => ({
+    default: m.OwlEvolution3D,
   }))
 );
 
@@ -114,19 +115,19 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
         {/* Player / Companion 3D Card */}
         <div className="hud-panel overflow-hidden p-4 shadow-xs">
           {!isDoctor && (
-            <div className="mb-3 overflow-hidden rounded-xl border border-teal-500/25 bg-[#090D16]">
+            <div className="mb-3 overflow-hidden rounded-xl border border-emerald-500/25 bg-[#dbe8df] dark:bg-[#1b2621]">
               <Suspense
                 fallback={
-                  <div className="flex h-28 items-center justify-center text-xs text-teal-400">
-                    Loading 3D Companion...
+                  <div className="flex h-32 items-center justify-center text-xs text-teal-700 dark:text-teal-300">
+                    Loading Owl Stage...
                   </div>
                 }
               >
-                <CompanionOwl3D
-                  cosmetic={rewards.equippedCosmetic ?? 'default'}
-                  celebrateKey={rewards.lastCelebration?.id}
+                <OwlEvolution3D
+                  mode="card"
+                  level={levelInfo.level}
                   reducedMotion={rewards.reducedMotion3D}
-                  className="h-28 w-full"
+                  className="h-32 w-full"
                 />
               </Suspense>
             </div>
@@ -211,6 +212,24 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
             </span>
             <span className="rounded-full bg-white/90 px-2 py-0.5 font-game text-[11px] font-bold text-slate-600 ring-1 ring-slate-200/80">
               {momentum.totalPoints} XP
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelect('profile')}
+            className={`mt-1.5 flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
+              activeSection === 'profile'
+                ? activeNavClasses
+                : 'border-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <UserCog className="h-4 w-4" />
+              <span>Profile &amp; Settings</span>
+            </span>
+            <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-game text-[10px] font-bold text-teal-600 dark:text-teal-400">
+              Lv {levelInfo.level}
             </span>
           </button>
         </div>

@@ -7,7 +7,7 @@ export type ECRStageId =
   | 'checkins'
   | 'graduation';
 
-export type NavSectionId = 'home' | 'overview' | ECRStageId;
+export type NavSectionId = 'home' | 'overview' | 'profile' | ECRStageId;
 
 export type TaskStatus = 'not_started' | 'in_progress' | 'completed';
 
