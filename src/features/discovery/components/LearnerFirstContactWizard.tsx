@@ -2,14 +2,8 @@ import React, { useState } from 'react';
 import {
   HeartPulse,
   Sparkles,
-  ArrowLeft,
-  X,
   Check,
   Compass,
-  CloudRain,
-  Sun,
-  HelpCircle,
-  Wind,
   Stars,
   PencilLine,
   BookOpen,
@@ -20,64 +14,20 @@ import {
   useMockStore,
 } from '../../../shared/store/mockStore';
 import { VoiceNoteClip } from '../../../shared/types/ecr';
-import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 import { EmotionalGauge } from './EmotionalGauge';
 import { StreetStoryWizard } from './StreetStoryWizard';
-
-const COMMON_FEARS = [
-  'Choosing the wrong degree',
-  'Financial pressure',
-  "Not knowing what I'm good at",
-  'Closing off Grade 11 subject doors',
-  'Disappointing family expectations',
-  'Feeling behind classmates',
-];
-
-const MOOD_CARDS = [
-  {
-    id: 'Quietly Hopeful',
-    title: 'Quietly Hopeful',
-    subtitle: 'Still figuring things out, but excited to see options.',
-    icon: Sun,
-  },
-  {
-    id: 'Curious but Overwhelmed',
-    title: 'Curious but Overwhelmed',
-    subtitle: 'Interested in lots of things, unsure how to narrow down.',
-    icon: Wind,
-  },
-  {
-    id: 'Stressed by Comparison',
-    title: 'Stressed by Comparison',
-    subtitle: 'Everyone else seems decided and I feel pressure.',
-    icon: CloudRain,
-  },
-  {
-    id: 'Foggy & Uncertain',
-    title: 'Foggy & Uncertain',
-    subtitle: 'Not sure where my strengths fit yet—need a calm starting point.',
-    icon: HelpCircle,
-  },
-  {
-    id: 'Calm & Ready',
-    title: 'Calm & Ready',
-    subtitle: 'Feeling steady and open to testing possibilities.',
-    icon: Stars,
-  },
-];
+import { EmotionalMappingWizard } from './EmotionalMappingWizard';
 
 type WizardStep = 1 | 2 | 3;
 
 export const LearnerFirstContactWizard: React.FC = () => {
   const {
     ecr,
-    rewards,
     awardMomentumTask,
     saveDiscoveryFirstContact,
     setActiveSection,
   } = useMockStore();
   const { intake, emotionalMapping, firstContactCompleted } = ecr.discovery;
-  const isCardAwarded = (taskId: string) => rewards.rewardedTaskIds.includes(taskId);
 
   const [step, setStep] = useState<WizardStep>(1);
 
@@ -100,33 +50,11 @@ export const LearnerFirstContactWizard: React.FC = () => {
   const [recordedFears, setRecordedFears] = useState<string[]>(
     emotionalMapping.recordedFears
   );
-  const [customFear, setCustomFear] = useState('');
   const [recordedHopes, setRecordedHopes] = useState<string[]>(
     emotionalMapping.recordedHopes
   );
-  const [customHope, setCustomHope] = useState('');
   const [quote, setQuote] = useState(emotionalMapping.learnerCheckinQuote);
   const [justSaved, setJustSaved] = useState(false);
-
-  const toggleItem = (list: string[], setList: (v: string[]) => void, value: string) => {
-    setList(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
-  };
-
-  const handleAddCustomFear = (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = customFear.trim();
-    if (!val) return;
-    if (!recordedFears.includes(val)) setRecordedFears([...recordedFears, val]);
-    setCustomFear('');
-  };
-
-  const handleAddCustomHope = (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = customHope.trim();
-    if (!val) return;
-    if (!recordedHopes.includes(val)) setRecordedHopes([...recordedHopes, val]);
-    setCustomHope('');
-  };
 
   const handleCompleteFirstContact = () => {
     saveDiscoveryFirstContact({
@@ -153,8 +81,6 @@ export const LearnerFirstContactWizard: React.FC = () => {
     setStep(3);
     window.setTimeout(() => setJustSaved(false), 3000);
   };
-
-  const allFearChoices = Array.from(new Set([...COMMON_FEARS, ...recordedFears]));
 
   const derivedArchetype =
     lovedSubjects.some((s) => s.toLowerCase().includes('science') || s.includes('Math')) &&
@@ -262,393 +188,54 @@ export const LearnerFirstContactWizard: React.FC = () => {
         />
       )}
 
-      {/* STEP 2: EMOTIONAL MAPPING */}
+      {/* STEP 2: EMOTIONAL MAPPING (3D MINDSCAPE ISLAND) */}
       {step === 2 && (
-        <div className="space-y-5">
-          {/* Conversational Prompt */}
-          <div className="flex items-start gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-4">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-700 font-display text-xs font-bold text-white">
-              DS
-            </div>
-            <div className="text-sm text-indigo-950">
-              <p className="font-semibold">Dr. Sarah Chen says:</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-indigo-900">
-                &ldquo;Choosing subjects in Grade 10 can stir up real anxiety. Mapping how anxious, confident, and clear you feel helps us pace your next steps gently.&rdquo;
-              </p>
-            </div>
-          </div>
-
-          {/* Mood Cards */}
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                1. Which mood card matches how you feel about your future today?
-              </h2>
-              <PointRewardPill
-                points={DISCOVERY_CARD_POINTS.mood}
-                earned={isCardAwarded('discovery:mood')}
-              />
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {MOOD_CARDS.map((mood) => {
-                const Icon = mood.icon;
-                const active = selectedMood === mood.id;
-                return (
-                  <button
-                    key={mood.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedMood(mood.id);
-                      awardMomentumTask(
-                        'discovery:mood',
-                        DISCOVERY_CARD_POINTS.mood,
-                        'Mood Card Check-In'
-                      );
-                    }}
-                    className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
-                      active
-                        ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/20'
-                        : 'border-slate-200 bg-slate-50/70 hover:border-teal-300 hover:bg-white'
-                    }`}
-                  >
-                    <div
-                      className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                        active
-                          ? 'bg-teal-700 text-white'
-                          : 'bg-white text-slate-600 ring-1 ring-slate-200'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <p className="mt-2.5 font-display text-xs font-bold text-slate-900">
-                      {mood.title}
-                    </p>
-                    <p className="mt-1 text-[11px] leading-snug text-slate-500">
-                      {mood.subtitle}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Emotional Sliders */}
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="font-display text-base font-bold text-slate-900">
-                2. Check-In Gauges (1–10)
-              </h2>
-              <PointRewardPill
-                points={DISCOVERY_CARD_POINTS.gauges}
-                earned={isCardAwarded('discovery:gauges')}
-              />
-            </div>
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
-              {/* Anxiety */}
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="wizard-anxiety" className="text-xs font-bold text-slate-800">
-                    Career Anxiety
-                  </label>
-                  <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 font-display text-sm font-bold text-amber-900">
-                    {anxietyLevel}/10
-                  </span>
-                </div>
-                <input
-                  id="wizard-anxiety"
-                  type="range"
-                  min={1}
-                  max={10}
-                  value={anxietyLevel}
-                  onChange={(e) => {
-                    setAnxietyLevel(Number(e.target.value));
-                    awardMomentumTask(
-                      'discovery:gauges',
-                      DISCOVERY_CARD_POINTS.gauges,
-                      'Emotional Mapping Gauges'
-                    );
-                  }}
-                  className="mt-3 w-full accent-amber-600"
-                />
-                <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-                  <span>1 · Very Calm</span>
-                  <span>10 · Very Anxious</span>
-                </div>
-              </div>
-
-              {/* Confidence */}
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="wizard-confidence" className="text-xs font-bold text-slate-800">
-                    Self-Confidence
-                  </label>
-                  <span className="rounded-lg bg-emerald-100 px-2.5 py-0.5 font-display text-sm font-bold text-emerald-900">
-                    {confidenceLevel}/10
-                  </span>
-                </div>
-                <input
-                  id="wizard-confidence"
-                  type="range"
-                  min={1}
-                  max={10}
-                  value={confidenceLevel}
-                  onChange={(e) => {
-                    setConfidenceLevel(Number(e.target.value));
-                    awardMomentumTask(
-                      'discovery:gauges',
-                      DISCOVERY_CARD_POINTS.gauges,
-                      'Emotional Mapping Gauges'
-                    );
-                  }}
-                  className="mt-3 w-full accent-emerald-600"
-                />
-                <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-                  <span>1 · Unsure</span>
-                  <span>10 · Grounded</span>
-                </div>
-              </div>
-
-              {/* Clarity */}
-              <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-4">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="wizard-clarity" className="text-xs font-bold text-slate-800">
-                    Direction Clarity
-                  </label>
-                  <span className="rounded-lg bg-teal-100 px-2.5 py-0.5 font-display text-sm font-bold text-teal-900">
-                    {clarityLevel}/10
-                  </span>
-                </div>
-                <input
-                  id="wizard-clarity"
-                  type="range"
-                  min={1}
-                  max={10}
-                  value={clarityLevel}
-                  onChange={(e) => {
-                    setClarityLevel(Number(e.target.value));
-                    awardMomentumTask(
-                      'discovery:gauges',
-                      DISCOVERY_CARD_POINTS.gauges,
-                      'Emotional Mapping Gauges'
-                    );
-                  }}
-                  className="mt-3 w-full accent-teal-700"
-                />
-                <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-                  <span>1 · Foggy</span>
-                  <span>10 · Clear</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Common Fears & Hopes */}
-          <section className="grid gap-5 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-base font-bold text-slate-900">
-                    3. Common Fears on Your Mind
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Select any worries you relate to—naming them makes them easier to plan around.
-                  </p>
-                </div>
-                <PointRewardPill
-                  points={DISCOVERY_CARD_POINTS.fears}
-                  earned={isCardAwarded('discovery:fears')}
-                />
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {allFearChoices.map((fear) => {
-                  const selected = recordedFears.includes(fear);
-                  return (
-                    <button
-                      key={fear}
-                      type="button"
-                      onClick={() => {
-                        toggleItem(recordedFears, setRecordedFears, fear);
-                        awardMomentumTask(
-                          'discovery:fears',
-                          DISCOVERY_CARD_POINTS.fears,
-                          'Naming Career Fears'
-                        );
-                      }}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
-                        selected
-                          ? 'border-amber-500 bg-amber-100 text-amber-950'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
-                      }`}
-                    >
-                      {selected && <Check className="h-3 w-3" />}
-                      {fear}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  handleAddCustomFear(e);
-                  if (customFear.trim()) {
-                    awardMomentumTask(
-                      'discovery:fears',
-                      DISCOVERY_CARD_POINTS.fears,
-                      'Naming Career Fears'
-                    );
-                  }
-                }}
-                className="mt-4 flex gap-2"
-              >
-                <input
-                  type="text"
-                  value={customFear}
-                  onChange={(e) => setCustomFear(e.target.value)}
-                  placeholder="Add another worry..."
-                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-teal-500 focus:bg-white"
-                />
-                <button
-                  type="submit"
-                  className="rounded-xl bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-900"
-                >
-                  + Add
-                </button>
-              </form>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  4. Hopes &amp; Personal Note to Future You
-                </h2>
-                <PointRewardPill
-                  points={DISCOVERY_CARD_POINTS.hopes}
-                  earned={isCardAwarded('discovery:hopes')}
-                />
-              </div>
-              <div className="mt-3 space-y-2">
-                {recordedHopes.map((hope, idx) => (
-                  <div
-                    key={`${hope}-${idx}`}
-                    className="flex items-start justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/40 px-3 py-2 text-xs text-slate-700"
-                  >
-                    <span>{hope}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRecordedHopes(recordedHopes.filter((_, i) => i !== idx))
-                      }
-                      aria-label="Remove hope"
-                      className="text-slate-400 hover:text-rose-600"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  handleAddCustomHope(e);
-                  if (customHope.trim()) {
-                    awardMomentumTask(
-                      'discovery:hopes',
-                      DISCOVERY_CARD_POINTS.hopes,
-                      'Hopes & Aspirations'
-                    );
-                  }
-                }}
-                className="mt-3 flex gap-2"
-              >
-                <input
-                  type="text"
-                  value={customHope}
-                  onChange={(e) => setCustomHope(e.target.value)}
-                  placeholder="Add a hope for this year..."
-                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-teal-500 focus:bg-white"
-                />
-                <button
-                  type="submit"
-                  className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
-                >
-                  + Add
-                </button>
-              </form>
-
-              <label className="mt-4 block text-xs font-bold text-slate-800">
-                One sentence about how this feels right now:
-              </label>
-              <input
-                type="text"
-                value={quote}
-                onChange={(e) => setQuote(e.target.value)}
-                onBlur={() => {
-                  if (quote.trim()) {
-                    awardMomentumTask(
-                      'discovery:hopes',
-                      DISCOVERY_CARD_POINTS.hopes,
-                      'Hopes & Aspirations'
-                    );
-                  }
-                }}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-              />
-            </div>
-          </section>
-
-          {/* Footer Navigation */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Interests &amp; Story</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (selectedMood) {
-                  awardMomentumTask(
-                    'discovery:mood',
-                    DISCOVERY_CARD_POINTS.mood,
-                    'Mood Card Check-In'
-                  );
-                }
-                awardMomentumTask(
-                  'discovery:gauges',
-                  DISCOVERY_CARD_POINTS.gauges,
-                  'Emotional Mapping Gauges'
-                );
-                if (recordedFears.length > 0) {
-                  awardMomentumTask(
-                    'discovery:fears',
-                    DISCOVERY_CARD_POINTS.fears,
-                    'Naming Career Fears'
-                  );
-                }
-                if (recordedHopes.length > 0 || quote.trim()) {
-                  awardMomentumTask(
-                    'discovery:hopes',
-                    DISCOVERY_CARD_POINTS.hopes,
-                    'Hopes & Aspirations'
-                  );
-                }
-                handleCompleteFirstContact();
-              }}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>Save &amp; Generate Baseline Profile</span>
-              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px]">
-                +{DISCOVERY_CARD_POINTS.completeFirstContact} pts
-              </span>
-            </button>
-          </div>
-        </div>
+        <EmotionalMappingWizard
+          selectedMood={selectedMood}
+          setSelectedMood={setSelectedMood}
+          anxietyLevel={anxietyLevel}
+          setAnxietyLevel={setAnxietyLevel}
+          confidenceLevel={confidenceLevel}
+          setConfidenceLevel={setConfidenceLevel}
+          clarityLevel={clarityLevel}
+          setClarityLevel={setClarityLevel}
+          recordedFears={recordedFears}
+          setRecordedFears={setRecordedFears}
+          recordedHopes={recordedHopes}
+          setRecordedHopes={setRecordedHopes}
+          quote={quote}
+          setQuote={setQuote}
+          onBackToStep1={() => setStep(1)}
+          onCompleteStep2={() => {
+            if (selectedMood) {
+              awardMomentumTask(
+                'discovery:mood',
+                DISCOVERY_CARD_POINTS.mood,
+                'Mood Card Check-In'
+              );
+            }
+            awardMomentumTask(
+              'discovery:gauges',
+              DISCOVERY_CARD_POINTS.gauges,
+              'Emotional Mapping Gauges'
+            );
+            if (recordedFears.length > 0) {
+              awardMomentumTask(
+                'discovery:fears',
+                DISCOVERY_CARD_POINTS.fears,
+                'Naming Career Fears'
+              );
+            }
+            if (recordedHopes.length > 0 || quote.trim()) {
+              awardMomentumTask(
+                'discovery:hopes',
+                DISCOVERY_CARD_POINTS.hopes,
+                'Hopes & Aspirations'
+              );
+            }
+            handleCompleteFirstContact();
+          }}
+        />
       )}
 
       {/* STEP 3: BASELINE LEARNER PROFILE SUMMARY */}

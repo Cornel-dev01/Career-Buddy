@@ -26,9 +26,9 @@ import { evaluateSubjectMatches } from '../../../shared/utils/subjectMatch';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
-const CareerConstellation3D = React.lazy(() =>
-  import('../../../shared/components/three/CareerConstellation3D').then((m) => ({
-    default: m.CareerConstellation3D,
+const CareerBasecamp3D = React.lazy(() =>
+  import('../../../shared/components/three/CareerBasecamp3D').then((m) => ({
+    default: m.CareerBasecamp3D,
   }))
 );
 
@@ -71,15 +71,15 @@ export const LearnerDiagnosisView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 3D Interactive Career Constellation */}
+      {/* 3D Career Adventure Basecamp (No Space Theme) */}
       <Suspense
         fallback={
-          <div className="flex h-56 items-center justify-center rounded-2xl border border-indigo-500/30 bg-[#090D16] font-game text-xs text-indigo-300">
-            Loading 3D Career Constellation...
+          <div className="flex h-[340px] items-center justify-center rounded-3xl border border-slate-200 bg-sky-100 font-game text-xs uppercase tracking-wider text-teal-800 sm:h-[380px]">
+            Loading 3D Career Basecamp...
           </div>
         }
       >
-        <CareerConstellation3D
+        <CareerBasecamp3D
           reports={diagnosis.reports}
           activeReportId={openReportId ?? undefined}
           onSelectReport={(id) => openCareerDrawer(id)}
@@ -87,117 +87,95 @@ export const LearnerDiagnosisView: React.FC = () => {
         />
       </Suspense>
 
-      {/* Stage Header & Primary Path Trigger Banner */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+      {/* Clean Gamified Header & Start Learning Plan CTA */}
+      <section className="hud-panel p-6 shadow-xs">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/15 px-3 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-700">
                 <Compass className="h-3.5 w-3.5" />
-                Stage 2 · Career Possibility Report
+                Career Explorer
               </span>
               <StatusBadge status={diagnosis.status} />
-              <span className="text-xs text-slate-500">
-                Prescribed by {ecr.learner.mentorName} · {diagnosis.publishedAt}
-              </span>
             </div>
-            <h1 className="mt-2 font-display text-2xl font-bold text-slate-900">
-              Your Tailored Career Possibility Report
+            <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 sm:text-3xl">
+              Pick Your Top 1–2 Career Quests
             </h1>
-            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
-              {diagnosis.diagnosticSummary}
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Click any 3D pavilion above or a Quest Card below to try mini-quests, check subject power-ups, and pick your favorite paths.
             </p>
           </div>
 
-          {/* Stage 3 Trigger Box */}
-          <div className="shrink-0 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 lg:min-w-[280px]">
+          <div className="shrink-0 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 lg:min-w-[270px]">
             <div className="flex items-center justify-between text-xs font-bold text-teal-900">
-              <span>Primary Paths Selected</span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-teal-800 ring-1 ring-teal-200">
+              <span className="font-game uppercase tracking-wider">Picked Paths</span>
+              <span className="rounded-full bg-white px-2.5 py-0.5 font-game text-teal-800 ring-1 ring-teal-200">
                 {selectedPrimaryReports.length}/2
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-teal-900/80">
+            <p className="mt-1 text-xs font-medium text-teal-900/80">
               {selectedPrimaryReports.length > 0
                 ? selectedPrimaryReports.map((r) => r.title).join(' + ')
-                : 'Open any card and select 1 or 2 Primary Paths'}
+                : 'Open any card to pick 1 or 2 paths'}
             </p>
             <button
               type="button"
               disabled={selectedPrimaryReports.length === 0}
               onClick={() => setActiveSection('curriculum')}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2.5 font-game text-xs font-bold uppercase tracking-wider text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span>Generate Stage 3 Curriculum</span>
+              <span>Start Learning Plan</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       </section>
 
-      {/* Interactive Career Possibility Cards */}
+      {/* Clean RPG Quest Cards */}
       <section className="grid gap-5 md:grid-cols-2">
         {diagnosis.reports.map((report) => {
-          const subjectEvals = evaluateSubjectMatches(
-            report.requiredHighSchoolSubjects,
-            ecr
-          );
-          const matchedCount = subjectEvals.filter((s) => s.status !== 'gap').length;
           const totalTasks = report.assignedExplorationMicroTasks.length;
           const completedTasks = report.assignedExplorationMicroTasks.filter(
             (t) => t.status === 'completed'
           ).length;
-          const totalEffortMinutes = report.assignedExplorationMicroTasks.reduce(
-            (total, task) => total + task.estimatedMinutes,
-            0
-          );
-          const effortLevel = report.explorationEffort ?? 'moderate';
-          const effortLabel =
-            effortLevel.charAt(0).toUpperCase() + effortLevel.slice(1);
-          const formatEffortTime = (minutes: number) => {
-            const hours = Math.floor(minutes / 60);
-            const remainingMinutes = minutes % 60;
-            if (hours === 0) return `${minutes} min`;
-            if (remainingMinutes === 0) return `${hours} hr`;
-            return `${hours} hr ${remainingMinutes} min`;
-          };
+          const questPct = Math.round((completedTasks / Math.max(totalTasks, 1)) * 100);
 
           return (
             <article
               key={report.id}
-              onClick={() => setOpenReportId(report.id)}
+              onClick={() => openCareerDrawer(report.id)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  setOpenReportId(report.id);
+                  openCareerDrawer(report.id);
                 }
               }}
-              className={`group flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md ${
+              className={`hud-panel group flex cursor-pointer flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-md ${
                 report.isSelectedPath
                   ? 'border-teal-500 ring-2 ring-teal-500/20'
-                  : 'border-slate-200/90 hover:border-indigo-300'
+                  : 'hover:border-teal-400'
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                    <span className="font-game text-[11px] font-bold uppercase tracking-wider text-indigo-600">
                       {report.cluster}
                     </span>
-                    <h2 className="mt-1 font-display text-xl font-bold text-slate-900 group-hover:text-teal-800">
+                    <h2 className="mt-1 font-display text-xl font-bold text-slate-900 group-hover:text-teal-700">
                       {report.title}
                     </h2>
                   </div>
 
                   <div className="flex flex-col items-end gap-1.5">
-                    <span className="rounded-full bg-emerald-100 px-3 py-1 font-display text-xs font-bold text-emerald-800">
-                      {report.matchScore}% Match
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 font-game text-xs font-bold text-emerald-800">
+                      {report.matchScore}% Great Fit
                     </span>
                     {report.isSelectedPath && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        <Star className="h-3 w-3" /> Primary Path
+                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-2.5 py-0.5 font-game text-[10px] font-bold text-white">
+                        <Star className="h-3 w-3" /> Picked
                       </span>
                     )}
                   </div>
@@ -205,51 +183,26 @@ export const LearnerDiagnosisView: React.FC = () => {
 
                 <p className="mt-2 text-sm text-slate-600">{report.tagline}</p>
 
-                {/* Doctor Note Pill */}
-                <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 text-xs text-slate-700">
-                  <strong className="text-slate-900">Why Dr. Sarah matched this:</strong>{' '}
-                  {report.clinicalFitRationale}
-                </div>
-
-                {/* Quick Metrics Row */}
-                <div className="mt-4 grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="rounded-xl bg-slate-50 p-2.5">
-                    <p className="font-semibold text-slate-400">Subjects</p>
-                    <p className="mt-0.5 font-bold text-slate-800">
-                      {matchedCount}/{subjectEvals.length} aligned
-                    </p>
+                {/* Quest Progress Bar */}
+                <div className="mt-4 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="font-game text-[11px] uppercase tracking-wider text-slate-500">
+                      Mini-Quests ({completedTasks}/{totalTasks})
+                    </span>
+                    <span className="font-game text-[11px] font-bold text-teal-700">
+                      Up to +{getCareerPathTotalPoints(report)} XP
+                    </span>
                   </div>
-                  <div className="rounded-xl bg-slate-50 p-2.5">
-                    <p className="font-semibold text-slate-400">Outlook</p>
-                    <p className="mt-0.5 font-bold text-emerald-700">
-                      {report.industryOutlook.demandLevel}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-slate-50 p-2.5">
-                    <p className="font-semibold text-slate-400">Micro-Tasks</p>
-                    <p className="mt-0.5 font-bold text-indigo-700">
-                      {completedTasks}/{totalTasks} done
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-xl bg-amber-50 p-2.5">
-                    <p className="font-semibold text-amber-700">Estimated Effort</p>
-                    <p className="mt-0.5 font-bold text-amber-900">
-                      {formatEffortTime(totalEffortMinutes)} · {effortLabel}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-teal-50 p-2.5">
-                    <p className="font-semibold text-teal-700">Potential Points</p>
-                    <p className="mt-0.5 font-bold text-teal-900">
-                      Up to +{getCareerPathTotalPoints(report)} points
-                    </p>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-500"
+                      style={{ width: `${questPct}%` }}
+                    />
                   </div>
                 </div>
               </div>
 
-              {/* Card Footer */}
+              {/* Clean Card Footer */}
               <div
                 className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5"
                 onClick={(e) => e.stopPropagation()}
@@ -258,22 +211,20 @@ export const LearnerDiagnosisView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toggleCareerSelectedPath(report.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-game text-xs font-bold transition ${
                       report.isSelectedPath
-                        ? 'bg-teal-700 text-white hover:bg-teal-800'
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                         : 'border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
                     }`}
                   >
                     <Star className="h-3.5 w-3.5" />
-                    {report.isSelectedPath
-                      ? 'Primary Path Selected'
-                      : 'Select as Primary Path'}
+                    {report.isSelectedPath ? 'Picked! ✓' : 'Pick Path'}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => toggleCareerShortlist(report.id)}
-                    aria-label="Toggle shortlist"
+                    aria-label="Toggle bookmark"
                     className={`rounded-xl border p-1.5 transition ${
                       report.isShortlisted
                         ? 'border-amber-300 bg-amber-50 text-amber-800'
@@ -286,10 +237,10 @@ export const LearnerDiagnosisView: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => setOpenReportId(report.id)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline"
+                  onClick={() => openCareerDrawer(report.id)}
+                  className="inline-flex items-center gap-1 font-game text-xs font-bold text-indigo-700 hover:underline"
                 >
-                  <span>Explore &amp; Tasks</span>
+                  <span>Open Quest Card</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
