@@ -559,6 +559,45 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
       pondWater.receiveShadow = true;
       pondGroup.add(pondWater);
 
+      // Animated Water Ripple Rings
+      const pondRipples: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; phase: number }[] = [];
+      for (let i = 0; i < 3; i++) {
+        const rMat = new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide,
+        });
+        const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.54, 24), rMat);
+        rMesh.rotation.x = -Math.PI / 2;
+        rMesh.position.set(-1.2 + i * 1.1, 0.08, (i % 2 === 0 ? -0.5 : 0.6));
+        pondGroup.add(rMesh);
+        pondRipples.push({ mesh: rMesh, mat: rMat, phase: i * 0.33 });
+      }
+
+      // Swimming Koi Fish in Pond
+      const koiList: { group: THREE.Group; phase: number; radiusX: number; radiusZ: number }[] = [];
+      const koiColors = [0xea580c, 0xf8fafc, 0xf59e0b];
+      for (let i = 0; i < 3; i++) {
+        const kg = new THREE.Group();
+        const kMat = new THREE.MeshStandardMaterial({ color: koiColors[i], roughness: 0.4 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), kMat);
+        body.scale.set(0.65, 0.55, 1.8);
+        kg.add(body);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 4), kMat);
+        tail.rotation.x = Math.PI / 2;
+        tail.position.z = -0.3;
+        kg.add(tail);
+        kg.position.y = 0.07;
+        pondGroup.add(kg);
+        koiList.push({
+          group: kg,
+          phase: i * 2.1,
+          radiusX: 2.2 + i * 0.55,
+          radiusZ: 1.2 + i * 0.3,
+        });
+      }
+
       for (let i = 0; i < 18; i++) {
         const angle = (i / 18) * Math.PI * 2;
         const rock = new THREE.Mesh(
@@ -766,6 +805,27 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
           const s = 1 + Math.sin(t * 2.5 + idx) * 0.03;
           r.scale.set(s, s, 1);
         });
+
+        // Animate Pond Water Ripples & Swimming Koi
+        pondWater.position.y = Math.sin(t * 1.8) * 0.015;
+        pondRipples.forEach((r) => {
+          const cycle = (t * 0.35 + r.phase) % 1;
+          const s = 0.5 + cycle * 3.2;
+          r.mesh.scale.set(s, s, 1);
+          r.mat.opacity = (1 - cycle) * 0.45;
+        });
+
+        koiList.forEach((k) => {
+          const ang = t * 0.65 + k.phase;
+          const nx = Math.cos(ang) * k.radiusX;
+          const nz = Math.sin(ang) * k.radiusZ;
+          const dx = -Math.sin(ang) * k.radiusX;
+          const dz = Math.cos(ang) * k.radiusZ;
+          k.group.position.x = nx;
+          k.group.position.z = nz;
+          k.group.rotation.y = Math.atan2(dx, dz);
+        });
+
         controls.update();
         renderer.render(scene, camera);
       };
