@@ -31,6 +31,12 @@ export interface LearnerProfile {
   academicTerm: string;
 }
 
+export interface VoiceNoteClip {
+  audioUrl: string;
+  durationSec: number;
+  transcript?: string;
+}
+
 export interface IntakeResponses {
   hobbies: string[];
   favoriteSubjects: string[];
@@ -45,6 +51,7 @@ export interface IntakeResponses {
   energyBoosters: string[];
   energyDrainers: string[];
   intakeCompletedDate: string;
+  voiceNotes?: Record<string, VoiceNoteClip>;
 }
 
 export interface EmotionalMapping {

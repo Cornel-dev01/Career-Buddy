@@ -18,7 +18,7 @@ export const AppShell: React.FC = () => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [routeReady, setRouteReady] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(
-    () => window.localStorage.getItem('career-buddy-theme') !== 'light'
+    () => window.localStorage.getItem('career-buddy-theme') === 'dark'
   );
 
   useLayoutEffect(() => {

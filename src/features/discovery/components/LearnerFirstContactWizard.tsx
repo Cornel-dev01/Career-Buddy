@@ -2,9 +2,7 @@ import React, { useState } from 'react';
 import {
   HeartPulse,
   Sparkles,
-  ArrowRight,
   ArrowLeft,
-  Plus,
   X,
   Check,
   Compass,
@@ -21,33 +19,10 @@ import {
   DISCOVERY_CARD_POINTS,
   useMockStore,
 } from '../../../shared/store/mockStore';
+import { VoiceNoteClip } from '../../../shared/types/ecr';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 import { EmotionalGauge } from './EmotionalGauge';
-
-const HOBBY_PRESETS = [
-  'Building Arduino sensor gadgets',
-  'Sketching UI layouts & comic storyboards',
-  'Long-distance trail running',
-  'Playing narrative indie games',
-  'Photography & video editing',
-  '3D modeling / CAD',
-  'Creative writing',
-  'Volunteering or mentoring',
-  'Music & audio mixing',
-  'Robotics / Coding',
-];
-
-const SUBJECT_PRESETS = [
-  'Life Sciences (Biology)',
-  'Physical Sciences',
-  'Mathematics',
-  'Visual Arts & Design',
-  'English Home Language',
-  'Information Technology / Robotics',
-  'Geography',
-  'History',
-  'Accounting & Business',
-];
+import { StreetStoryWizard } from './StreetStoryWizard';
 
 const COMMON_FEARS = [
   'Choosing the wrong degree',
@@ -108,16 +83,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
   // Local draft state initialized from mockStore so learner can edit smoothly & commit on Step 3
   const [hobbies, setHobbies] = useState<string[]>(intake.hobbies);
-  const [customHobby, setCustomHobby] = useState('');
   const [lovedSubjects, setLovedSubjects] = useState<string[]>(intake.favoriteSubjects);
   const [hatedSubjects, setHatedSubjects] = useState<string[]>(intake.challengingSubjects);
-  const [customSubject, setCustomSubject] = useState('');
   const [farFetchedDreams, setFarFetchedDreams] = useState(intake.farFetchedDreams);
-  const [preferredWorkStyle, setPreferredWorkStyle] = useState(intake.preferredWorkStyle);
+  const [preferredWorkStyle] = useState(intake.preferredWorkStyle);
   const [roleModels, setRoleModels] = useState(intake.roleModels);
-  const [newRmName, setNewRmName] = useState('');
-  const [newRmField, setNewRmField] = useState('');
-  const [newRmWhy, setNewRmWhy] = useState('');
+  const [voiceNotes, setVoiceNotes] = useState<Record<string, VoiceNoteClip>>(
+    intake.voiceNotes ?? {}
+  );
 
   // Step 2 Emotional Mapping draft state
   const [selectedMood, setSelectedMood] = useState(emotionalMapping.selectedMood);
@@ -137,61 +110,6 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
   const toggleItem = (list: string[], setList: (v: string[]) => void, value: string) => {
     setList(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
-  };
-
-  const toggleLovedSubject = (subj: string) => {
-    if (lovedSubjects.includes(subj)) {
-      setLovedSubjects(lovedSubjects.filter((s) => s !== subj));
-    } else {
-      setLovedSubjects([...lovedSubjects, subj]);
-      setHatedSubjects(hatedSubjects.filter((s) => s !== subj));
-    }
-  };
-
-  const toggleHatedSubject = (subj: string) => {
-    if (hatedSubjects.includes(subj)) {
-      setHatedSubjects(hatedSubjects.filter((s) => s !== subj));
-    } else {
-      setHatedSubjects([...hatedSubjects, subj]);
-      setLovedSubjects(lovedSubjects.filter((s) => s !== subj));
-    }
-  };
-
-  const handleAddCustomHobby = (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = customHobby.trim();
-    if (!val) return;
-    if (!hobbies.includes(val)) setHobbies([...hobbies, val]);
-    setCustomHobby('');
-  };
-
-  const handleAddCustomSubject = (target: 'loved' | 'hated') => {
-    const val = customSubject.trim();
-    if (!val) return;
-    if (target === 'loved') {
-      if (!lovedSubjects.includes(val)) setLovedSubjects([...lovedSubjects, val]);
-      setHatedSubjects(hatedSubjects.filter((s) => s !== val));
-    } else {
-      if (!hatedSubjects.includes(val)) setHatedSubjects([...hatedSubjects, val]);
-      setLovedSubjects(lovedSubjects.filter((s) => s !== val));
-    }
-    setCustomSubject('');
-  };
-
-  const handleAddRoleModel = () => {
-    if (!newRmName.trim()) return;
-    setRoleModels([
-      ...roleModels,
-      {
-        name: newRmName.trim(),
-        field: newRmField.trim() || 'Creative & Impact',
-        whyAdmired:
-          newRmWhy.trim() || 'Inspires me to combine curiosity with real-world impact.',
-      },
-    ]);
-    setNewRmName('');
-    setNewRmField('');
-    setNewRmWhy('');
   };
 
   const handleAddCustomFear = (e: React.FormEvent) => {
@@ -219,6 +137,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
         farFetchedDreams,
         preferredWorkStyle,
         roleModels,
+        voiceNotes,
       },
       emotionalMapping: {
         selectedMood,
@@ -235,10 +154,6 @@ export const LearnerFirstContactWizard: React.FC = () => {
     window.setTimeout(() => setJustSaved(false), 3000);
   };
 
-  const allSubjectChoices = Array.from(
-    new Set([...SUBJECT_PRESETS, ...lovedSubjects, ...hatedSubjects])
-  );
-  const allHobbyChoices = Array.from(new Set([...HOBBY_PRESETS, ...hobbies]));
   const allFearChoices = Array.from(new Set([...COMMON_FEARS, ...recordedFears]));
 
   const derivedArchetype =
@@ -328,405 +243,23 @@ export const LearnerFirstContactWizard: React.FC = () => {
         </div>
       </section>
 
-      {/* STEP 1: INTERESTS & STORY */}
+      {/* STEP 1: INTERESTS & STORY (ANIME STREET RACING 3D) */}
       {step === 1 && (
-        <div className="space-y-5">
-          {/* Dr. Sarah Conversational Prompt */}
-          <div className="flex items-start gap-3 rounded-2xl border border-teal-200/80 bg-teal-50/60 p-4">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 font-display text-xs font-bold text-white">
-              DS
-            </div>
-            <div className="text-sm text-teal-950">
-              <p className="font-semibold">Dr. Sarah Chen says:</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-teal-900">
-                &ldquo;Hey {ecr.learner.preferredName}! Before we look at university brochures or marks, tell me what you naturally gravitate toward on a free afternoon—and what subjects make time fly versus drag.&rdquo;
-              </p>
-            </div>
-          </div>
-
-          {/* Hobbies & Curiosity Tags */}
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  1. What hobbies or rabbit holes energize you?
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Tap everything that feels like &ldquo;you&rdquo;, or add your own below.
-                </p>
-              </div>
-              <PointRewardPill
-                points={DISCOVERY_CARD_POINTS.hobbies}
-                earned={isCardAwarded('discovery:hobbies')}
-              />
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {allHobbyChoices.map((hobby) => {
-                const selected = hobbies.includes(hobby);
-                return (
-                  <button
-                    key={hobby}
-                    type="button"
-                    onClick={() => {
-                      const next = selected
-                        ? hobbies.filter((i) => i !== hobby)
-                        : [...hobbies, hobby];
-                      setHobbies(next);
-                      if (next.length > 0) {
-                        awardMomentumTask(
-                          'discovery:hobbies',
-                          DISCOVERY_CARD_POINTS.hobbies,
-                          'Hobbies & Curiosity Intake'
-                        );
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                      selected
-                        ? 'border-teal-600 bg-teal-700 text-white shadow-xs'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-300 hover:bg-white'
-                    }`}
-                  >
-                    {selected && <Check className="h-3 w-3" />}
-                    {hobby}
-                  </button>
-                );
-              })}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                handleAddCustomHobby(e);
-                if (customHobby.trim()) {
-                  awardMomentumTask(
-                    'discovery:hobbies',
-                    DISCOVERY_CARD_POINTS.hobbies,
-                    'Hobbies & Curiosity Intake'
-                  );
-                }
-              }}
-              className="mt-4 flex max-w-md gap-2"
-            >
-              <input
-                type="text"
-                value={customHobby}
-                onChange={(e) => setCustomHobby(e.target.value)}
-                placeholder="Add another hobby (e.g., Skateboarding, Chess)..."
-                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add
-              </button>
-            </form>
-          </section>
-
-          {/* Subjects Loved vs Subjects Hated/Draining */}
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  2. Subjects you love vs. subjects that drain you
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Be honest! Knowing what drains your battery is just as useful as knowing what you ace.
-                </p>
-              </div>
-              <PointRewardPill
-                points={DISCOVERY_CARD_POINTS.subjects}
-                earned={isCardAwarded('discovery:subjects')}
-              />
-            </div>
-
-            <div className="mt-4 grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-                  Subjects I Love / Look Forward To
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {allSubjectChoices.map((subj) => {
-                    const active = lovedSubjects.includes(subj);
-                    return (
-                      <button
-                        key={`love-${subj}`}
-                        type="button"
-                        onClick={() => {
-                          toggleLovedSubject(subj);
-                          awardMomentumTask(
-                            'discovery:subjects',
-                            DISCOVERY_CARD_POINTS.subjects,
-                            'Subject Affinities Intake'
-                          );
-                        }}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          active
-                            ? 'border-emerald-600 bg-emerald-600 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
-                        }`}
-                      >
-                        {subj}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-amber-900">
-                  Subjects I Hate / Feel Drained By
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {allSubjectChoices.map((subj) => {
-                    const active = hatedSubjects.includes(subj);
-                    return (
-                      <button
-                        key={`hate-${subj}`}
-                        type="button"
-                        onClick={() => {
-                          toggleHatedSubject(subj);
-                          awardMomentumTask(
-                            'discovery:subjects',
-                            DISCOVERY_CARD_POINTS.subjects,
-                            'Subject Affinities Intake'
-                          );
-                        }}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          active
-                            ? 'border-amber-600 bg-amber-600 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-amber-300'
-                        }`}
-                      >
-                        {subj}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={customSubject}
-                onChange={(e) => setCustomSubject(e.target.value)}
-                placeholder="Add a specific subject or topic..."
-                className="w-full max-w-xs rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (customSubject.trim()) {
-                    awardMomentumTask(
-                      'discovery:subjects',
-                      DISCOVERY_CARD_POINTS.subjects,
-                      'Subject Affinities Intake'
-                    );
-                  }
-                  handleAddCustomSubject('loved');
-                }}
-                className="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-              >
-                + Add to Loved
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (customSubject.trim()) {
-                    awardMomentumTask(
-                      'discovery:subjects',
-                      DISCOVERY_CARD_POINTS.subjects,
-                      'Subject Affinities Intake'
-                    );
-                  }
-                  handleAddCustomSubject('hated');
-                }}
-                className="rounded-xl bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800"
-              >
-                + Add to Draining
-              </button>
-            </div>
-          </section>
-
-          {/* Far-Fetched Dreams & Role Models */}
-          <section className="grid gap-5 lg:grid-cols-2">
-            <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Stars className="h-4 w-4 text-indigo-700" />
-                  <h2 className="font-display text-base font-bold text-slate-900">
-                    3. &ldquo;Far-Fetched Dreams&rdquo; Prompt
-                  </h2>
-                </div>
-                <PointRewardPill
-                  points={DISCOVERY_CARD_POINTS.dreams}
-                  earned={isCardAwarded('discovery:dreams')}
-                />
-              </div>
-              <p className="mt-1 text-xs text-slate-500">
-                If money, marks, or realistic expectations weren&apos;t in the room—what wild future sounds secretly amazing?
-              </p>
-              <textarea
-                rows={4}
-                value={farFetchedDreams}
-                onChange={(e) => setFarFetchedDreams(e.target.value)}
-                onBlur={() => {
-                  if (farFetchedDreams.trim()) {
-                    awardMomentumTask(
-                      'discovery:dreams',
-                      DISCOVERY_CARD_POINTS.dreams,
-                      'Far-Fetched Dreams Prompt'
-                    );
-                  }
-                }}
-                placeholder="Write anything without filtering yourself..."
-                className="mt-3 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-              />
-
-              <label className="mt-4 block text-xs font-bold text-slate-800">
-                How do you prefer to work day-to-day?
-              </label>
-              <textarea
-                rows={2}
-                value={preferredWorkStyle}
-                onChange={(e) => setPreferredWorkStyle(e.target.value)}
-                className="mt-1.5 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-              />
-            </div>
-
-            {/* Role Models */}
-            <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-base font-bold text-slate-900">
-                    4. People or Creators You Admire
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Scientists, designers, athletes, YouTubers, or fictional builders.
-                  </p>
-                </div>
-                <PointRewardPill
-                  points={DISCOVERY_CARD_POINTS.roleModels}
-                  earned={isCardAwarded('discovery:role-models')}
-                />
-              </div>
-
-              <div className="mt-3 space-y-2.5">
-                {roleModels.map((rm, idx) => (
-                  <div
-                    key={`${rm.name}-${idx}`}
-                    className="flex min-w-0 items-start justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900">
-                        {rm.name}{' '}
-                        <span className="font-medium text-indigo-700">· {rm.field}</span>
-                      </p>
-                      <p className="mt-0.5 text-slate-600">{rm.whyAdmired}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRoleModels(roleModels.filter((_, i) => i !== idx))
-                      }
-                      aria-label={`Remove ${rm.name}`}
-                      className="text-slate-400 hover:text-rose-600"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-3 grid gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    value={newRmName}
-                    onChange={(e) => setNewRmName(e.target.value)}
-                    placeholder="Name (e.g., Marques Brownlee)"
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-500"
-                  />
-                  <input
-                    type="text"
-                    value={newRmField}
-                    onChange={(e) => setNewRmField(e.target.value)}
-                    placeholder="Field (e.g., Tech Storytelling)"
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-500"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newRmWhy}
-                    onChange={(e) => setNewRmWhy(e.target.value)}
-                    placeholder="Why do they inspire you?"
-                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (newRmName.trim()) {
-                        awardMomentumTask(
-                          'discovery:role-models',
-                          DISCOVERY_CARD_POINTS.roleModels,
-                          'Role Models Intake'
-                        );
-                      }
-                      handleAddRoleModel();
-                    }}
-                    className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800"
-                  >
-                    + Add
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Footer Navigation */}
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                if (hobbies.length > 0) {
-                  awardMomentumTask(
-                    'discovery:hobbies',
-                    DISCOVERY_CARD_POINTS.hobbies,
-                    'Hobbies & Curiosity Intake'
-                  );
-                }
-                if (lovedSubjects.length > 0 || hatedSubjects.length > 0) {
-                  awardMomentumTask(
-                    'discovery:subjects',
-                    DISCOVERY_CARD_POINTS.subjects,
-                    'Subject Affinities Intake'
-                  );
-                }
-                if (farFetchedDreams.trim()) {
-                  awardMomentumTask(
-                    'discovery:dreams',
-                    DISCOVERY_CARD_POINTS.dreams,
-                    'Far-Fetched Dreams Prompt'
-                  );
-                }
-                if (roleModels.length > 0) {
-                  awardMomentumTask(
-                    'discovery:role-models',
-                    DISCOVERY_CARD_POINTS.roleModels,
-                    'Role Models Intake'
-                  );
-                }
-                setStep(2);
-              }}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
-            >
-              <span>Continue to Emotional Mapping</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+        <StreetStoryWizard
+          hobbies={hobbies}
+          setHobbies={setHobbies}
+          lovedSubjects={lovedSubjects}
+          setLovedSubjects={setLovedSubjects}
+          hatedSubjects={hatedSubjects}
+          setHatedSubjects={setHatedSubjects}
+          farFetchedDreams={farFetchedDreams}
+          setFarFetchedDreams={setFarFetchedDreams}
+          roleModels={roleModels}
+          setRoleModels={setRoleModels}
+          voiceNotes={voiceNotes}
+          setVoiceNotes={setVoiceNotes}
+          onFinishStep1={() => setStep(2)}
+        />
       )}
 
       {/* STEP 2: EMOTIONAL MAPPING */}
