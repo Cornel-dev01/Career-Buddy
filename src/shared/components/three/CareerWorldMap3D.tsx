@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Menu, X } from 'lucide-react';
 import { ECRStageId, TaskStatus } from '../../types/ecr';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
 
@@ -448,6 +449,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
     return active >= 0 ? active : 0;
   });
   const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const filterRef = useRef<StatusFilter>('ALL');
   const autoRotateRef = useRef<boolean>(true);
@@ -520,7 +522,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.enableZoom = false; // Keep page scrolling smooth
-      controls.target.set(0.85, -0.15, 0); // Offset right so globe sits balanced left of HUD
+      controls.target.set(0, 0, 0);
       controls.maxPolarAngle = Math.PI * 0.62;
       controls.minPolarAngle = Math.PI * 0.18;
 
@@ -961,67 +963,82 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         className="pointer-events-none absolute inset-0 overflow-hidden z-[5]"
       />
 
-      {/* Right-Side Site-Matched HUD Panel */}
-      <div className="hud-panel absolute right-4 top-1/2 z-10 w-[265px] sm:w-[295px] -translate-y-1/2 p-4 shadow-xl">
-        <h2 className="font-game text-base font-bold tracking-wider text-teal-600 dark:text-teal-400 leading-tight">
-          CAREER QUEST
-          <br />
-          WORLD MAP
-        </h2>
-        <p className="mt-1 border-b border-slate-200 pb-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:border-slate-700/70 dark:text-slate-400">
-          Explore Global Quest Hubs
-        </p>
+      {/* World Map Menu */}
+      <div className="absolute right-4 top-4 z-10">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? 'Close world map menu' : 'Open world map menu'}
+          aria-expanded={menuOpen}
+          aria-controls="career-world-map-menu"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/30 bg-slate-950/75 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900"
+        >
+          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
 
-        {/* Sector / Status Filters */}
-        <div className="mt-3 flex flex-col gap-1.5">
-          {(
-            [
-              { key: 'ALL', label: 'All Hubs', dot: 'bg-teal-500', count: counts.ALL },
-              { key: 'completed', label: 'Completed', dot: 'bg-emerald-500', count: counts.completed },
-              { key: 'in_progress', label: 'In Progress', dot: 'bg-cyan-400', count: counts.in_progress },
-              { key: 'not_started', label: 'Up Next', dot: 'bg-amber-400', count: counts.not_started },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => handleFilterChange(item.key)}
-              className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold tracking-wide transition-colors ${
-                filter === item.key
-                  ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
-                  : 'border-slate-200/80 bg-slate-50 text-slate-600 hover:border-teal-400/60 dark:border-slate-700/70 dark:bg-slate-900/60 dark:text-slate-300'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${item.dot}`} />
-                {item.label}
-              </span>
-              <span className="font-mono text-[10px]">0{item.count}</span>
-            </button>
-          ))}
-        </div>
+        <div
+          id="career-world-map-menu"
+          hidden={!menuOpen}
+          className="hud-panel absolute right-0 top-14 max-h-[calc(100vh-8rem)] w-[min(295px,calc(100vw-2rem))] overflow-y-auto p-4 shadow-xl"
+        >
+          <h2 className="font-game text-base font-bold leading-tight tracking-wider text-teal-600 dark:text-teal-400">
+            CAREER QUEST WORLD MAP
+          </h2>
+          <p className="mt-1 border-b border-slate-200 pb-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:border-slate-700/70 dark:text-slate-400">
+            Explore Global Quest Hubs
+          </p>
 
-        {/* Active Quest Card */}
-        {selectedHub && (
-          <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-teal-500/25 dark:bg-slate-900/85">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-              {selectedHub.city}
-            </div>
-            <div className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">
-              {selectedHub.stage.step}: {selectedHub.stage.label}
-            </div>
-            <div className="mt-1 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
-              {selectedHub.stage.highlight}
-            </div>
-            <button
-              type="button"
-              onClick={() => onSelectRef.current(selectedHub.stage.id)}
-              className="mt-2.5 w-full rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-slate-950 shadow-sm transition hover:brightness-110"
-            >
-              Open Stage →
-            </button>
+          {/* Sector / Status Filters */}
+          <div className="mt-3 flex flex-col gap-1.5">
+            {(
+              [
+                { key: 'ALL', label: 'All Hubs', dot: 'bg-teal-500', count: counts.ALL },
+                { key: 'completed', label: 'Completed', dot: 'bg-emerald-500', count: counts.completed },
+                { key: 'in_progress', label: 'In Progress', dot: 'bg-cyan-400', count: counts.in_progress },
+                { key: 'not_started', label: 'Up Next', dot: 'bg-amber-400', count: counts.not_started },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => handleFilterChange(item.key)}
+                className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold tracking-wide transition-colors ${
+                  filter === item.key
+                    ? 'border-teal-500 bg-teal-500/15 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
+                    : 'border-slate-200/80 bg-slate-50 text-slate-600 hover:border-teal-400/60 dark:border-slate-700/70 dark:bg-slate-900/60 dark:text-slate-300'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <span className={`h-2 w-2 rounded-full ${item.dot}`} />
+                  {item.label}
+                </span>
+                <span className="font-mono text-[10px]">0{item.count}</span>
+              </button>
+            ))}
           </div>
-        )}
+
+          {/* Active Quest Card */}
+          {selectedHub && (
+            <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-teal-500/25 dark:bg-slate-900/85">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                {selectedHub.city}
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                {selectedHub.stage.step}: {selectedHub.stage.label}
+              </div>
+              <div className="mt-1 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+                {selectedHub.stage.highlight}
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectRef.current(selectedHub.stage.id)}
+                className="mt-2.5 w-full rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-slate-950 shadow-sm transition hover:brightness-110"
+              >
+                Open Stage →
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Bottom-Left Hint */}
