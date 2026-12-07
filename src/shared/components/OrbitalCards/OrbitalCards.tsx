@@ -119,9 +119,9 @@ export default function OrbitalCards({
   scatter = 2.4,
   farBlur = 10,
   farFade = 0.8,
-  background = "#f8fafc",
-  card = "#ffffff",
-  ink = "#0f172a",
+  background = "var(--cb-bg, #f8fafc)",
+  card = "var(--cb-surface, #ffffff)",
+  ink = "var(--cb-text, #0f172a)",
   className = "",
   style,
 }: OrbitalCardsProps) {

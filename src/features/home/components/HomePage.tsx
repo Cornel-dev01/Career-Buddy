@@ -14,15 +14,16 @@ import { useMockStore } from '../../../shared/store/mockStore';
 import { UserRole } from '../../../shared/types/ecr';
 import { RegistrationLoader } from '../../../shared/components/RegistrationLoader/RegistrationLoader';
 
-const CompanionOwl3D = React.lazy(() =>
-  import('../../../shared/components/three/CompanionOwl3D').then((m) => ({
-    default: m.CompanionOwl3D,
+const OwlEvolution3D = React.lazy(() =>
+  import('../../../shared/components/three/OwlEvolution3D').then((m) => ({
+    default: m.OwlEvolution3D,
   }))
 );
 
 export const HomePage: React.FC = () => {
-  const { loginAccount, registerAccount } = useMockStore();
-  const primaryButtonColor = 'bg-teal-700 hover:bg-teal-800';
+  const { loginAccount, registerAccount, rewards } = useMockStore();
+  const reducedMotion3D = rewards?.reducedMotion3D ?? false;
+  const primaryButtonColor = 'bg-teal-600 hover:bg-teal-700';
   const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
   const [authRole, setAuthRole] = useState<UserRole>('learner');
   const [regName, setRegName] = useState('');
@@ -74,7 +75,7 @@ export const HomePage: React.FC = () => {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <div className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
@@ -125,7 +126,7 @@ export const HomePage: React.FC = () => {
               </span>
               <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1]">
                 Build a career you{' '}
-                <span className="bg-gradient-to-r from-teal-700 via-indigo-700 to-amber-600 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-teal-500 via-cyan-500 to-amber-500 bg-clip-text text-transparent">
                   explore, master, and level up
                 </span>{' '}
                 into.
@@ -145,15 +146,15 @@ export const HomePage: React.FC = () => {
               </a>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-xs font-medium text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
-                  <HeartPulse className="h-4 w-4 text-teal-700" />
+                  <HeartPulse className="h-4 w-4 text-teal-500" />
                   RPG Emotional Stats
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-indigo-700" />
+                  <Sparkles className="h-4 w-4 text-cyan-500" />
                   Interactive 3D Worlds
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Award className="h-4 w-4 text-amber-600" />
+                  <Award className="h-4 w-4 text-amber-500" />
                   3D Trophy Vault &amp; Quests
                 </span>
               </div>
@@ -162,48 +163,52 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-5">
               <div
                 id="journey"
-                className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm"
+                className="hud-panel rounded-3xl p-6 shadow-sm"
               >
-                <div className="overflow-hidden rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50 via-sky-50 to-indigo-50">
+                <div className="overflow-hidden rounded-2xl border border-[var(--cb-border)]">
                   <Suspense
                     fallback={
-                      <div className="flex h-56 items-center justify-center font-game text-xs text-teal-700">
+                      <div className="flex h-60 items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs text-teal-500">
                         Summoning Dr. Hoot 3D...
                       </div>
                     }
                   >
-                    <CompanionOwl3D
-                      cosmetic="golden_halo"
-                      className="h-56 w-full"
+                    <OwlEvolution3D
+                      level={20}
+                      mode="card"
+                      showBadge={false}
+                      followCursor
+                      reducedMotion={reducedMotion3D}
+                      className="h-60 w-full"
                     />
                   </Suspense>
                 </div>
 
                 <div className="mt-4 flex items-center justify-between">
                   <div>
-                    <p className="font-game text-xs font-bold uppercase tracking-wider text-teal-700">
+                    <p className="font-game text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       Meet Dr. Hoot
                     </p>
                     <p className="mt-0.5 text-sm font-semibold text-slate-900">
                       Your 3D Career Quest Buddy
                     </p>
                   </div>
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-game text-xs font-bold text-emerald-800">
+                  <span className="rounded-full border border-teal-300/60 bg-teal-50 px-3 py-1 font-game text-xs font-bold text-teal-700 dark:border-teal-500/40 dark:text-teal-300">
                     Grades 4–12
                   </span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5">
-                    <p className="font-game font-bold text-teal-700">01. Map</p>
+                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2.5">
+                    <p className="font-game font-bold text-teal-600 dark:text-teal-400">01. Map</p>
                     <p className="mt-0.5 text-[11px] text-slate-600">Know yourself</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5">
-                    <p className="font-game font-bold text-indigo-700">02. Explore</p>
+                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2.5">
+                    <p className="font-game font-bold text-cyan-600 dark:text-cyan-400">02. Explore</p>
                     <p className="mt-0.5 text-[11px] text-slate-600">Try 3D paths</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5">
-                    <p className="font-game font-bold text-amber-700">03. Grow</p>
+                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2.5">
+                    <p className="font-game font-bold text-amber-600 dark:text-amber-400">03. Grow</p>
                     <p className="mt-0.5 text-[11px] text-slate-600">Earn trophies</p>
                   </div>
                 </div>
@@ -217,9 +222,6 @@ export const HomePage: React.FC = () => {
             eyebrow="The Career Buddy Method"
             headline="Turning career uncertainty into a clear, living learning quest."
             cardCount={6}
-            background="#f8fafc"
-            card="#ffffff"
-            ink="#0f172a"
           />
         </section>
 

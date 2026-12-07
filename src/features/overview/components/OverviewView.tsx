@@ -30,6 +30,18 @@ export const OverviewView: React.FC = () => {
   const metrics = computeEcrMetrics(ecr);
   const isDoctor = role === 'doctor';
   const [hubTab, setHubTab] = useState<LearnerHubTab>('quests');
+  const [mapStageSelection, setMapStageSelection] = useState<{
+    id: ECRStageId;
+    sequence: number;
+  } | null>(null);
+
+  const handleMapStageSelection = (id: ECRStageId) => {
+    setMapStageSelection((current) => ({
+      id,
+      sequence: (current?.sequence ?? 0) + 1,
+    }));
+    setHubTab('stages');
+  };
 
   const stageCards: {
     id: ECRStageId;
@@ -159,6 +171,7 @@ export const OverviewView: React.FC = () => {
             highlight: c.highlight,
           }))}
           onSelectStage={(id) => setActiveSection(id)}
+          onHighlightStage={!isDoctor ? handleMapStageSelection : undefined}
           reducedMotion={rewards.reducedMotion3D}
         />
       </Suspense>
@@ -211,12 +224,19 @@ export const OverviewView: React.FC = () => {
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {stageCards.map((card) => {
                 const Icon = card.icon;
+                const isMapSelected = mapStageSelection?.id === card.id;
                 return (
                   <button
-                    key={card.id}
+                    key={
+                      isMapSelected
+                        ? `${card.id}-${mapStageSelection?.sequence ?? 0}`
+                        : card.id
+                    }
                     type="button"
                     onClick={() => setActiveSection(card.id)}
-                    className="hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-teal-400"
+                    className={`hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-teal-400 ${
+                      isMapSelected ? 'map-stage-highlight' : ''
+                    }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">

@@ -11,6 +11,8 @@ interface OwlEvolution3DProps {
   level: number;
   mode?: 'card' | 'timeline';
   reducedMotion?: boolean;
+  showBadge?: boolean;
+  followCursor?: boolean;
   className?: string;
 }
 
@@ -146,6 +148,8 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
   level,
   mode = 'timeline',
   reducedMotion = false,
+  showBadge = true,
+  followCursor = false,
   className = '',
 }) => {
   const currentPhase = useMemo(() => getOwlGrowthPhase(level), [level]);
@@ -179,13 +183,17 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
       container: HTMLElement;
     }) => {
       const checkDark = () => document.documentElement.classList.contains('dark');
+      const getSceneBg = () => {
+        const theme = document.documentElement.dataset.theme;
+        if (theme === 'halloween') return new THREE.Color(0x1b132b);
+        return checkDark() ? new THREE.Color(0x1c2620) : new THREE.Color(0xc9d3c8);
+      };
       let isDark = checkDark();
 
       // Misty woodland backdrop that follows the site's current theme
-      const lightBg = new THREE.Color(0xc9d3c8);
-      const darkBg = new THREE.Color(0x1c2620);
-      scene.background = (isDark ? darkBg : lightBg).clone();
-      const fog = new THREE.FogExp2(isDark ? 0x1c2620 : 0xc9d3c8, isDark ? 0.03 : 0.028);
+      const initialBg = getSceneBg();
+      scene.background = initialBg.clone();
+      const fog = new THREE.FogExp2(initialBg.getHex(), isDark ? 0.03 : 0.028);
       scene.fog = fog;
 
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -849,7 +857,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
       // Follow the site's theme live
       const themeObserver = new MutationObserver(() => {
         isDark = checkDark();
-        const bg = isDark ? darkBg : lightBg;
+        const bg = getSceneBg();
         scene.background = bg.clone();
         fog.color.copy(bg);
         fog.density = isDark ? 0.03 : 0.028;
@@ -860,7 +868,38 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         sunLight.intensity = isDark ? 1.6 : 2.1;
         fillLight.intensity = isDark ? 0.7 : 0.55;
       });
-      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme'],
+      });
+
+      // Smooth cursor tracking for interactive landing hero owl
+      let targetLookX = 0;
+      let targetLookY = 0;
+      let smoothLookX = 0;
+      let smoothLookY = 0;
+
+      const onWindowPointerMove = (e: PointerEvent) => {
+        if (!followCursor || reducedMotion) return;
+        const rect = dom.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.45;
+        const normX = (e.clientX - cx) / Math.max(window.innerWidth * 0.45, rect.width);
+        const normY = (e.clientY - cy) / Math.max(window.innerHeight * 0.45, rect.height);
+        targetLookX = Math.max(-1, Math.min(1, normX));
+        targetLookY = Math.max(-1, Math.min(1, normY));
+      };
+
+      const onWindowPointerLeave = () => {
+        targetLookX = 0;
+        targetLookY = 0;
+      };
+
+      if (followCursor) {
+        window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+        document.addEventListener('pointerleave', onWindowPointerLeave);
+      }
 
       const clock = new THREE.Clock();
       let animId = 0;
@@ -873,6 +912,11 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         camera.position.lerp(desiredCamPos, reducedMotion ? 0.18 : 0.07);
         controls.target.lerp(desiredTarget, reducedMotion ? 0.18 : 0.09);
         controls.update();
+
+        if (followCursor && !reducedMotion) {
+          smoothLookX += (targetLookX - smoothLookX) * 0.09;
+          smoothLookY += (targetLookY - smoothLookY) * 0.09;
+        }
 
         if (!reducedMotion) {
           stageModels.forEach((m, i) => {
@@ -890,7 +934,13 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
                 break;
               case 'headLook': {
                 const base = (m.userData.baseRotY as number) || 0;
-                part.rotation.y = base + Math.sin(t * 1.1 + i * 1.4) * 0.14;
+                if (followCursor && i === selectedPhaseRef.current) {
+                  part.rotation.y = base + smoothLookX * 0.65 + Math.sin(t * 0.9) * 0.04;
+                  part.rotation.x = smoothLookY * 0.32;
+                  part.rotation.z = -smoothLookX * 0.1;
+                } else {
+                  part.rotation.y = base + Math.sin(t * 1.1 + i * 1.4) * 0.14;
+                }
                 break;
               }
             }
@@ -916,19 +966,25 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         ro.disconnect();
         dom.removeEventListener('pointerdown', onPointerDown);
         dom.removeEventListener('pointerup', onPointerUp);
+        if (followCursor) {
+          window.removeEventListener('pointermove', onWindowPointerMove);
+          document.removeEventListener('pointerleave', onWindowPointerLeave);
+        }
         controls.dispose();
       };
     },
-    [mode, selectPhase, reducedMotion]
+    [mode, selectPhase, reducedMotion, followCursor]
   );
 
   if (mode === 'card') {
     return (
       <div className={`relative overflow-hidden rounded-xl bg-[#c9d3c8] dark:bg-[#1c2620] ${className}`}>
         <ThreeCanvasBase onMountScene={handleMount} reducedMotion={reducedMotion} className="h-full w-full" />
-        <div className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-slate-200 bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200">
-          Phase {currentPhase.num}: {currentPhase.name} · {currentPhase.levelRange}
-        </div>
+        {showBadge && (
+          <div className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-slate-200 bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200">
+            Phase {currentPhase.num}: {currentPhase.name} · {currentPhase.levelRange}
+          </div>
+        )}
       </div>
     );
   }

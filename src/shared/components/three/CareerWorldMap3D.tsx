@@ -16,6 +16,7 @@ export interface WorldStageNode {
 interface CareerWorldMap3DProps {
   stages: WorldStageNode[];
   onSelectStage: (id: ECRStageId) => void;
+  onHighlightStage?: (id: ECRStageId) => void;
   reducedMotion?: boolean;
 }
 
@@ -442,6 +443,7 @@ type StatusFilter = 'ALL' | TaskStatus;
 export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
   stages,
   onSelectStage,
+  onHighlightStage,
   reducedMotion = false,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState<number>(() => {
@@ -455,7 +457,11 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
   const autoRotateRef = useRef<boolean>(true);
   const labelsContainerRef = useRef<HTMLDivElement | null>(null);
   const onSelectRef = useRef(onSelectStage);
+  const onHighlightStageRef = useRef(onHighlightStage);
+  const stagesRef = useRef(stages);
   onSelectRef.current = onSelectStage;
+  onHighlightStageRef.current = onHighlightStage;
+  stagesRef.current = stages;
 
   const hubData = useMemo(
     () =>
@@ -480,6 +486,8 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
   const handleSelectHub = useCallback((idx: number) => {
     autoRotateRef.current = false;
     setSelectedIdx(idx);
+    const stage = stagesRef.current[idx];
+    if (stage) onHighlightStageRef.current?.(stage.id);
   }, []);
 
   const counts = useMemo(

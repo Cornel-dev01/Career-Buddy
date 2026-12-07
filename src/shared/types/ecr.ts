@@ -1,3 +1,6 @@
+import type { ColorThemeId } from '../theme/themes';
+import type { FallingEffectId } from '../theme/effects';
+
 export type UserRole = 'learner' | 'doctor';
 
 export type ECRStageId =
@@ -415,4 +418,11 @@ export interface AuthSession {
   displayName: string;
   email: string;
   isCustomRegistered: boolean;
+}
+
+export interface AppearancePreferences {
+  colorTheme: ColorThemeId;
+  lastLightTheme: ColorThemeId;
+  fallingEffect: FallingEffectId;
+  effectIntensity: 'gentle' | 'lively';
 }

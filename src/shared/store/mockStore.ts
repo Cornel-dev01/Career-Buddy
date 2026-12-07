@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { INITIAL_ECR_DATA } from '../data/initialEcrData';
 import { CURATED_CAREER_DATABASE } from '../data/careerDatabase';
 import {
+  AppearancePreferences,
   AuthSession,
   CareerMomentumState,
   CareerPathEffort,
@@ -21,6 +22,8 @@ import {
   TaskStatus,
   UserRole,
 } from '../types/ecr';
+import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
+import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
 
 const cloneInitialEcr = (): ElectronicCareerRecord =>
@@ -221,6 +224,18 @@ const createInitialAuthSession = (): AuthSession => ({
   isCustomRegistered: false,
 });
 
+const createInitialAppearance = (): AppearancePreferences => {
+  const legacyDark =
+    typeof window !== 'undefined' &&
+    window.localStorage.getItem('career-buddy-theme') === 'dark';
+  return {
+    colorTheme: legacyDark ? 'dark' : 'ocean',
+    lastLightTheme: 'ocean',
+    fallingEffect: 'none',
+    effectIntensity: 'gentle',
+  };
+};
+
 function applyMomentumPoints(
   momentum: CareerMomentumState,
   taskId: string,
@@ -330,6 +345,7 @@ interface MockEcrStoreState {
   ecr: ElectronicCareerRecord;
   rewards: CareerMomentumState;
   authSession: AuthSession;
+  appearance: AppearancePreferences;
   lastSavedAt: string;
   resetCount: number;
 
@@ -360,6 +376,10 @@ interface MockEcrStoreState {
   equipCosmetic: (cosmeticId: CompanionCosmeticId) => void;
   toggleSound: () => void;
   toggleReducedMotion3D: () => void;
+  setColorTheme: (colorTheme: ColorThemeId) => void;
+  toggleDarkTheme: () => void;
+  setFallingEffect: (fallingEffect: FallingEffectId) => void;
+  setEffectIntensity: (effectIntensity: 'gentle' | 'lively') => void;
   updateLearnerProfile: (
     updates: Partial<
       Pick<
@@ -483,6 +503,7 @@ export const useMockStore = create<MockEcrStoreState>()(
       ecr: cloneInitialEcr(),
       rewards: createInitialMomentumState(),
       authSession: createInitialAuthSession(),
+      appearance: createInitialAppearance(),
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
 
@@ -656,6 +677,56 @@ export const useMockStore = create<MockEcrStoreState>()(
           rewards: {
             ...state.rewards,
             reducedMotion3D: !(state.rewards.reducedMotion3D ?? false),
+          },
+        })),
+
+      setColorTheme: (colorTheme) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          const theme = COLOR_THEME_MAP[colorTheme];
+          return {
+            appearance: {
+              ...state.appearance,
+              colorTheme,
+              lastLightTheme:
+                theme && !theme.isDark
+                  ? colorTheme
+                  : state.appearance.lastLightTheme,
+            },
+          };
+        }),
+
+      toggleDarkTheme: () =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          const current = COLOR_THEME_MAP[state.appearance.colorTheme];
+          const nextTheme = current?.isDark
+            ? state.appearance.lastLightTheme || 'ocean'
+            : 'dark';
+          return {
+            appearance: {
+              ...state.appearance,
+              colorTheme: nextTheme,
+            },
+          };
+        }),
+
+      setFallingEffect: (fallingEffect) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            appearance: {
+              ...state.appearance,
+              fallingEffect,
+            },
+          };
+        }),
+
+      setEffectIntensity: (effectIntensity) =>
+        set((state) => ({
+          appearance: {
+            ...state.appearance,
+            effectIntensity,
           },
         })),
 
@@ -1510,6 +1581,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         ecr: state.ecr,
         rewards: state.rewards,
         authSession: state.authSession,
+        appearance: state.appearance,
         lastSavedAt: state.lastSavedAt,
       }),
       merge: (persistedState, currentState) => {
@@ -1517,6 +1589,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         const seed = cloneInitialEcr();
         const seedRewards = createInitialMomentumState();
         const seedAuth = createInitialAuthSession();
+        const seedAppearance = createInitialAppearance();
         const persistedEcr = persisted.ecr;
         if (!persistedEcr) {
           return {
@@ -1525,6 +1598,10 @@ export const useMockStore = create<MockEcrStoreState>()(
             ecr: seed,
             rewards: persisted.rewards ?? seedRewards,
             authSession: persisted.authSession ?? seedAuth,
+            appearance: {
+              ...seedAppearance,
+              ...persisted.appearance,
+            },
           };
         }
         const mergedReports = (
@@ -1578,6 +1655,10 @@ export const useMockStore = create<MockEcrStoreState>()(
           authSession: {
             ...seedAuth,
             ...persisted.authSession,
+          },
+          appearance: {
+            ...seedAppearance,
+            ...persisted.appearance,
           },
           ecr: {
             ...seed,

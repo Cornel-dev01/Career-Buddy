@@ -12,33 +12,35 @@ import {
   Volume2,
   VolumeX,
   Coins,
+  Palette,
   Sparkles,
 } from 'lucide-react';
 import { getLevelProgress, useMockStore } from '../../shared/store/mockStore';
 import { MomentumCelebrationToast } from '../../shared/components/MomentumCelebrationToast';
+import { getColorTheme } from '../../shared/theme/themes';
 
 interface TopHeaderProps {
   mobileNavOpen: boolean;
   onToggleMobileNav: () => void;
-  isDarkMode: boolean;
-  onToggleDarkMode: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   mobileNavOpen,
   onToggleMobileNav,
-  isDarkMode,
-  onToggleDarkMode,
 }) => {
   const {
     role,
     setActiveSection,
     ecr,
     rewards,
+    appearance,
     resetDemoData,
     toggleSound,
     toggleReducedMotion3D,
+    toggleDarkTheme,
   } = useMockStore();
+  const activeTheme = getColorTheme(appearance?.colorTheme);
+  const isDarkMode = activeTheme.isDark;
   const levelInfo = getLevelProgress(rewards.totalPoints);
   const soundEnabled = rewards.soundEnabled ?? true;
   const reducedMotion3D = rewards.reducedMotion3D ?? false;
@@ -186,7 +188,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     {isDarkMode ? <Moon className="h-4 w-4 text-teal-500" /> : <Sun className="h-4 w-4 text-amber-500" />}
                     <div>
                       <p className="text-xs font-semibold text-slate-800">Dark Mode</p>
-                      <p className="text-[11px] text-slate-500">Switch light or dark theme.</p>
+                      <p className="text-[11px] text-slate-500">
+                        Active: {activeTheme.name}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -194,7 +198,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     role="switch"
                     aria-label="Dark mode"
                     aria-checked={isDarkMode}
-                    onClick={onToggleDarkMode}
+                    onClick={toggleDarkTheme}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                       isDarkMode ? 'bg-teal-700' : 'bg-slate-300'
                     }`}
@@ -230,7 +234,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   </button>
                 </div>
 
-                <div className="mt-4 border-t border-slate-100 pt-4">
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setActiveSection('profile');
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
+                  >
+                    <Palette className="h-3.5 w-3.5" />
+                    <span>More themes &amp; effects →</span>
+                  </button>
+                </div>
+
+                <div className="mt-3 border-t border-slate-100 pt-3">
                   <button
                     type="button"
                     onClick={handleReset}

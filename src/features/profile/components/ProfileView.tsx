@@ -2,6 +2,7 @@ import React, { Suspense, useState } from 'react';
 import {
   CheckCircle2,
   Moon,
+  Palette,
   RotateCcw,
   Save,
   Sparkles,
@@ -9,20 +10,18 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  Wand2,
 } from 'lucide-react';
 import { getLevelProgress, useMockStore } from '../../../shared/store/mockStore';
 import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
+import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
+import { FALLING_EFFECTS } from '../../../shared/theme/effects';
 
 const OwlEvolution3D = React.lazy(() =>
   import('../../../shared/components/three/OwlEvolution3D').then((m) => ({
     default: m.OwlEvolution3D,
   }))
 );
-
-interface ProfileViewProps {
-  isDarkMode: boolean;
-  onToggleDarkMode: () => void;
-}
 
 const inputClass =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100';
@@ -52,9 +51,20 @@ const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string }> = ({
   </button>
 );
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDarkMode }) => {
-  const { ecr, rewards, updateLearnerProfile, toggleSound, toggleReducedMotion3D, resetDemoData } =
-    useMockStore();
+export const ProfileView: React.FC = () => {
+  const {
+    ecr,
+    rewards,
+    appearance,
+    updateLearnerProfile,
+    toggleSound,
+    toggleReducedMotion3D,
+    setColorTheme,
+    toggleDarkTheme,
+    setFallingEffect,
+    setEffectIntensity,
+    resetDemoData,
+  } = useMockStore();
 
   const levelInfo = getLevelProgress(rewards.totalPoints);
   const currentPhase = getOwlGrowthPhase(levelInfo.level);
@@ -69,6 +79,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
 
   const soundEnabled = rewards.soundEnabled ?? true;
   const reducedMotion3D = rewards.reducedMotion3D ?? false;
+  const activeThemeId = appearance?.colorTheme ?? 'ocean';
+  const activeTheme = getColorTheme(activeThemeId);
+  const activeEffectId = appearance?.fallingEffect ?? 'none';
+  const effectIntensity = appearance?.effectIntensity ?? 'gentle';
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +92,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
       preferredName,
       grade,
       school,
-      age: Number.isFinite(parsedAge) && parsedAge > 5 && parsedAge < 25 ? parsedAge : ecr.learner.age,
+      age:
+        Number.isFinite(parsedAge) && parsedAge > 5 && parsedAge < 25
+          ? parsedAge
+          : ecr.learner.age,
     });
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 2600);
@@ -102,17 +119,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
                 My Profile
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Update your details, pick how the site looks, and watch your owl grow.
+                Update your details, pick your favorite theme &amp; animations, and watch your owl grow.
               </p>
             </div>
           </div>
 
           <div className="rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 sm:text-right dark:border-teal-500/30 dark:bg-slate-800">
-            <p className="text-xs font-medium text-teal-700 dark:text-teal-300">Your owl right now</p>
+            <p className="text-xs font-medium text-teal-700 dark:text-teal-300">
+              Your owl right now
+            </p>
             <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
               Phase {currentPhase.num}: {currentPhase.name}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{currentPhase.levelRange}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {currentPhase.levelRange}
+            </p>
           </div>
         </div>
       </section>
@@ -120,7 +141,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
       {/* Owl growth */}
       <section className="space-y-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Owl Growth Journey</h2>
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            Owl Growth Journey
+          </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Earn XP to help your owl grow from an egg into a wise adult barn owl.
           </p>
@@ -132,8 +155,153 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
             </div>
           }
         >
-          <OwlEvolution3D level={levelInfo.level} mode="timeline" reducedMotion={reducedMotion3D} />
+          <OwlEvolution3D
+            level={levelInfo.level}
+            mode="timeline"
+            reducedMotion={reducedMotion3D}
+          />
         </Suspense>
+      </section>
+
+      {/* Customization Studio: Color Theme + Falling Animation */}
+      <section className="hud-panel space-y-6 p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-700">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300">
+              <Palette className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                Color Theme
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Choose a palette for the whole app.
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-200">
+            <span
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: activeTheme.swatches[0] }}
+            />
+            Active: {activeTheme.name}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {COLOR_THEMES.map((theme) => {
+            const isSelected = theme.id === activeThemeId;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                onClick={() => setColorTheme(theme.id)}
+                aria-pressed={isSelected}
+                className={`group flex flex-col items-start rounded-xl border-2 p-3.5 text-left transition ${
+                  isSelected
+                    ? 'border-dashed border-teal-600 bg-teal-50/90 shadow-xs dark:border-teal-400 dark:bg-teal-500/15'
+                    : 'border-dashed border-slate-300/90 bg-slate-50/70 hover:border-teal-400 hover:bg-white dark:border-slate-600 dark:bg-slate-800/50 dark:hover:border-teal-500/60'
+                }`}
+              >
+                <div className="mb-2.5 flex items-center gap-1.5">
+                  <span
+                    className="h-5 w-5 rounded-full border border-black/10 shadow-2xs"
+                    style={{ backgroundColor: theme.swatches[0] }}
+                  />
+                  <span
+                    className="h-5 w-5 rounded-full border border-black/10 shadow-2xs"
+                    style={{ backgroundColor: theme.swatches[1] }}
+                  />
+                </div>
+                <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                  {theme.name}
+                </p>
+                <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-300">
+                  {theme.tagline}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Falling Animation */}
+        <div className="border-t border-slate-200 pt-6 dark:border-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300">
+                <Wand2 className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  Falling Animation
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  One effect at a time. Animations turn off when reduced motion is enabled.
+                </p>
+              </div>
+            </div>
+
+            {activeEffectId !== 'none' && !reducedMotion3D && (
+              <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800">
+                {(['gentle', 'lively'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setEffectIntensity(mode)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition ${
+                      effectIntensity === mode
+                        ? 'bg-teal-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {reducedMotion3D && (
+            <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+              Reduced motion is currently enabled — turn on &ldquo;3D &amp; screen animations&rdquo; below to preview falling effects.
+            </p>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {FALLING_EFFECTS.map((effect) => {
+              const isSelected = effect.id === activeEffectId;
+              return (
+                <button
+                  key={effect.id}
+                  type="button"
+                  onClick={() => setFallingEffect(effect.id)}
+                  aria-pressed={isSelected}
+                  className={`flex items-center gap-3.5 rounded-xl border-2 p-3 text-left transition ${
+                    isSelected
+                      ? 'border-dashed border-teal-600 bg-teal-50/90 shadow-xs dark:border-teal-400 dark:bg-teal-500/15'
+                      : 'border-dashed border-slate-300/90 bg-slate-50/70 hover:border-teal-400 hover:bg-white dark:border-slate-600 dark:bg-slate-800/50 dark:hover:border-teal-500/60'
+                  }`}
+                >
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white font-game text-base font-bold shadow-2xs dark:border-slate-600 dark:bg-slate-900"
+                    style={{ color: effect.badgeColor }}
+                  >
+                    {effect.badgeText}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {effect.name}
+                    </p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-300">
+                      {effect.description}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -142,7 +310,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
           <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
             <div className="flex items-center gap-2">
               <UserRound className="h-5 w-5 text-teal-600 dark:text-teal-300" />
-              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">About Me</h2>
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                About Me
+              </h2>
             </div>
             {savedNotice && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
@@ -155,7 +325,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1.5">
               <span className={labelClass}>Full name</span>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} />
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className={inputClass}
+              />
             </label>
             <label className="block space-y-1.5">
               <span className={labelClass}>Nickname</span>
@@ -169,7 +345,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
             </label>
             <label className="block space-y-1.5">
               <span className={labelClass}>Grade</span>
-              <input type="text" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass} />
+              <input
+                type="text"
+                value={grade}
+                onChange={(e) => setGrade(e.target.value)}
+                className={inputClass}
+              />
             </label>
             <label className="block space-y-1.5">
               <span className={labelClass}>Age</span>
@@ -186,11 +367,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
 
           <label className="block space-y-1.5">
             <span className={labelClass}>School</span>
-            <input type="text" value={school} onChange={(e) => setSchool(e.target.value)} className={inputClass} />
+            <input
+              type="text"
+              value={school}
+              onChange={(e) => setSchool(e.target.value)}
+              className={inputClass}
+            />
           </label>
 
           <p className="rounded-xl bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-            Your mentor: <strong className="font-semibold text-slate-900 dark:text-white">{ecr.learner.mentorName}</strong>
+            Your mentor:{' '}
+            <strong className="font-semibold text-slate-900 dark:text-white">
+              {ecr.learner.mentorName}
+            </strong>
           </p>
 
           <button
@@ -202,25 +391,41 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
           </button>
         </form>
 
-        {/* Settings */}
+        {/* Sound, Motion & Reset */}
         <section className="hud-panel flex flex-col justify-between gap-4 p-6 shadow-xs">
           <div className="space-y-3">
             <div className="border-b border-slate-200 pb-3 dark:border-slate-700">
-              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">Look &amp; Feel</h2>
-              <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">Choose how Career Buddy looks and sounds.</p>
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                Sound &amp; Motion
+              </h2>
+              <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                Fine-tune audio chimes and animation comfort.
+              </p>
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
               <div className="flex items-center gap-3">
-                {isDarkMode ? <Moon className="h-5 w-5 text-indigo-400" /> : <Sun className="h-5 w-5 text-amber-500" />}
+                {activeTheme.isDark ? (
+                  <Moon className="h-5 w-5 text-indigo-400" />
+                ) : (
+                  <Sun className="h-5 w-5 text-amber-500" />
+                )}
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Dark mode</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Quick dark mode
+                  </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isDarkMode ? 'On — easier on the eyes at night' : 'Off — bright daytime look'}
+                    {activeTheme.isDark
+                      ? `On (${activeTheme.name}) — switch back to light anytime`
+                      : 'Off — switch to Midnight Dark'}
                   </p>
                 </div>
               </div>
-              <Toggle on={isDarkMode} onClick={onToggleDarkMode} label="Dark mode" />
+              <Toggle
+                on={activeTheme.isDark}
+                onClick={toggleDarkTheme}
+                label="Quick dark mode"
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
@@ -231,24 +436,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
                   <VolumeX className="h-5 w-5 text-slate-400" />
                 )}
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Sound effects</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Chimes when you earn XP or finish a quest</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Sound effects
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Chimes when you earn XP or finish a quest
+                  </p>
                 </div>
               </div>
-              <Toggle on={soundEnabled} onClick={toggleSound} label="Sound effects" />
+              <Toggle
+                on={soundEnabled}
+                onClick={toggleSound}
+                label="Sound effects"
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
               <div className="flex items-center gap-3">
                 <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-300" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">3D animations</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    3D &amp; screen animations
+                  </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {reducedMotion3D ? 'Off — calmer, still pictures' : 'On — moving 3D worlds'}
+                    {reducedMotion3D
+                      ? 'Off — calmer, still pictures (pauses falling effects)'
+                      : 'On — moving 3D worlds & falling effects'}
                   </p>
                 </div>
               </div>
-              <Toggle on={!reducedMotion3D} onClick={toggleReducedMotion3D} label="3D animations" />
+              <Toggle
+                on={!reducedMotion3D}
+                onClick={toggleReducedMotion3D}
+                label="3D and screen animations"
+              />
             </div>
           </div>
 
@@ -264,7 +485,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ isDarkMode, onToggleDa
               </button>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm dark:border-rose-500/40 dark:bg-rose-950/40">
-                <span className="font-medium text-rose-800 dark:text-rose-200">Reset all quests and XP?</span>
+                <span className="font-medium text-rose-800 dark:text-rose-200">
+                  Reset all quests and XP?
+                </span>
                 <div className="flex gap-2">
                   <button
                     type="button"
