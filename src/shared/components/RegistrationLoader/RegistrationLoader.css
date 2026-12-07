@@ -3,7 +3,7 @@ From Uiverse.io by Admin12121 - [https://uiverse.io/Admin12121/black-sheep-17](h
 MIT License, Copyright (c) Admin12121 (Admin12121)
 */
 .cd-reg-loader-overlay {
-  --cd-reg-surface: #f8fafc;
+  --cd-reg-surface: var(--cb-bg, #f8fafc);
   position: fixed;
   inset: 0;
   z-index: 10010;
@@ -19,9 +19,9 @@ MIT License, Copyright (c) Admin12121 (Admin12121)
 
 .cd-reg-loader {
   --duration: 3s;
-  --primary: #0f766e;
-  --primary-light: #14b8a6;
-  --primary-rgba: rgba(15, 118, 110, 0);
+  --primary: var(--cb-primary, #0f766e);
+  --primary-light: var(--cb-accent, #14b8a6);
+  --primary-rgba: color-mix(in srgb, var(--cb-primary, #0f766e) 0%, transparent);
   width: 200px;
   height: 320px;
   position: relative;
@@ -153,7 +153,7 @@ MIT License, Copyright (c) Admin12121 (Admin12121)
   position: relative;
   z-index: 1;
   margin: 0;
-  color: #0f172a;
+  color: var(--cb-text, #0f172a);
   font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif);
   font-size: 1rem;
   font-weight: 600;

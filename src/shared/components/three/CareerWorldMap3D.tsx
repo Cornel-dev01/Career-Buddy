@@ -1,9 +1,10 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Menu, X } from 'lucide-react';
+import { Globe2, Menu, X } from 'lucide-react';
 import { ECRStageId, TaskStatus } from '../../types/ecr';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 export interface WorldStageNode {
   id: ECRStageId;
@@ -960,6 +961,55 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
     },
     [handleSelectHub, hubData, reducedMotion]
   );
+
+  if (reducedMotion) {
+    const visibleHubs = hubData.filter(
+      (h) => filter === 'ALL' || h.stage.status === filter
+    );
+    const treeNodes: TreeNodeItem[] = visibleHubs.map((h) => {
+      const style = STATUS_STYLE[h.stage.status];
+      return {
+        id: h.stage.id,
+        meta: `${h.stage.step} · ${h.city}`,
+        title: h.stage.label,
+        subtitle: h.stage.highlight,
+        badge: style.label,
+        badgeTone:
+          h.stage.status === 'completed'
+            ? 'emerald'
+            : h.stage.status === 'in_progress'
+            ? 'cyan'
+            : 'amber',
+        dotColor: style.hex,
+        actionLabel: 'Open Stage →',
+        onAction: () => onSelectRef.current(h.stage.id),
+      };
+    });
+
+    return (
+      <InteractiveTree2D
+        rootTitle="Career Quest World Map"
+        rootSubtitle="2D Global Hub Tree — drag hubs to prioritize or click to open"
+        rootBadge={`${counts.completed}/${counts.ALL} Done`}
+        rootIcon={<Globe2 className="h-5 w-5" />}
+        nodes={treeNodes}
+        selectedId={selectedHub?.stage.id ?? null}
+        onSelect={(id) => {
+          const idx = hubData.findIndex((h) => h.stage.id === id);
+          if (idx >= 0) handleSelectHub(idx);
+        }}
+        filters={[
+          { key: 'ALL', label: 'All Hubs', dotClass: 'bg-teal-500', count: counts.ALL },
+          { key: 'completed', label: 'Completed', dotClass: 'bg-emerald-500', count: counts.completed },
+          { key: 'in_progress', label: 'In Progress', dotClass: 'bg-cyan-400', count: counts.in_progress },
+          { key: 'not_started', label: 'Up Next', dotClass: 'bg-amber-400', count: counts.not_started },
+        ]}
+        activeFilter={filter}
+        onFilterChange={(key) => handleFilterChange(key as 'ALL' | TaskStatus)}
+        emptyMessage="No quest hubs match this filter."
+      />
+    );
+  }
 
   return (
     <div className="relative h-[460px] sm:h-[500px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#0284c7] shadow-xl dark:border-cyan-500/30 dark:bg-[#060b14]">

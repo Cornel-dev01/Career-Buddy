@@ -186,11 +186,17 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
 
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg">
-      {/* Dedicated Unobstructed 3D Fighter Jet & Forest Viewport */}
-      <div className="relative h-[440px] w-full bg-sky-100 sm:h-[500px]">
+      {/* Dedicated 3D Fighter Jet Viewport or Adaptive 2D Story Tree */}
+      <div
+        className={
+          rewards.reducedMotion3D
+            ? 'relative flex flex-col-reverse w-full'
+            : 'relative h-[440px] w-full bg-sky-100 sm:h-[500px]'
+        }
+      >
         <Suspense
           fallback={
-            <div className="flex h-full w-full items-center justify-center bg-sky-100 font-game text-xs uppercase tracking-widest text-teal-800">
+            <div className="flex h-40 w-full items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs uppercase tracking-widest text-teal-600">
               Launching Flight...
             </div>
           }
@@ -208,11 +214,18 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
             farFetchedLevel={farFetchedLevel}
             creators={roleModels.map((r) => r.name)}
             reducedMotion={rewards.reducedMotion3D}
+            className={rewards.reducedMotion3D ? 'w-full' : 'h-full w-full'}
           />
         </Suspense>
 
-        {/* Compact Checkpoint Pills Floating at Top Edge */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:px-5">
+        {/* Compact Checkpoint Pills */}
+        <div
+          className={
+            rewards.reducedMotion3D
+              ? 'flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 sm:px-5'
+              : 'pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:px-5'
+          }
+        >
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
             {CHECKPOINTS.map((cp) => {
               const active = checkpoint === cp.id;
@@ -251,9 +264,11 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
           </button>
         </div>
 
-        <span className="pointer-events-none absolute bottom-3 right-4 z-10 rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-          Drag to orbit jet
-        </span>
+        {!rewards.reducedMotion3D && (
+          <span className="pointer-events-none absolute bottom-3 right-4 z-10 rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
+            Drag to orbit jet
+          </span>
+        )}
 
         {isFinishing && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/20 backdrop-blur-[1px]">

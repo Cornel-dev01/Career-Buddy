@@ -168,7 +168,7 @@ export const HomePage: React.FC = () => {
                 <div className="overflow-hidden rounded-2xl border border-[var(--cb-border)]">
                   <Suspense
                     fallback={
-                      <div className="flex h-60 items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs text-teal-500">
+                      <div className="flex h-64 items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs text-teal-500">
                         Summoning Dr. Hoot 3D...
                       </div>
                     }
@@ -178,8 +178,10 @@ export const HomePage: React.FC = () => {
                       mode="card"
                       showBadge={false}
                       followCursor
+                      isolateCurrentStage
+                      zoomFactor={0.66}
                       reducedMotion={reducedMotion3D}
-                      className="h-60 w-full"
+                      className={reducedMotion3D ? 'w-full' : 'h-64 w-full'}
                     />
                   </Suspense>
                 </div>

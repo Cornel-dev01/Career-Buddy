@@ -1,8 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Compass } from 'lucide-react';
 import { CareerPossibilityReport } from '../../types/ecr';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 interface CareerBasecamp3DProps {
   reports: CareerPossibilityReport[];
@@ -842,6 +844,41 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
     },
     [reports, activeReportId]
   );
+
+  if (reducedMotion) {
+    const careerNodes: TreeNodeItem[] = reports.map((r) => ({
+      id: r.id,
+      meta: `${r.cluster} · ${r.matchScore}% Great Fit`,
+      title: r.title,
+      subtitle: r.tagline,
+      badge: r.isSelectedPath
+        ? '★ Picked'
+        : r.isShortlisted
+        ? 'Shortlisted'
+        : `${r.matchScore}% Match`,
+      badgeTone: r.isSelectedPath
+        ? 'amber'
+        : r.isShortlisted
+        ? 'emerald'
+        : 'teal',
+      dotColor: r.isSelectedPath ? '#f59e0b' : '#14b8a6',
+      actionLabel: 'Open Quest →',
+      onAction: () => onSelectRef.current(r.id),
+      highlighted: activeReportId === r.id,
+    }));
+
+    return (
+      <InteractiveTree2D
+        rootTitle="Career Explorer Paths"
+        rootSubtitle="2D Career Tree — drag to rank your favorites or click to explore"
+        rootBadge={`${reports.length} Matches`}
+        rootIcon={<Compass className="h-5 w-5" />}
+        nodes={careerNodes}
+        selectedId={activeReportId ?? null}
+        onSelect={(id) => onSelectRef.current(id)}
+      />
+    );
+  }
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-[#dce5ec] shadow-lg">

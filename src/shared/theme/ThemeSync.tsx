@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { getColorTheme } from './themes';
 
@@ -9,7 +9,7 @@ import { getColorTheme } from './themes';
 export const ThemeSync: React.FC = () => {
   const colorTheme = useMockStore((s) => s.appearance?.colorTheme ?? 'ocean');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const theme = getColorTheme(colorTheme);
     const root = document.documentElement;
     const { tokens } = theme;

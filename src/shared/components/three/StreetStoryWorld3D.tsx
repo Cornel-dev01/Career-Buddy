@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Compass } from 'lucide-react';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 export interface StreetStoryWorld3DProps {
   checkpoint: 1 | 2 | 3 | 4;
@@ -176,14 +178,18 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
 
       camera.fov = 54;
       camera.far = 600;
-      camera.position.set(0, 8.2, -16.5);
+      camera.position.set(0, 8.6, -18.5);
       camera.updateProjectionMatrix();
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.enableZoom = false;
-      controls.target.set(0, 5.0, 2.0);
+      controls.enablePan = false;
+      controls.target.set(0, 5.05, -0.5);
+      const lockedOrbitDistance = camera.position.distanceTo(controls.target);
+      controls.minDistance = lockedOrbitDistance;
+      controls.maxDistance = lockedOrbitDistance;
 
       const hemiLight = new THREE.HemisphereLight(
         isDark ? 0x93c5fd : 0xffffff,
@@ -606,7 +612,8 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       machRing.position.set(0, 0, -1.5);
       jet.add(machRing);
 
-      jet.position.set(0, 5.2, 2);
+      jet.position.set(0, 5.2, -0.5);
+      jet.scale.setScalar(1.22);
 
       // 3D Milestone Sparks Particle System (Gold, Cyan, Emerald)
       const SPARK_COUNT = 90;
@@ -803,7 +810,6 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       syncSkyTags(isDark);
 
       const clock = new THREE.Clock();
-      let prevCameraPos = camera.position.clone();
       let frameId = 0;
 
       const animate = () => {
@@ -911,16 +917,13 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
           flame.scale.set(1, 1, s);
         });
 
-        // Smooth Mouse Parallax + OrbitControls
-        const deltaCam = camera.position.clone().sub(prevCameraPos);
+        // Smooth OrbitControls anchored to the jet (locked orbit radius prevents shrinking)
         controls.target.set(
-          jet.position.x * 0.4 + mouse.x * 1.6,
-          jet.position.y - 0.3 - mouse.y * 0.6,
-          2.5
+          jet.position.x * 0.35,
+          jet.position.y - 0.15,
+          jet.position.z
         );
-        controls.target.add(deltaCam);
         controls.update();
-        prevCameraPos.copy(camera.position);
 
         renderer.render(scene, camera);
       };
@@ -938,18 +941,78 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
     []
   );
 
+  if (reducedMotion) {
+    const storyNodes: TreeNodeItem[] = [
+      {
+        id: 'story-hobbies',
+        meta: 'Checkpoint 1',
+        title: 'Hobbies & Sparks',
+        subtitle:
+          hobbies.length > 0
+            ? 'Activities that give you energy.'
+            : 'Add your favorite hobbies below.',
+        badge: `${hobbies.length} added`,
+        badgeTone: hobbies.length > 0 ? 'emerald' : 'slate',
+        dotColor: checkpoint === 1 ? '#14b8a6' : '#10b981',
+        chips: hobbies.slice(0, 6),
+        highlighted: checkpoint === 1,
+      },
+      {
+        id: 'story-subjects',
+        meta: 'Checkpoint 2',
+        title: 'School Subjects',
+        subtitle: `${lovedSubjects.length} loved · ${hatedSubjects.length} challenging`,
+        badge: lovedSubjects.length > 0 ? 'Mapped' : 'Up Next',
+        badgeTone: lovedSubjects.length > 0 ? 'cyan' : 'slate',
+        dotColor: checkpoint === 2 ? '#14b8a6' : '#06b6d4',
+        chips: lovedSubjects.slice(0, 6),
+        highlighted: checkpoint === 2,
+      },
+      {
+        id: 'story-dream',
+        meta: 'Checkpoint 3',
+        title: 'Wildest Dream',
+        subtitle: dreamText.trim()
+          ? dreamText.trim()
+          : 'Share a bold future dream below.',
+        badge: dreamText.trim() ? 'Dream Set' : 'Open',
+        badgeTone: dreamText.trim() ? 'amber' : 'slate',
+        dotColor: checkpoint === 3 ? '#14b8a6' : '#f59e0b',
+        highlighted: checkpoint === 3,
+      },
+      {
+        id: 'story-creators',
+        meta: 'Checkpoint 4',
+        title: 'Role Models & Creators',
+        subtitle:
+          creators.length > 0
+            ? 'People whose work inspires your path.'
+            : 'Add people you admire below.',
+        badge: `${creators.length} listed`,
+        badgeTone: creators.length > 0 ? 'teal' : 'slate',
+        dotColor: checkpoint === 4 ? '#14b8a6' : '#8b5cf6',
+        chips: creators.slice(0, 5),
+        highlighted: checkpoint === 4,
+      },
+    ];
+
+    return (
+      <InteractiveTree2D
+        rootTitle={`Sky Quest Story Tree · Checkpoint ${checkpoint}/4`}
+        rootSubtitle="2D Story Map — adapts live as you fill in your story"
+        rootBadge={`${completedCount}/4 Complete`}
+        rootIcon={<Compass className="h-5 w-5" />}
+        nodes={storyNodes}
+        className="border-0 shadow-none rounded-none"
+      />
+    );
+  }
+
   return (
     <ThreeCanvasBase
       className={className}
       reducedMotion={reducedMotion}
       onMountScene={handleMount}
-      fallback={
-        <div className="flex h-full w-full items-center justify-center bg-sky-100 p-6 dark:bg-slate-900">
-          <p className="font-game text-xs uppercase tracking-widest text-teal-700 dark:text-teal-300">
-            Sky Quest Flight · Checkpoint {checkpoint}/4
-          </p>
-        </div>
-      }
     />
   );
 };
