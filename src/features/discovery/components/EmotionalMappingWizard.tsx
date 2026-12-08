@@ -2,7 +2,6 @@ import React, { Suspense, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   CloudRain,
   Compass,
   HelpCircle,
@@ -62,13 +61,6 @@ const MOOD_CARDS = [
   },
 ];
 
-const QUICK_WORRIES = [
-  'Choosing the wrong degree',
-  'Financial pressure',
-  "Not knowing what I'm good at",
-  'Feeling behind classmates',
-];
-
 const STAGES: { id: MindStageId; code: string; label: string }[] = [
   { id: 1, code: '01', label: 'Mood Weather' },
   { id: 2, code: '02', label: 'Mind Dials' },
@@ -117,8 +109,8 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
   const [stage, setStage] = useState<MindStageId>(1);
   const [fearInput, setFearInput] = useState('');
   const [hopeInput, setHopeInput] = useState('');
-  const [fearVoiceNote, setFearVoiceNote] = useState<VoiceNoteClip | undefined>(undefined);
-  const [voiceNote, setVoiceNote] = useState<VoiceNoteClip | undefined>(undefined);
+  const [fearVoiceNotes, setFearVoiceNotes] = useState<VoiceNoteClip[]>([]);
+  const [hopeVoiceNotes, setHopeVoiceNotes] = useState<VoiceNoteClip[]>([]);
   const [isFinishing, setIsFinishing] = useState(false);
 
   useEffect(() => {
@@ -298,6 +290,14 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                 );
               })}
             </div>
+
+            <input
+              type="text"
+              value={selectedMood}
+              onChange={(e) => setSelectedMood(e.target.value)}
+              placeholder="Or describe how you feel in your own words..."
+              className="w-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+            />
           </div>
         )}
 
@@ -419,32 +419,28 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {Array.from(new Set([...QUICK_WORRIES, ...recordedFears])).map((fear) => {
-                const active = recordedFears.includes(fear);
-                return (
-                  <button
-                    key={fear}
-                    type="button"
-                    onClick={() => {
-                      if (active) {
-                        setRecordedFears(recordedFears.filter((f) => f !== fear));
-                      } else {
-                        addFear(fear);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                      active
-                        ? 'border-teal-500 bg-teal-100 text-teal-950 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-100'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-400 hover:bg-white'
-                    }`}
+            {recordedFears.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {recordedFears.map((fear, idx) => (
+                  <span
+                    key={`${fear}-${idx}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-500 bg-teal-100 px-3 py-1 text-xs font-medium text-teal-950 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-100"
                   >
-                    {active && <Check className="h-3 w-3" />}
                     {fear}
-                  </button>
-                );
-              })}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRecordedFears(recordedFears.filter((_, i) => i !== idx))
+                      }
+                      aria-label={`Remove ${fear}`}
+                      className="text-teal-700 hover:text-rose-600 dark:text-teal-300"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2.5">
               <form
@@ -458,7 +454,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                   type="text"
                   value={fearInput}
                   onChange={(e) => setFearInput(e.target.value)}
-                  placeholder="Type any other worry..."
+                  placeholder="Write anything on your mind..."
                   className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs outline-none focus:border-teal-600"
                 />
                 <button
@@ -470,9 +466,14 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
               </form>
 
               <VoiceNoteButton
-                clip={fearVoiceNote}
-                onSaveClip={(c) => setFearVoiceNote(c)}
-                onDeleteClip={() => setFearVoiceNote(undefined)}
+                clips={fearVoiceNotes}
+                maxClips={4}
+                onAddClip={(c) =>
+                  setFearVoiceNotes((prev) => (prev.length < 4 ? [...prev, c] : prev))
+                }
+                onDeleteClip={(idx) =>
+                  setFearVoiceNotes((prev) => prev.filter((_, i) => i !== idx))
+                }
                 onTranscript={(txt) => addFear(txt)}
               />
             </div>
@@ -537,9 +538,14 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
               </form>
 
               <VoiceNoteButton
-                clip={voiceNote}
-                onSaveClip={(c) => setVoiceNote(c)}
-                onDeleteClip={() => setVoiceNote(undefined)}
+                clips={hopeVoiceNotes}
+                maxClips={4}
+                onAddClip={(c) =>
+                  setHopeVoiceNotes((prev) => (prev.length < 4 ? [...prev, c] : prev))
+                }
+                onDeleteClip={(idx) =>
+                  setHopeVoiceNotes((prev) => prev.filter((_, i) => i !== idx))
+                }
                 onTranscript={(txt) => setQuote(quote ? `${quote} ${txt}` : txt)}
               />
             </div>

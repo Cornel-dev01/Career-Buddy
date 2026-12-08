@@ -86,7 +86,7 @@ export const AppShell: React.FC = () => {
       <div className="mx-auto flex max-w-[1440px]">
         {/* Desktop Sidebar */}
         <div className="no-print hidden w-72 shrink-0 border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] lg:block">
-          <div className="sticky top-[98px] max-h-[calc(100vh-98px)] overflow-y-auto">
+          <div className="sticky top-[68px] max-h-[calc(100vh-68px)] overflow-y-auto">
             <SidebarNav />
           </div>
         </div>

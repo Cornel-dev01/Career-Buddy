@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   RotateCcw,
   Menu,
@@ -34,6 +34,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     ecr,
     rewards,
     appearance,
+    welcomeBannerId,
+    dismissWelcomeBanner,
     resetDemoData,
     toggleSound,
     toggleReducedMotion3D,
@@ -46,6 +48,26 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const reducedMotion3D = rewards.reducedMotion3D ?? false;
   const [justReset, setJustReset] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [bannerLeaving, setBannerLeaving] = useState(false);
+
+  useEffect(() => {
+    if (!welcomeBannerId) {
+      setBannerLeaving(false);
+      return;
+    }
+    setBannerLeaving(false);
+    const exitTimer = window.setTimeout(() => setBannerLeaving(true), 14580);
+    const hideTimer = window.setTimeout(() => dismissWelcomeBanner(), 15000);
+    return () => {
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [welcomeBannerId, dismissWelcomeBanner]);
+
+  const handleDismissBanner = () => {
+    setBannerLeaving(true);
+    window.setTimeout(() => dismissWelcomeBanner(), 420);
+  };
 
   const handleReset = () => {
     resetDemoData();
@@ -277,32 +299,55 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
 
-      {/* Simple Role Context Bar */}
-      <div
-        className={`border-t px-4 py-1.5 text-xs transition-colors sm:px-6 ${
-          role === 'doctor'
-            ? 'border-indigo-100 bg-indigo-50/80 text-indigo-900'
-            : 'border-teal-100 bg-teal-50/70 text-teal-900'
-        }`}
-      >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-            {role === 'doctor' ? (
-              <span>
-                <strong>Mentor Mode ({ecr.learner.mentorName}):</strong> Viewing {ecr.learner.name}&apos;s record &amp; private mentor notes.
+      {/* Animated Post-Login Welcome Banner (auto-hides after 15s) */}
+      {welcomeBannerId !== null && (
+        <div
+          key={welcomeBannerId}
+          role="status"
+          aria-live="polite"
+          className={`relative border-t px-4 py-1.5 text-xs transition-colors sm:px-6 ${
+            bannerLeaving ? 'welcome-banner-exit' : 'welcome-banner-enter'
+          } ${
+            role === 'doctor'
+              ? 'border-indigo-100 bg-indigo-50/80 text-indigo-900'
+              : 'border-teal-100 bg-teal-50/70 text-teal-900'
+          }`}
+        >
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              {role === 'doctor' ? (
+                <span>
+                  <strong>Mentor Mode ({ecr.learner.mentorName}):</strong> Viewing {ecr.learner.name}&apos;s record &amp; private mentor notes.
+                </span>
+              ) : (
+                <span>
+                  <strong>Hi {ecr.learner.preferredName}!</strong> Take it one fun step at a time with {ecr.learner.mentorName}.
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden text-[11px] opacity-75 md:inline">
+                {ecr.learner.grade}
               </span>
-            ) : (
-              <span>
-                <strong>Hi {ecr.learner.preferredName}!</strong> Take it one fun step at a time with {ecr.learner.mentorName}.
-              </span>
-            )}
+              <button
+                type="button"
+                onClick={handleDismissBanner}
+                aria-label="Dismiss welcome banner"
+                className="rounded-md p-0.5 opacity-60 transition hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
-          <span className="hidden text-[11px] opacity-75 md:inline">
-            {ecr.learner.grade}
-          </span>
+          <div
+            aria-hidden="true"
+            className={`welcome-banner-sweep pointer-events-none absolute bottom-0 left-0 h-[2px] w-full ${
+              role === 'doctor' ? 'bg-indigo-500/70' : 'bg-teal-500/80'
+            }`}
+          />
         </div>
-      </div>
+      )}
       <MomentumCelebrationToast />
     </header>
   );

@@ -54,7 +54,7 @@ export interface IntakeResponses {
   energyBoosters: string[];
   energyDrainers: string[];
   intakeCompletedDate: string;
-  voiceNotes?: Record<string, VoiceNoteClip>;
+  voiceNotes?: Record<string, VoiceNoteClip[]>;
 }
 
 export interface EmotionalMapping {
