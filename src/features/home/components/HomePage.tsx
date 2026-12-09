@@ -77,7 +77,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="flex w-full items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10 xl:px-14">
           <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
             <span className="h-10 w-10 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs">
               <img
@@ -117,7 +117,7 @@ export const HomePage: React.FC = () => {
       </header>
 
       <main>
-        <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 lg:py-16">
+        <section className="mx-auto w-full max-w-[1760px] px-4 py-12 sm:px-6 lg:px-10 lg:py-16 xl:px-14">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-800">
@@ -229,9 +229,9 @@ export const HomePage: React.FC = () => {
 
         <section
           id="auth"
-          className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:py-20"
+          className="mx-auto flex min-h-[calc(100vh-140px)] w-full max-w-[1760px] items-center px-4 py-12 sm:px-6 lg:px-10 lg:py-16 xl:px-14"
         >
-          <div className="grid items-start gap-8 lg:grid-cols-12">
+          <div className="grid w-full items-center gap-10 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
                 <LockKeyhole className="h-3.5 w-3.5" />

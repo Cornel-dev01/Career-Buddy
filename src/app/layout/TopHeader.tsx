@@ -18,6 +18,14 @@ import {
 import { getLevelProgress, useMockStore } from '../../shared/store/mockStore';
 import { MomentumCelebrationToast } from '../../shared/components/MomentumCelebrationToast';
 import { getColorTheme } from '../../shared/theme/themes';
+import type { SidebarAutoCloseMinutes } from '../../shared/types/ecr';
+
+const SIDEBAR_TIMER_OPTIONS: { value: SidebarAutoCloseMinutes; label: string }[] = [
+  { value: 0, label: 'Off' },
+  { value: 3, label: '3m' },
+  { value: 5, label: '5m' },
+  { value: 8, label: '8m' },
+];
 
 interface TopHeaderProps {
   mobileNavOpen: boolean;
@@ -41,9 +49,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     toggleSound,
     toggleReducedMotion3D,
     toggleDarkTheme,
+    setSidebarAutoCloseMinutes,
   } = useMockStore();
   const activeTheme = getColorTheme(appearance?.colorTheme);
   const isDarkMode = activeTheme.isDark;
+  const sidebarAutoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
   const levelInfo = getLevelProgress(rewards.totalPoints);
   const soundEnabled = rewards.soundEnabled ?? true;
   const reducedMotion3D = rewards.reducedMotion3D ?? false;
@@ -78,7 +88,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand + Mobile Nav Trigger */}
         <div className="flex items-center gap-3">
           <button
@@ -258,6 +268,38 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 </div>
 
                 <div className="mt-4 border-t border-slate-100 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800">Sidebar Auto-Hide</p>
+                      <p className="text-[11px] text-slate-500">
+                        {sidebarAutoCloseMinutes === 0
+                          ? 'Stays open until closed'
+                          : `Auto-closes after ${sidebarAutoCloseMinutes} min`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-2 grid grid-cols-4 gap-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-1">
+                    {SIDEBAR_TIMER_OPTIONS.map((opt) => {
+                      const active = sidebarAutoCloseMinutes === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setSidebarAutoCloseMinutes(opt.value)}
+                          className={`rounded-lg py-1 text-[11px] font-semibold transition ${
+                            active
+                              ? 'bg-teal-600 text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-slate-100 pt-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -340,7 +382,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               : 'border-teal-100 bg-teal-50/70 text-teal-900'
           }`}
         >
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               {role === 'doctor' ? (

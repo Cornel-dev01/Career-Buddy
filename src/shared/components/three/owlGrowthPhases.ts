@@ -48,7 +48,7 @@ export const OWL_GROWTH_PHASES: OwlGrowthPhase[] = [
     minLevel: 11,
     maxLevel: 14,
     title: 'Phase 4: Fledgling',
-    desc: 'Golden-brown flight feathers appear as you hop onto the branch and test your skills.',
+    desc: 'Barred flight feathers and budding ear tufts appear as you hop onto the mossy branch.',
   },
   {
     index: 4,
@@ -58,7 +58,7 @@ export const OWL_GROWTH_PHASES: OwlGrowthPhase[] = [
     minLevel: 15,
     maxLevel: 18,
     title: 'Phase 5: Juvenile',
-    desc: 'Full feathers are in! You are flying through challenges with growing confidence.',
+    desc: 'Golden eyes gleam and sweeping ear tufts rise as you soar through challenges with confidence.',
   },
   {
     index: 5,
@@ -67,8 +67,8 @@ export const OWL_GROWTH_PHASES: OwlGrowthPhase[] = [
     levelRange: 'Lv 19–20+',
     minLevel: 19,
     maxLevel: 99,
-    title: 'Phase 6: Adult Barn Owl',
-    desc: 'Fully grown Career Vanguard! Wise, confident, and ready to chart your future.',
+    title: 'Phase 6: Adult Great Horned Owl',
+    desc: 'Fully grown Career Vanguard! Wise, alert, and ready to chart your future.',
   },
 ];
 
