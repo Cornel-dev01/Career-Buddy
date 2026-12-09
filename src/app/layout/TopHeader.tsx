@@ -88,7 +88,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand + Mobile Nav Trigger */}
         <div className="flex items-center gap-3">
           <button
@@ -382,7 +382,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               : 'border-teal-100 bg-teal-50/70 text-teal-900'
           }`}
         >
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
+          <div className="flex w-full items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               {role === 'doctor' ? (

@@ -102,7 +102,7 @@ export const AppShell: React.FC = () => {
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
       />
 
-      <div className="mx-auto flex max-w-[1440px]">
+      <div className="flex w-full">
         {/* Collapsible Desktop Sidebar (Full ↔ Compact Icon Rail) */}
         <div
           onMouseEnter={bumpSidebarActivity}
@@ -179,12 +179,8 @@ export const AppShell: React.FC = () => {
         )}
 
         {/* Main Content Canvas */}
-        <main className="min-w-0 flex-1 px-4 py-6 transition-all duration-300 sm:px-6 lg:px-8">
-          <div
-            className={`mx-auto transition-all duration-300 ${
-              desktopSidebarOpen ? 'max-w-6xl' : 'max-w-7xl'
-            }`}
-          >
+        <main className="min-w-0 flex-1 px-4 py-5 transition-all duration-300 sm:px-6 lg:px-8 xl:px-10">
+          <div className="mx-auto w-full max-w-[1680px]">
             {renderSection()}
           </div>
         </main>
