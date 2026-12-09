@@ -255,8 +255,16 @@ export const LearnerFirstContactWizard: React.FC = () => {
             <div className="border-b border-teal-100 bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-600 p-6 text-white">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 font-display text-lg font-bold backdrop-blur-xs">
-                    {ecr.learner.avatarInitials}
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 font-display text-lg font-bold backdrop-blur-xs">
+                    {ecr.learner.avatarDataUrl ? (
+                      <img
+                        src={ecr.learner.avatarDataUrl}
+                        alt={ecr.learner.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      ecr.learner.avatarInitials
+                    )}
                   </div>
                   <div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">

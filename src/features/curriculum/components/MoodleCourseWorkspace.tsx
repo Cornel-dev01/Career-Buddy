@@ -37,12 +37,12 @@ const TYPE_META: Record<
   video: {
     label: 'Video Lesson',
     icon: Video,
-    pill: 'bg-sky-50 text-sky-800 border-sky-200',
+    pill: 'bg-cyan-50 text-cyan-700 border-cyan-300/60 dark:bg-cyan-500/15 dark:text-cyan-300',
   },
   quiz: {
     label: 'Self-Check Quiz',
     icon: HelpCircle,
-    pill: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    pill: 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-500/15 dark:text-teal-200',
   },
   reflection_log: {
     label: 'Reflection Log',
@@ -172,7 +172,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-400">
                             <span>Month {mod.monthNumber}</span>
-                            <span className="text-[#0f766e]">
+                            <span className="text-teal-700 dark:text-teal-300">
                               +{MODULE_TYPE_POINTS[mod.type]} pts
                             </span>
                           </div>
@@ -210,7 +210,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
                   <ActiveIcon className="h-3.5 w-3.5" />
                   {meta.label}
                 </span>
-                <span className="text-xs font-medium text-indigo-700">
+                <span className="text-xs font-medium text-teal-700 dark:text-teal-300">
                   {activeModule.careerTag}
                 </span>
               </div>
@@ -355,8 +355,8 @@ export const MoodleCourseWorkspace: React.FC = () => {
                               isGraded && isCorrect
                                 ? 'border-emerald-400 bg-emerald-50 font-semibold text-emerald-950'
                                 : selected
-                                ? 'border-indigo-500 bg-indigo-50 font-semibold text-indigo-950'
-                                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'
+                                ? 'border-teal-500 bg-teal-50 font-semibold text-teal-950 dark:border-teal-400 dark:bg-teal-500/15 dark:text-teal-100'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400'
                             }`}
                           >
                             <span>{opt}</span>
@@ -370,7 +370,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
 
                     {isGraded && (
                       <p className="mt-2.5 rounded-lg bg-white p-2.5 text-[11px] text-slate-600 ring-1 ring-slate-200">
-                        <strong className="text-indigo-800">Mentor Note:</strong>{' '}
+                        <strong className="text-teal-800 dark:text-teal-300">Mentor Note:</strong>{' '}
                         {q.explanation}
                       </p>
                     )}
@@ -387,7 +387,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSubmitQuiz}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   Submit Self-Check Quiz

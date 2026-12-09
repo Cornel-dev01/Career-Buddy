@@ -30,6 +30,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 }) => {
   const {
     role,
+    activeSection,
     setActiveSection,
     ecr,
     rewards,
@@ -296,6 +297,32 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               </div>
             )}
           </div>
+
+          {/* Far Top-Right Profile Avatar */}
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsOpen(false);
+              setActiveSection('profile');
+            }}
+            aria-label="Open Profile and Settings"
+            title={`${ecr.learner.name} · Profile & Settings`}
+            className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white shadow-xs transition ${
+              activeSection === 'profile'
+                ? 'ring-2 ring-teal-500 ring-offset-2 ring-offset-[var(--cb-surface)]'
+                : 'ring-2 ring-teal-500/35 hover:ring-teal-500'
+            }`}
+          >
+            {ecr.learner.avatarDataUrl ? (
+              <img
+                src={ecr.learner.avatarDataUrl}
+                alt={ecr.learner.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              ecr.learner.avatarInitials
+            )}
+          </button>
         </div>
       </div>
 

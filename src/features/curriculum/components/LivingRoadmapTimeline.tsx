@@ -30,8 +30,8 @@ const TRACKS: {
     label: 'Academic Goals',
     subtitle: 'Grades, subject lock-in & study habits',
     icon: GraduationCap,
-    badgeClass: 'bg-indigo-100 text-indigo-800',
-    borderClass: 'border-indigo-200 bg-indigo-50/40',
+    badgeClass: 'bg-teal-100 text-teal-900 dark:bg-teal-500/20 dark:text-teal-200',
+    borderClass: 'border-teal-200 bg-teal-50/40 dark:border-teal-500/30 dark:bg-teal-500/10',
   },
   {
     id: 'skills',

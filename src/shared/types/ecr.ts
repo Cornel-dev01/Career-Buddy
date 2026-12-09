@@ -30,6 +30,7 @@ export interface LearnerProfile {
   mentorName: string;
   mentorCredential: string;
   avatarInitials: string;
+  avatarDataUrl?: string;
   ecrCode: string;
   academicTerm: string;
 }

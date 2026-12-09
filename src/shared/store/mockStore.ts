@@ -386,7 +386,7 @@ interface MockEcrStoreState {
     updates: Partial<
       Pick<
         ElectronicCareerRecord['learner'],
-        'name' | 'preferredName' | 'grade' | 'school' | 'age'
+        'name' | 'preferredName' | 'grade' | 'school' | 'age' | 'avatarDataUrl'
       >
     >
   ) => void;
