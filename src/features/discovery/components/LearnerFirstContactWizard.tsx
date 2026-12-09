@@ -38,7 +38,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
   const [farFetchedDreams, setFarFetchedDreams] = useState(intake.farFetchedDreams);
   const [preferredWorkStyle] = useState(intake.preferredWorkStyle);
   const [roleModels, setRoleModels] = useState(intake.roleModels);
-  const [voiceNotes, setVoiceNotes] = useState<Record<string, VoiceNoteClip>>(
+  const [voiceNotes, setVoiceNotes] = useState<Record<string, VoiceNoteClip[]>>(
     intake.voiceNotes ?? {}
   );
 
@@ -252,11 +252,19 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
           <section className="overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-xs">
             {/* Profile Banner */}
-            <div className="border-b border-teal-100 bg-gradient-to-r from-teal-700 to-indigo-800 p-6 text-white">
+            <div className="border-b border-teal-100 bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-600 p-6 text-white">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 font-display text-lg font-bold backdrop-blur-xs">
-                    {ecr.learner.avatarInitials}
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 font-display text-lg font-bold backdrop-blur-xs">
+                    {ecr.learner.avatarDataUrl ? (
+                      <img
+                        src={ecr.learner.avatarDataUrl}
+                        alt={ecr.learner.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      ecr.learner.avatarInitials
+                    )}
                   </div>
                   <div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
@@ -266,7 +274,8 @@ export const LearnerFirstContactWizard: React.FC = () => {
                       {ecr.learner.name} · {derivedArchetype}
                     </h2>
                     <p className="text-xs text-teal-100">
-                      {ecr.learner.grade} · {ecr.learner.school} · Mood: {emotionalMapping.selectedMood}
+                      {ecr.learner.grade} · {ecr.learner.school} · Mood:{' '}
+                      {emotionalMapping.selectedMood || 'Not set yet'}
                     </p>
                   </div>
                 </div>
@@ -310,7 +319,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
                     label="Direction Clarity"
                     value={emotionalMapping.clarityLevel}
                     tone="teal"
-                    caption={`Mood: ${emotionalMapping.selectedMood}`}
+                    caption={`Mood: ${emotionalMapping.selectedMood || 'Not set yet'}`}
                   />
                 </div>
               </div>
@@ -323,51 +332,65 @@ export const LearnerFirstContactWizard: React.FC = () => {
                     Core Strengths &amp; Curiosity Signals
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    {intake.hobbies.map((h) => (
-                      <span
-                        key={h}
-                        className="rounded-full border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-900"
-                      >
-                        {h}
-                      </span>
-                    ))}
+                    {intake.hobbies.length > 0 ? (
+                      intake.hobbies.map((h) => (
+                        <span
+                          key={h}
+                          className="rounded-full border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-900"
+                        >
+                          {h}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs text-slate-500">No hobbies added yet.</span>
+                    )}
                   </div>
-                  <p className="mt-3 text-xs text-slate-600">
-                    <strong className="text-slate-800">Work Style:</strong>{' '}
-                    {intake.preferredWorkStyle}
-                  </p>
+                  {intake.preferredWorkStyle && (
+                    <p className="mt-3 text-xs text-slate-600">
+                      <strong className="text-slate-800">Work Style:</strong>{' '}
+                      {intake.preferredWorkStyle}
+                    </p>
+                  )}
                 </div>
 
                 <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                   <p className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900">
-                    <BookOpen className="h-4 w-4 text-indigo-700" />
+                    <BookOpen className="h-4 w-4 text-teal-600 dark:text-teal-400" />
                     Subject Affinities
                   </p>
                   <div className="mt-3 space-y-2.5 text-xs">
                     <div>
                       <span className="font-semibold text-emerald-800">Energizing / Loved:</span>
                       <div className="mt-1 flex flex-wrap gap-1.5">
-                        {intake.favoriteSubjects.map((s) => (
-                          <span
-                            key={s}
-                            className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-medium text-emerald-900"
-                          >
-                            {s}
-                          </span>
-                        ))}
+                        {intake.favoriteSubjects.length > 0 ? (
+                          intake.favoriteSubjects.map((s) => (
+                            <span
+                              key={s}
+                              className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-medium text-emerald-900"
+                            >
+                              {s}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-slate-500">None added yet</span>
+                        )}
                       </div>
                     </div>
                     <div>
                       <span className="font-semibold text-amber-800">Draining / Challenging:</span>
                       <div className="mt-1 flex flex-wrap gap-1.5">
-                        {intake.challengingSubjects.map((s) => (
-                          <span
-                            key={s}
-                            className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
-                          >
-                            {s}
-                          </span>
-                        ))}
+                        {intake.challengingSubjects.length > 0 ? (
+                          intake.challengingSubjects.map((s) => (
+                            <span
+                              key={s}
+                              className="rounded-full bg-amber-100 px-2.5 py-0.5 font-medium text-amber-900"
+                            >
+                              {s}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-slate-500">None added yet</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -376,13 +399,15 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
               {/* Far-Fetched Dream Spotlight & Fears/Hopes */}
               <div className="grid gap-5 lg:grid-cols-2">
-                <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-4">
-                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-indigo-950">
-                    <Stars className="h-4 w-4 text-indigo-700" />
+                <div className="rounded-2xl border border-teal-200/80 bg-teal-50/50 p-4 dark:border-teal-500/30 dark:bg-teal-500/10">
+                  <p className="flex items-center gap-1.5 font-display text-sm font-bold text-teal-950 dark:text-teal-200">
+                    <Stars className="h-4 w-4 text-teal-600 dark:text-teal-400" />
                     Far-Fetched Dream North Star
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-indigo-900">
-                    &ldquo;{intake.farFetchedDreams}&rdquo;
+                  <p className="mt-2 text-xs leading-relaxed text-teal-900 dark:text-teal-100">
+                    {intake.farFetchedDreams
+                      ? `“${intake.farFetchedDreams}”`
+                      : 'No dream shared yet — add one anytime in Step 1.'}
                   </p>
                 </div>
 
@@ -403,12 +428,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <p className="text-xs italic text-slate-500">
-                  &ldquo;{emotionalMapping.learnerCheckinQuote}&rdquo;
+                  {emotionalMapping.learnerCheckinQuote
+                    ? `“${emotionalMapping.learnerCheckinQuote}”`
+                    : 'Your personal check-in reflection will appear here once saved.'}
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveSection('diagnosis')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-800"
+                  className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700"
                 >
                   <Compass className="h-4 w-4" />
                   <span>Explore Stage 2: Diagnosis Reports</span>

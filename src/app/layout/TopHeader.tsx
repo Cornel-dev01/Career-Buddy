@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   RotateCcw,
   Menu,
@@ -12,38 +12,63 @@ import {
   Volume2,
   VolumeX,
   Coins,
+  Palette,
   Sparkles,
 } from 'lucide-react';
 import { getLevelProgress, useMockStore } from '../../shared/store/mockStore';
 import { MomentumCelebrationToast } from '../../shared/components/MomentumCelebrationToast';
+import { getColorTheme } from '../../shared/theme/themes';
 
 interface TopHeaderProps {
   mobileNavOpen: boolean;
   onToggleMobileNav: () => void;
-  isDarkMode: boolean;
-  onToggleDarkMode: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   mobileNavOpen,
   onToggleMobileNav,
-  isDarkMode,
-  onToggleDarkMode,
 }) => {
   const {
     role,
+    activeSection,
     setActiveSection,
     ecr,
     rewards,
+    appearance,
+    welcomeBannerId,
+    dismissWelcomeBanner,
     resetDemoData,
     toggleSound,
     toggleReducedMotion3D,
+    toggleDarkTheme,
   } = useMockStore();
+  const activeTheme = getColorTheme(appearance?.colorTheme);
+  const isDarkMode = activeTheme.isDark;
   const levelInfo = getLevelProgress(rewards.totalPoints);
   const soundEnabled = rewards.soundEnabled ?? true;
   const reducedMotion3D = rewards.reducedMotion3D ?? false;
   const [justReset, setJustReset] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [bannerLeaving, setBannerLeaving] = useState(false);
+
+  useEffect(() => {
+    if (!welcomeBannerId) {
+      setBannerLeaving(false);
+      return;
+    }
+    setBannerLeaving(false);
+    const exitTimer = window.setTimeout(() => setBannerLeaving(true), 14580);
+    const hideTimer = window.setTimeout(() => dismissWelcomeBanner(), 15000);
+    return () => {
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [welcomeBannerId, dismissWelcomeBanner]);
+
+  const handleDismissBanner = () => {
+    setBannerLeaving(true);
+    window.setTimeout(() => dismissWelcomeBanner(), 420);
+  };
 
   const handleReset = () => {
     resetDemoData();
@@ -186,7 +211,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     {isDarkMode ? <Moon className="h-4 w-4 text-teal-500" /> : <Sun className="h-4 w-4 text-amber-500" />}
                     <div>
                       <p className="text-xs font-semibold text-slate-800">Dark Mode</p>
-                      <p className="text-[11px] text-slate-500">Switch light or dark theme.</p>
+                      <p className="text-[11px] text-slate-500">
+                        Active: {activeTheme.name}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -194,7 +221,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     role="switch"
                     aria-label="Dark mode"
                     aria-checked={isDarkMode}
-                    onClick={onToggleDarkMode}
+                    onClick={toggleDarkTheme}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                       isDarkMode ? 'bg-teal-700' : 'bg-slate-300'
                     }`}
@@ -230,7 +257,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   </button>
                 </div>
 
-                <div className="mt-4 border-t border-slate-100 pt-4">
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setActiveSection('profile');
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
+                  >
+                    <Palette className="h-3.5 w-3.5" />
+                    <span>More themes &amp; effects →</span>
+                  </button>
+                </div>
+
+                <div className="mt-3 border-t border-slate-100 pt-3">
                   <button
                     type="button"
                     onClick={handleReset}
@@ -256,35 +297,84 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               </div>
             )}
           </div>
+
+          {/* Far Top-Right Profile Avatar */}
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsOpen(false);
+              setActiveSection('profile');
+            }}
+            aria-label="Open Profile and Settings"
+            title={`${ecr.learner.name} · Profile & Settings`}
+            className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white shadow-xs transition ${
+              activeSection === 'profile'
+                ? 'ring-2 ring-teal-500 ring-offset-2 ring-offset-[var(--cb-surface)]'
+                : 'ring-2 ring-teal-500/35 hover:ring-teal-500'
+            }`}
+          >
+            {ecr.learner.avatarDataUrl ? (
+              <img
+                src={ecr.learner.avatarDataUrl}
+                alt={ecr.learner.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              ecr.learner.avatarInitials
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Simple Role Context Bar */}
-      <div
-        className={`border-t px-4 py-1.5 text-xs transition-colors sm:px-6 ${
-          role === 'doctor'
-            ? 'border-indigo-100 bg-indigo-50/80 text-indigo-900'
-            : 'border-teal-100 bg-teal-50/70 text-teal-900'
-        }`}
-      >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-            {role === 'doctor' ? (
-              <span>
-                <strong>Mentor Mode ({ecr.learner.mentorName}):</strong> Viewing {ecr.learner.name}&apos;s record &amp; private mentor notes.
+      {/* Animated Post-Login Welcome Banner (auto-hides after 15s) */}
+      {welcomeBannerId !== null && (
+        <div
+          key={welcomeBannerId}
+          role="status"
+          aria-live="polite"
+          className={`relative border-t px-4 py-1.5 text-xs transition-colors sm:px-6 ${
+            bannerLeaving ? 'welcome-banner-exit' : 'welcome-banner-enter'
+          } ${
+            role === 'doctor'
+              ? 'border-indigo-100 bg-indigo-50/80 text-indigo-900'
+              : 'border-teal-100 bg-teal-50/70 text-teal-900'
+          }`}
+        >
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              {role === 'doctor' ? (
+                <span>
+                  <strong>Mentor Mode ({ecr.learner.mentorName}):</strong> Viewing {ecr.learner.name}&apos;s record &amp; private mentor notes.
+                </span>
+              ) : (
+                <span>
+                  <strong>Hi {ecr.learner.preferredName}!</strong> Take it one fun step at a time with {ecr.learner.mentorName}.
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden text-[11px] opacity-75 md:inline">
+                {ecr.learner.grade}
               </span>
-            ) : (
-              <span>
-                <strong>Hi {ecr.learner.preferredName}!</strong> Take it one fun step at a time with {ecr.learner.mentorName}.
-              </span>
-            )}
+              <button
+                type="button"
+                onClick={handleDismissBanner}
+                aria-label="Dismiss welcome banner"
+                className="rounded-md p-0.5 opacity-60 transition hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
-          <span className="hidden text-[11px] opacity-75 md:inline">
-            {ecr.learner.grade}
-          </span>
+          <div
+            aria-hidden="true"
+            className={`welcome-banner-sweep pointer-events-none absolute bottom-0 left-0 h-[2px] w-full ${
+              role === 'doctor' ? 'bg-indigo-500/70' : 'bg-teal-500/80'
+            }`}
+          />
         </div>
-      </div>
+      )}
       <MomentumCelebrationToast />
     </header>
   );

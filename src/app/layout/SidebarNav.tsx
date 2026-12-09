@@ -127,7 +127,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
                   mode="card"
                   level={levelInfo.level}
                   reducedMotion={rewards.reducedMotion3D}
-                  className="h-32 w-full"
+                  className={rewards.reducedMotion3D ? 'w-full' : 'h-32 w-full'}
                 />
               </Suspense>
             </div>

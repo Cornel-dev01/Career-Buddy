@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { HeartPulse } from 'lucide-react';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 export interface EmotionalMindscape3DProps {
   selectedMood: string;
@@ -372,18 +374,68 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
     []
   );
 
+  if (reducedMotion) {
+    const calmness = Math.max(1, 11 - anxietyLevel);
+    const mindNodes: TreeNodeItem[] = [
+      {
+        id: 'mind-confidence',
+        meta: 'Signal 1',
+        title: `Confidence · ${confidenceLevel}/10`,
+        subtitle: confidenceLevel >= 7 ? 'Feeling steady and ready to explore.' : 'Growing one small quest at a time.',
+        badge: `${confidenceLevel * 10}%`,
+        badgeTone: 'emerald',
+        dotColor: '#10b981',
+      },
+      {
+        id: 'mind-calmness',
+        meta: 'Signal 2',
+        title: `Calmness · ${calmness}/10`,
+        subtitle: `Stress level is ${anxietyLevel}/10 — take a breath whenever you need.`,
+        badge: `${calmness * 10}%`,
+        badgeTone: 'cyan',
+        dotColor: '#06b6d4',
+      },
+      {
+        id: 'mind-clarity',
+        meta: 'Signal 3',
+        title: `Clarity · ${clarityLevel}/10`,
+        subtitle: 'How clear your future direction feels right now.',
+        badge: `${clarityLevel * 10}%`,
+        badgeTone: 'teal',
+        dotColor: '#14b8a6',
+      },
+      ...(hopesCount > 0 || fearsCount > 0
+        ? [
+            {
+              id: 'mind-journal',
+              meta: 'Reflections',
+              title: `${hopesCount} Hopes · ${fearsCount} Worries Recorded`,
+              subtitle: 'Shared safely with your mentor to guide your roadmap.',
+              badge: `${hopesCount + fearsCount} Notes`,
+              badgeTone: 'amber' as const,
+              dotColor: '#f59e0b',
+            },
+          ]
+        : []),
+    ];
+
+    return (
+      <InteractiveTree2D
+        rootTitle={`Mindscape Sanctuary · ${selectedMood}`}
+        rootSubtitle="2D Emotional Map — updates live as you adjust your sliders"
+        rootBadge="2D Tree"
+        rootIcon={<HeartPulse className="h-5 w-5" />}
+        nodes={mindNodes}
+        className="border-0 shadow-none rounded-none"
+      />
+    );
+  }
+
   return (
     <ThreeCanvasBase
       className={className}
       reducedMotion={reducedMotion}
       onMountScene={handleMount}
-      fallback={
-        <div className="flex h-full w-full items-center justify-center bg-sky-100 p-6 dark:bg-slate-900">
-          <p className="font-game text-xs uppercase tracking-widest text-teal-700 dark:text-teal-300">
-            Mindscape Sanctuary · {selectedMood}
-          </p>
-        </div>
-      }
     />
   );
 };

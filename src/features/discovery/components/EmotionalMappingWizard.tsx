@@ -2,7 +2,6 @@ import React, { Suspense, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   CloudRain,
   Compass,
   HelpCircle,
@@ -62,13 +61,6 @@ const MOOD_CARDS = [
   },
 ];
 
-const QUICK_WORRIES = [
-  'Choosing the wrong degree',
-  'Financial pressure',
-  "Not knowing what I'm good at",
-  'Feeling behind classmates',
-];
-
 const STAGES: { id: MindStageId; code: string; label: string }[] = [
   { id: 1, code: '01', label: 'Mood Weather' },
   { id: 2, code: '02', label: 'Mind Dials' },
@@ -117,8 +109,8 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
   const [stage, setStage] = useState<MindStageId>(1);
   const [fearInput, setFearInput] = useState('');
   const [hopeInput, setHopeInput] = useState('');
-  const [fearVoiceNote, setFearVoiceNote] = useState<VoiceNoteClip | undefined>(undefined);
-  const [voiceNote, setVoiceNote] = useState<VoiceNoteClip | undefined>(undefined);
+  const [fearVoiceNotes, setFearVoiceNotes] = useState<VoiceNoteClip[]>([]);
+  const [hopeVoiceNotes, setHopeVoiceNotes] = useState<VoiceNoteClip[]>([]);
   const [isFinishing, setIsFinishing] = useState(false);
 
   useEffect(() => {
@@ -159,11 +151,51 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
 
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg">
-      {/* Unobstructed 3D Mindscape Island & Weather Viewport */}
-      <div className="relative h-[400px] w-full bg-sky-100 sm:h-[440px]">
+      {/* Mindscape Island (3D) or Adaptive 2D Tree */}
+      <div
+        className={
+          rewards.reducedMotion3D
+            ? 'relative w-full'
+            : 'relative h-[400px] w-full bg-sky-100 sm:h-[440px]'
+        }
+      >
+        {/* Top Stage Pills */}
+        <div
+          className={
+            rewards.reducedMotion3D
+              ? 'flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 sm:px-5'
+              : 'pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:px-5'
+          }
+        >
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+            {STAGES.map((st) => {
+              const active = stage === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStage(st.id)}
+                  className={`rounded-full px-3 py-1.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+                    active
+                      ? 'bg-teal-600 text-white shadow-md'
+                      : 'bg-white/85 text-slate-700 backdrop-blur-md hover:bg-white'
+                  }`}
+                >
+                  {st.code} · {st.label}
+                </button>
+              );
+            })}
+          </div>
+          {!rewards.reducedMotion3D && (
+            <span className="rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
+              Drag to orbit island
+            </span>
+          )}
+        </div>
+
         <Suspense
           fallback={
-            <div className="flex h-full w-full items-center justify-center bg-sky-100 font-game text-xs uppercase tracking-widest text-teal-800">
+            <div className="flex h-40 w-full items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs uppercase tracking-widest text-teal-600">
               Loading Mindscape Island...
             </div>
           }
@@ -177,34 +209,9 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
             hopesCount={recordedHopes.length}
             celebratingFinish={isFinishing}
             reducedMotion={rewards.reducedMotion3D}
+            className={rewards.reducedMotion3D ? 'w-full' : 'h-full w-full'}
           />
         </Suspense>
-
-        {/* Top Stage Pills */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:px-5">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-            {STAGES.map((st) => {
-              const active = stage === st.id;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setStage(st.id)}
-                  className={`rounded-full px-3 py-1.5 font-game text-xs font-bold uppercase tracking-wider transition ${
-                    active
-                      ? 'bg-indigo-700 text-white shadow-md'
-                      : 'bg-white/85 text-slate-700 backdrop-blur-md hover:bg-white'
-                  }`}
-                >
-                  {st.code} · {st.label}
-                </button>
-              );
-            })}
-          </div>
-          <span className="rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-            Drag to orbit island
-          </span>
-        </div>
 
         {/* Clear-Sky Finale Overlay */}
         {isFinishing && (
@@ -229,12 +236,12 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
         )}
       </div>
 
-      {/* Focused Single-Step Panel Below 3D Stage */}
-      <div className="border-t border-slate-200/80 bg-white p-5 text-slate-900 sm:p-6">
+      {/* Focused Single-Step Panel Below Stage */}
+      <div className="border-t border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 text-[var(--cb-text)] sm:p-6">
         {stage === 1 && (
           <div className="space-y-3">
             <div>
-              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                 01 · Today&apos;s Weather
               </span>
               <h2 className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">
@@ -260,14 +267,14 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                     }}
                     className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
                       active
-                        ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500/20'
-                        : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300 hover:bg-white'
+                        ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/20 dark:border-teal-400 dark:bg-teal-500/15'
+                        : 'border-slate-200 bg-slate-50/70 hover:border-teal-400 hover:bg-white'
                     }`}
                   >
                     <div
                       className={`flex h-7 w-7 items-center justify-center rounded-lg ${
                         active
-                          ? 'bg-indigo-700 text-white'
+                          ? 'bg-teal-600 text-white'
                           : 'bg-white text-slate-600 ring-1 ring-slate-200'
                       }`}
                     >
@@ -283,14 +290,24 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                 );
               })}
             </div>
+
+            <input
+              type="text"
+              value={selectedMood}
+              onChange={(e) => setSelectedMood(e.target.value)}
+              placeholder="Or describe how you feel in your own words..."
+              className="w-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+            />
           </div>
         )}
 
         {stage === 2 && (
           <div className="space-y-3">
             <div>
-              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                02 · Mindscape Dials (Watch the 3D Island React!)
+              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                {rewards.reducedMotion3D
+                  ? '02 · Mindscape Dials (Watch your 2D Tree React!)'
+                  : '02 · Mindscape Dials (Watch the 3D Island React!)'}
               </span>
               <h2 className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">
                 Adjust your weather, shield, and clarity beacon
@@ -394,7 +411,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
         {stage === 3 && (
           <div className="space-y-3">
             <div>
-              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                 03 · Name the Storm
               </span>
               <h2 className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">
@@ -402,32 +419,28 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {Array.from(new Set([...QUICK_WORRIES, ...recordedFears])).map((fear) => {
-                const active = recordedFears.includes(fear);
-                return (
-                  <button
-                    key={fear}
-                    type="button"
-                    onClick={() => {
-                      if (active) {
-                        setRecordedFears(recordedFears.filter((f) => f !== fear));
-                      } else {
-                        addFear(fear);
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                      active
-                        ? 'border-amber-500 bg-amber-100 text-amber-950'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
-                    }`}
+            {recordedFears.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {recordedFears.map((fear, idx) => (
+                  <span
+                    key={`${fear}-${idx}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-500 bg-teal-100 px-3 py-1 text-xs font-medium text-teal-950 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-100"
                   >
-                    {active && <Check className="h-3 w-3" />}
                     {fear}
-                  </button>
-                );
-              })}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRecordedFears(recordedFears.filter((_, i) => i !== idx))
+                      }
+                      aria-label={`Remove ${fear}`}
+                      className="text-teal-700 hover:text-rose-600 dark:text-teal-300"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2.5">
               <form
@@ -441,21 +454,26 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                   type="text"
                   value={fearInput}
                   onChange={(e) => setFearInput(e.target.value)}
-                  placeholder="Type any other worry..."
+                  placeholder="Write anything on your mind..."
                   className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs outline-none focus:border-teal-600"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-4 py-2 font-game text-xs font-bold text-white hover:bg-slate-900"
+                  className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-4 py-2 font-game text-xs font-bold text-white transition hover:bg-teal-700"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
               </form>
 
               <VoiceNoteButton
-                clip={fearVoiceNote}
-                onSaveClip={(c) => setFearVoiceNote(c)}
-                onDeleteClip={() => setFearVoiceNote(undefined)}
+                clips={fearVoiceNotes}
+                maxClips={4}
+                onAddClip={(c) =>
+                  setFearVoiceNotes((prev) => (prev.length < 4 ? [...prev, c] : prev))
+                }
+                onDeleteClip={(idx) =>
+                  setFearVoiceNotes((prev) => prev.filter((_, i) => i !== idx))
+                }
                 onTranscript={(txt) => addFear(txt)}
               />
             </div>
@@ -465,7 +483,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
         {stage === 4 && (
           <div className="space-y-3">
             <div>
-              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-amber-600">
+              <span className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                 04 · Light the Lanterns
               </span>
               <h2 className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">
@@ -478,7 +496,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                 {recordedHopes.map((hope, idx) => (
                   <span
                     key={`${hope}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-900"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-300/70 bg-teal-50 px-3 py-1 text-xs text-teal-900 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-100"
                   >
                     {hope}
                     <button
@@ -487,7 +505,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                         setRecordedHopes(recordedHopes.filter((_, i) => i !== idx))
                       }
                       aria-label="Remove hope"
-                      className="text-emerald-600 hover:text-rose-600"
+                      className="text-teal-600 hover:text-rose-600 dark:text-teal-300"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -513,16 +531,21 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-4 py-2 font-game text-xs font-bold text-white hover:bg-teal-800"
+                  className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-4 py-2 font-game text-xs font-bold text-white transition hover:bg-teal-700"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
               </form>
 
               <VoiceNoteButton
-                clip={voiceNote}
-                onSaveClip={(c) => setVoiceNote(c)}
-                onDeleteClip={() => setVoiceNote(undefined)}
+                clips={hopeVoiceNotes}
+                maxClips={4}
+                onAddClip={(c) =>
+                  setHopeVoiceNotes((prev) => (prev.length < 4 ? [...prev, c] : prev))
+                }
+                onDeleteClip={(idx) =>
+                  setHopeVoiceNotes((prev) => prev.filter((_, i) => i !== idx))
+                }
                 onTranscript={(txt) => setQuote(quote ? `${quote} ${txt}` : txt)}
               />
             </div>
@@ -555,7 +578,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
             <button
               type="button"
               onClick={() => setStage((stage + 1) as MindStageId)}
-              className="inline-flex items-center gap-2 rounded-full bg-indigo-700 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-indigo-800"
+              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-700"
             >
               <span>Next Step</span>
               <ArrowRight className="h-4 w-4" />
@@ -568,7 +591,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                 soundEngine.levelUp(rewards.soundEnabled ?? true);
                 setIsFinishing(true);
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-700 disabled:opacity-60"
             >
               <Compass className="h-4 w-4" />
               <span>{isFinishing ? 'Clearing Skies...' : 'Save & View Profile'}</span>

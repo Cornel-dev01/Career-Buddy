@@ -24,9 +24,9 @@ const TONE_COLORS: Record<
     bg: 'bg-emerald-50/60 border-emerald-200/80',
   },
   teal: {
-    stroke: '#0F766E',
-    track: '#CCFBF1',
-    text: 'text-teal-800',
+    stroke: 'var(--cb-primary, #0F766E)',
+    track: 'var(--cb-primary-soft, #CCFBF1)',
+    text: 'text-teal-800 dark:text-teal-300',
     bg: 'bg-teal-50/60 border-teal-200/80',
   },
   indigo: {
@@ -81,7 +81,7 @@ export const EmotionalGauge: React.FC<EmotionalGaugeProps> = ({
           x="45"
           y="42"
           textAnchor="middle"
-          className="fill-slate-900 font-display text-[15px] font-bold"
+          className="fill-[var(--cb-text)] font-display text-[15px] font-bold"
         >
           {clamped}/10
         </text>

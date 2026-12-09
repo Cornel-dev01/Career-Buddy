@@ -188,7 +188,7 @@ export const LearnerCheckinsHub: React.FC = () => {
                   onClick={() => setMode(m)}
                   className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2 font-semibold transition ${
                     mode === m
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
+                      ? 'border-teal-500 bg-teal-50 text-teal-900 dark:border-teal-400 dark:bg-teal-500/15 dark:text-teal-100'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -237,7 +237,7 @@ export const LearnerCheckinsHub: React.FC = () => {
         <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <HeartPulse className="h-5 w-5 text-indigo-700" />
+              <HeartPulse className="h-5 w-5 text-teal-600 dark:text-teal-400" />
               <h2 className="font-display text-lg font-bold text-slate-900">
                 Pre-Session Pulse Check
               </h2>
@@ -267,7 +267,7 @@ export const LearnerCheckinsHub: React.FC = () => {
                     onClick={() => setPulseMood(m)}
                     className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                       pulseMood === m
-                        ? 'border-indigo-600 bg-indigo-700 text-white'
+                        ? 'border-teal-600 bg-teal-600 text-white'
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
                     }`}
                   >
@@ -318,13 +318,13 @@ export const LearnerCheckinsHub: React.FC = () => {
                 value={pulseNote}
                 onChange={(e) => setPulseNote(e.target.value)}
                 placeholder="Anything exciting or stressful on your mind this week..."
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
               />
             </div>
 
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-800"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-700"
             >
               {pulseSaved ? (
                 <>
@@ -366,14 +366,14 @@ export const LearnerCheckinsHub: React.FC = () => {
               key={ver.version}
               className={`rounded-2xl border p-4 text-xs ${
                 ver.changeType === 'course_correction'
-                  ? 'border-indigo-200 bg-indigo-50/40'
+                  ? 'border-teal-300 bg-teal-50/50 dark:border-teal-500/40 dark:bg-teal-500/15'
                   : ver.changeType === 'refinement'
                   ? 'border-teal-200 bg-teal-50/40'
                   : 'border-slate-200 bg-slate-50/70'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-slate-900 px-2.5 py-0.5 font-display text-[11px] font-bold text-white">
+                <span className="rounded-full bg-teal-600 px-2.5 py-0.5 font-display text-[11px] font-bold text-white">
                   Version {ver.version.replace('v', '')}
                 </span>
                 <span className="text-[11px] text-slate-500">{ver.date}</span>

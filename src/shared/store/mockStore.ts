@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { INITIAL_ECR_DATA } from '../data/initialEcrData';
 import { CURATED_CAREER_DATABASE } from '../data/careerDatabase';
 import {
+  AppearancePreferences,
   AuthSession,
   CareerMomentumState,
   CareerPathEffort,
@@ -21,6 +22,8 @@ import {
   TaskStatus,
   UserRole,
 } from '../types/ecr';
+import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
+import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
 
 const cloneInitialEcr = (): ElectronicCareerRecord =>
@@ -221,6 +224,18 @@ const createInitialAuthSession = (): AuthSession => ({
   isCustomRegistered: false,
 });
 
+const createInitialAppearance = (): AppearancePreferences => {
+  const legacyDark =
+    typeof window !== 'undefined' &&
+    window.localStorage.getItem('career-buddy-theme') === 'dark';
+  return {
+    colorTheme: legacyDark ? 'dark' : 'ocean',
+    lastLightTheme: 'ocean',
+    fallingEffect: 'none',
+    effectIntensity: 'gentle',
+  };
+};
+
 function applyMomentumPoints(
   momentum: CareerMomentumState,
   taskId: string,
@@ -330,8 +345,10 @@ interface MockEcrStoreState {
   ecr: ElectronicCareerRecord;
   rewards: CareerMomentumState;
   authSession: AuthSession;
+  appearance: AppearancePreferences;
   lastSavedAt: string;
   resetCount: number;
+  welcomeBannerId: number | null;
 
   // Navigation, Auth & Role
   setRole: (role: UserRole) => void;
@@ -350,6 +367,7 @@ interface MockEcrStoreState {
     school?: string;
   }) => void;
   logoutToHome: () => void;
+  dismissWelcomeBanner: () => void;
 
   // Career Momentum & Growth Milestones
   awardMomentumTask: (taskId: string, points: number, sourceLabel: string) => void;
@@ -360,11 +378,15 @@ interface MockEcrStoreState {
   equipCosmetic: (cosmeticId: CompanionCosmeticId) => void;
   toggleSound: () => void;
   toggleReducedMotion3D: () => void;
+  setColorTheme: (colorTheme: ColorThemeId) => void;
+  toggleDarkTheme: () => void;
+  setFallingEffect: (fallingEffect: FallingEffectId) => void;
+  setEffectIntensity: (effectIntensity: 'gentle' | 'lively') => void;
   updateLearnerProfile: (
     updates: Partial<
       Pick<
         ElectronicCareerRecord['learner'],
-        'name' | 'preferredName' | 'grade' | 'school' | 'age'
+        'name' | 'preferredName' | 'grade' | 'school' | 'age' | 'avatarDataUrl'
       >
     >
   ) => void;
@@ -483,8 +505,10 @@ export const useMockStore = create<MockEcrStoreState>()(
       ecr: cloneInitialEcr(),
       rewards: createInitialMomentumState(),
       authSession: createInitialAuthSession(),
+      appearance: createInitialAppearance(),
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
+      welcomeBannerId: null,
 
       setRole: (role) => set({ role }),
 
@@ -497,6 +521,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           return {
             role,
             activeSection: targetSection ?? 'overview',
+            welcomeBannerId: Date.now(),
             authSession: {
               isAuthenticated: true,
               email: email.trim() || state.authSession.email,
@@ -519,6 +544,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           return {
             role,
             activeSection: 'overview',
+            welcomeBannerId: Date.now(),
             lastSavedAt: new Date().toISOString(),
             authSession: {
               isAuthenticated: true,
@@ -552,11 +578,14 @@ export const useMockStore = create<MockEcrStoreState>()(
       logoutToHome: () =>
         set((state) => ({
           activeSection: 'home',
+          welcomeBannerId: null,
           authSession: {
             ...state.authSession,
             isAuthenticated: false,
           },
         })),
+
+      dismissWelcomeBanner: () => set({ welcomeBannerId: null }),
 
       awardMomentumTask: (taskId, points, sourceLabel) =>
         set((state) => ({
@@ -656,6 +685,56 @@ export const useMockStore = create<MockEcrStoreState>()(
           rewards: {
             ...state.rewards,
             reducedMotion3D: !(state.rewards.reducedMotion3D ?? false),
+          },
+        })),
+
+      setColorTheme: (colorTheme) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          const theme = COLOR_THEME_MAP[colorTheme];
+          return {
+            appearance: {
+              ...state.appearance,
+              colorTheme,
+              lastLightTheme:
+                theme && !theme.isDark
+                  ? colorTheme
+                  : state.appearance.lastLightTheme,
+            },
+          };
+        }),
+
+      toggleDarkTheme: () =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          const current = COLOR_THEME_MAP[state.appearance.colorTheme];
+          const nextTheme = current?.isDark
+            ? state.appearance.lastLightTheme || 'ocean'
+            : 'dark';
+          return {
+            appearance: {
+              ...state.appearance,
+              colorTheme: nextTheme,
+            },
+          };
+        }),
+
+      setFallingEffect: (fallingEffect) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            appearance: {
+              ...state.appearance,
+              fallingEffect,
+            },
+          };
+        }),
+
+      setEffectIntensity: (effectIntensity) =>
+        set((state) => ({
+          appearance: {
+            ...state.appearance,
+            effectIntensity,
           },
         })),
 
@@ -1510,6 +1589,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         ecr: state.ecr,
         rewards: state.rewards,
         authSession: state.authSession,
+        appearance: state.appearance,
         lastSavedAt: state.lastSavedAt,
       }),
       merge: (persistedState, currentState) => {
@@ -1517,6 +1597,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         const seed = cloneInitialEcr();
         const seedRewards = createInitialMomentumState();
         const seedAuth = createInitialAuthSession();
+        const seedAppearance = createInitialAppearance();
         const persistedEcr = persisted.ecr;
         if (!persistedEcr) {
           return {
@@ -1525,6 +1606,10 @@ export const useMockStore = create<MockEcrStoreState>()(
             ecr: seed,
             rewards: persisted.rewards ?? seedRewards,
             authSession: persisted.authSession ?? seedAuth,
+            appearance: {
+              ...seedAppearance,
+              ...persisted.appearance,
+            },
           };
         }
         const mergedReports = (
@@ -1561,6 +1646,84 @@ export const useMockStore = create<MockEcrStoreState>()(
           };
         });
 
+        const LEGACY_DEMO_HOBBIES = new Set([
+          'Building Arduino sensor gadgets',
+          'Sketching UI layouts & comic storyboards',
+          'Long-distance trail running',
+          'Playing narrative indie games',
+        ]);
+        const LEGACY_DEMO_SUBJECTS = new Set([
+          'Life Sciences (Biology)',
+          'Physical Sciences',
+          'Visual Arts & Design',
+          'Mathematics',
+          'Timed essays under exam pressure',
+          'Memorizing isolated historical dates',
+        ]);
+        const LEGACY_DEMO_ROLE_MODELS = new Set([
+          'Dr. Hugh Herr',
+          'Don Norman',
+          'Amy Hennig',
+        ]);
+        const LEGACY_DEMO_FEARS = new Set([
+          'Choosing the wrong degree',
+          'Financial pressure',
+          "Not knowing what I'm good at",
+          'Closing off Grade 11 subject doors',
+        ]);
+        const LEGACY_DEMO_HOPES = new Set([
+          'Finding a career where analytical thinking and creativity work together',
+          'Building tangible projects I feel proud to show on university or bursary applications',
+          'Feeling calm and prepared before Grade 11 subject lock-in',
+        ]);
+        const LEGACY_DEMO_DREAM =
+          'Design a lightweight bionic running sleeve that also tracks recovery calmly on an app—or write the world for a cozy sci-fi game studio.';
+        const LEGACY_DEMO_WORK_STYLE =
+          'Hands-on prototyping mixed with quiet research sprints and small collaborative teams.';
+        const LEGACY_DEMO_QUOTE =
+          'I used to feel stressed that I liked Biology AND storytelling. Seeing them overlap feels like a relief.';
+
+        const rawIntake = persistedEcr.discovery?.intake;
+        const rawEm = persistedEcr.discovery?.emotionalMapping;
+        const normalizedVoiceNotes: Record<string, { audioUrl: string; durationSec: number; transcript?: string }[]> = {};
+        if (rawIntake?.voiceNotes) {
+          for (const [k, v] of Object.entries(rawIntake.voiceNotes as Record<string, unknown>)) {
+            if (Array.isArray(v)) {
+              normalizedVoiceNotes[k] = v;
+            } else if (v && typeof v === 'object' && 'audioUrl' in v) {
+              normalizedVoiceNotes[k] = [v as { audioUrl: string; durationSec: number; transcript?: string }];
+            }
+          }
+        }
+
+        const cleanedHobbies = (rawIntake?.hobbies ?? []).filter((h) => !LEGACY_DEMO_HOBBIES.has(h));
+        const cleanedFavSubjects = (rawIntake?.favoriteSubjects ?? []).filter((s) => !LEGACY_DEMO_SUBJECTS.has(s));
+        const cleanedChallenging = (rawIntake?.challengingSubjects ?? []).filter((s) => !LEGACY_DEMO_SUBJECTS.has(s));
+        const cleanedRoleModels = (rawIntake?.roleModels ?? []).filter((r) => !LEGACY_DEMO_ROLE_MODELS.has(r.name));
+        const cleanedDream =
+          rawIntake?.farFetchedDreams === LEGACY_DEMO_DREAM
+            ? ''
+            : rawIntake?.farFetchedDreams ?? '';
+        const cleanedWorkStyle =
+          rawIntake?.preferredWorkStyle === LEGACY_DEMO_WORK_STYLE
+            ? ''
+            : rawIntake?.preferredWorkStyle ?? '';
+        const cleanedFears = (rawEm?.recordedFears ?? []).filter((f) => !LEGACY_DEMO_FEARS.has(f));
+        const cleanedHopes = (rawEm?.recordedHopes ?? []).filter((h) => !LEGACY_DEMO_HOPES.has(h));
+        const cleanedQuote =
+          rawEm?.learnerCheckinQuote === LEGACY_DEMO_QUOTE
+            ? ''
+            : rawEm?.learnerCheckinQuote ?? '';
+        const hasAnyCustomDiscovery =
+          cleanedHobbies.length > 0 ||
+          cleanedFavSubjects.length > 0 ||
+          cleanedChallenging.length > 0 ||
+          cleanedRoleModels.length > 0 ||
+          cleanedDream.trim().length > 0 ||
+          cleanedFears.length > 0 ||
+          cleanedHopes.length > 0 ||
+          cleanedQuote.trim().length > 0;
+
         return {
           ...currentState,
           ...persisted,
@@ -1579,19 +1742,40 @@ export const useMockStore = create<MockEcrStoreState>()(
             ...seedAuth,
             ...persisted.authSession,
           },
+          appearance: {
+            ...seedAppearance,
+            ...persisted.appearance,
+          },
           ecr: {
             ...seed,
             ...persistedEcr,
             discovery: {
               ...seed.discovery,
               ...persistedEcr.discovery,
+              status: hasAnyCustomDiscovery
+                ? persistedEcr.discovery?.status ?? 'in_progress'
+                : 'not_started',
+              firstContactCompleted: hasAnyCustomDiscovery
+                ? Boolean(persistedEcr.discovery?.firstContactCompleted)
+                : false,
               intake: {
                 ...seed.discovery.intake,
-                ...persistedEcr.discovery?.intake,
+                ...rawIntake,
+                hobbies: cleanedHobbies,
+                favoriteSubjects: cleanedFavSubjects,
+                challengingSubjects: cleanedChallenging,
+                farFetchedDreams: cleanedDream,
+                preferredWorkStyle: cleanedWorkStyle,
+                roleModels: cleanedRoleModels,
+                voiceNotes: normalizedVoiceNotes,
               },
               emotionalMapping: {
                 ...seed.discovery.emotionalMapping,
-                ...persistedEcr.discovery?.emotionalMapping,
+                ...rawEm,
+                selectedMood: hasAnyCustomDiscovery ? rawEm?.selectedMood ?? '' : '',
+                recordedFears: cleanedFears,
+                recordedHopes: cleanedHopes,
+                learnerCheckinQuote: cleanedQuote,
               },
               privateClinicalNotes:
                 persistedEcr.discovery?.privateClinicalNotes ??

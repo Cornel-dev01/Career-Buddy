@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Flame,
-  Lightbulb,
   Plus,
   Sparkles,
   ThumbsDown,
@@ -45,8 +44,8 @@ interface StreetStoryWizardProps {
   setFarFetchedDreams: (v: string) => void;
   roleModels: RoleModelDraft[];
   setRoleModels: (v: RoleModelDraft[]) => void;
-  voiceNotes: Record<string, VoiceNoteClip>;
-  setVoiceNotes: (v: Record<string, VoiceNoteClip>) => void;
+  voiceNotes: Record<string, VoiceNoteClip[]>;
+  setVoiceNotes: (v: Record<string, VoiceNoteClip[]>) => void;
   onFinishStep1: () => void;
 }
 
@@ -56,17 +55,6 @@ const CHECKPOINTS: { id: CheckpointId; code: string; label: string }[] = [
   { id: 3, code: '03', label: 'Sky-High Dream' },
   { id: 4, code: '04', label: 'Flight Crew' },
 ];
-
-const SPARK_HINTS: Record<CheckpointId, string[]> = {
-  1: ['Customizing bikes or sneakers', 'Editing gaming/anime clips', 'Building gadgets or coding'],
-  2: ['Mathematics', 'Visual Arts', 'Life Sciences'],
-  3: [
-    'Designing electric street cars or robotics',
-    'Directing an anime studio or indie game',
-    'Running a youth tech & design lab',
-  ],
-  4: ['Hayao Miyazaki (Storytelling)', 'MKBHD (Tech & Design)', 'A local mentor or coach'],
-};
 
 export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   hobbies,
@@ -86,7 +74,6 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   const { rewards, awardMomentumTask } = useMockStore();
   const [checkpoint, setCheckpoint] = useState<CheckpointId>(1);
   const [boostKey, setBoostKey] = useState(0);
-  const [showSparks, setShowSparks] = useState(false);
   const [farFetchedLevel, setFarFetchedLevel] = useState(6);
 
   const [hobbyInput, setHobbyInput] = useState('');
@@ -114,7 +101,6 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
 
   const goToCheckpoint = (next: CheckpointId) => {
     setCheckpoint(next);
-    setShowSparks(false);
     triggerBoost();
   };
 
@@ -173,24 +159,35 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
     );
   };
 
-  const saveVoiceClip = (key: string, clip: VoiceNoteClip) => {
-    setVoiceNotes({ ...voiceNotes, [key]: clip });
+  const addVoiceClip = (key: string, clip: VoiceNoteClip) => {
+    const existing = voiceNotes[key] ?? [];
+    if (existing.length >= 4) return;
+    setVoiceNotes({ ...voiceNotes, [key]: [...existing, clip] });
     triggerBoost();
   };
 
-  const deleteVoiceClip = (key: string) => {
+  const deleteVoiceClip = (key: string, index: number) => {
+    const existing = voiceNotes[key] ?? [];
+    const updated = existing.filter((_, i) => i !== index);
     const next = { ...voiceNotes };
-    delete next[key];
+    if (updated.length === 0) delete next[key];
+    else next[key] = updated;
     setVoiceNotes(next);
   };
 
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg">
-      {/* Dedicated Unobstructed 3D Fighter Jet & Forest Viewport */}
-      <div className="relative h-[440px] w-full bg-sky-100 sm:h-[500px]">
+      {/* Dedicated 3D Fighter Jet Viewport or Adaptive 2D Story Tree */}
+      <div
+        className={
+          rewards.reducedMotion3D
+            ? 'relative flex flex-col-reverse w-full'
+            : 'relative h-[440px] w-full bg-sky-100 sm:h-[500px]'
+        }
+      >
         <Suspense
           fallback={
-            <div className="flex h-full w-full items-center justify-center bg-sky-100 font-game text-xs uppercase tracking-widest text-teal-800">
+            <div className="flex h-40 w-full items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs uppercase tracking-widest text-teal-600">
               Launching Flight...
             </div>
           }
@@ -208,11 +205,18 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
             farFetchedLevel={farFetchedLevel}
             creators={roleModels.map((r) => r.name)}
             reducedMotion={rewards.reducedMotion3D}
+            className={rewards.reducedMotion3D ? 'w-full' : 'h-full w-full'}
           />
         </Suspense>
 
-        {/* Compact Checkpoint Pills Floating at Top Edge */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:px-5">
+        {/* Compact Checkpoint Pills */}
+        <div
+          className={
+            rewards.reducedMotion3D
+              ? 'flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 sm:px-5'
+              : 'pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:px-5'
+          }
+        >
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
             {CHECKPOINTS.map((cp) => {
               const active = checkpoint === cp.id;
@@ -240,20 +244,13 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
               </span>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowSparks((s) => !s)}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-white/90 px-3 py-1.5 font-game text-xs font-bold text-amber-800 shadow-xs backdrop-blur-md transition hover:bg-amber-50"
-          >
-            <Lightbulb className="h-3.5 w-3.5 text-amber-600" />
-            <span>Need a Spark?</span>
-          </button>
         </div>
 
-        <span className="pointer-events-none absolute bottom-3 right-4 z-10 rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-          Drag to orbit jet
-        </span>
+        {!rewards.reducedMotion3D && (
+          <span className="pointer-events-none absolute bottom-3 right-4 z-10 rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
+            Drag to orbit jet
+          </span>
+        )}
 
         {isFinishing && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/20 backdrop-blur-[1px]">
@@ -277,37 +274,14 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         )}
       </div>
 
-      {/* Clean Question Panel Docked Below 3D Stage (Zero Overlap!) */}
+      {/* Clean Question Panel Docked Below Stage */}
       <div className="border-t border-slate-200/80 bg-white p-5 text-slate-900 sm:p-6">
-        {showSparks && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-full border border-amber-200 bg-amber-50/90 px-3.5 py-1.5 text-xs">
-            <span className="font-game text-[11px] font-bold uppercase text-amber-800">
-              Sparks:
-            </span>
-            {SPARK_HINTS[checkpoint].map((hint) => (
-              <button
-                key={hint}
-                type="button"
-                onClick={() => {
-                  if (checkpoint === 1) addHobby(hint);
-                  else if (checkpoint === 2) setSubjectInput(hint);
-                  else if (checkpoint === 3) setFarFetchedDreams(hint);
-                  else if (checkpoint === 4) setCreatorName(hint);
-                }}
-                className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-200 transition hover:bg-amber-100"
-              >
-                + {hint}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* BAY 1: HOBBIES */}
         {checkpoint === 1 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-rose-600">
+                <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                   <Flame className="h-3.5 w-3.5" />
                   Flight 01 · Wingman Fuel
                 </span>
@@ -322,14 +296,14 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 {hobbies.map((h) => (
                   <span
                     key={h}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-900"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-900 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-100"
                   >
                     {h}
                     <button
                       type="button"
                       onClick={() => setHobbies(hobbies.filter((item) => item !== h))}
                       aria-label={`Remove ${h}`}
-                      className="text-rose-500 hover:text-rose-800"
+                      className="text-teal-600 hover:text-rose-600 dark:text-teal-300"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -350,7 +324,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                   type="text"
                   value={hobbyInput}
                   onChange={(e) => setHobbyInput(e.target.value)}
-                  placeholder="Type anything you love doing (e.g., Robotics, Sketching, Baking)..."
+                  placeholder="Type anything you love doing..."
                   className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none"
                 />
                 <button
@@ -362,9 +336,10 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
               </form>
 
               <VoiceNoteButton
-                clip={voiceNotes.hobbies}
-                onSaveClip={(c) => saveVoiceClip('hobbies', c)}
-                onDeleteClip={() => deleteVoiceClip('hobbies')}
+                clips={voiceNotes.hobbies ?? []}
+                maxClips={4}
+                onAddClip={(c) => addVoiceClip('hobbies', c)}
+                onDeleteClip={(idx) => deleteVoiceClip('hobbies', idx)}
                 onTranscript={(txt) => addHobby(txt)}
               />
             </div>
@@ -375,7 +350,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         {checkpoint === 2 && (
           <div className="space-y-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-blue-600">
+              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                 <Zap className="h-3.5 w-3.5" />
                 Flight 02 · Lift vs. Drag
               </span>
@@ -410,9 +385,10 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
               </div>
 
               <VoiceNoteButton
-                clip={voiceNotes.subjects}
-                onSaveClip={(c) => saveVoiceClip('subjects', c)}
-                onDeleteClip={() => deleteVoiceClip('subjects')}
+                clips={voiceNotes.subjects ?? []}
+                maxClips={4}
+                onAddClip={(c) => addVoiceClip('subjects', c)}
+                onDeleteClip={(idx) => deleteVoiceClip('subjects', idx)}
               />
             </div>
 
@@ -459,7 +435,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         {checkpoint === 3 && (
           <div className="space-y-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-amber-600">
+              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                 <Sparkles className="h-3.5 w-3.5" />
                 Flight 03 · Sky-High Dream
               </span>
@@ -482,7 +458,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                   );
                 }
               }}
-              placeholder="Write freely—your dream appears on the 3D sky-banner beside the jet..."
+              placeholder="Write freely—no dream is too wild..."
               className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
             />
 
@@ -499,18 +475,19 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                     triggerBoost();
                   }}
                   aria-label="How far-fetched is this dream"
-                  className="max-w-[180px] flex-1 accent-amber-600"
+                  className="max-w-[180px] flex-1 accent-teal-600"
                 />
                 <span>🔥</span>
-                <span className="font-game text-amber-700">
+                <span className="font-game text-teal-700 dark:text-teal-300">
                   {farFetchedLevel}/10 wild
                 </span>
               </div>
 
               <VoiceNoteButton
-                clip={voiceNotes.dreams}
-                onSaveClip={(c) => saveVoiceClip('dreams', c)}
-                onDeleteClip={() => deleteVoiceClip('dreams')}
+                clips={voiceNotes.dreams ?? []}
+                maxClips={4}
+                onAddClip={(c) => addVoiceClip('dreams', c)}
+                onDeleteClip={(idx) => deleteVoiceClip('dreams', idx)}
                 onTranscript={(txt) =>
                   setFarFetchedDreams(farFetchedDreams ? `${farFetchedDreams} ${txt}` : txt)
                 }
@@ -523,7 +500,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         {checkpoint === 4 && (
           <div className="space-y-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                 <Users className="h-3.5 w-3.5" />
                 Flight 04 · Flight Crew
               </span>
@@ -537,16 +514,16 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 {roleModels.map((rm, idx) => (
                   <span
                     key={`${rm.name}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-900"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs text-teal-900 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-100"
                   >
                     <strong>{rm.name}</strong>
-                    <span className="text-emerald-700">· {rm.whyAdmired}</span>
+                    <span className="text-teal-700 dark:text-teal-300">· {rm.whyAdmired}</span>
                     <button
                       type="button"
                       onClick={() =>
                         setRoleModels(roleModels.filter((_, i) => i !== idx))
                       }
-                      className="text-emerald-600 hover:text-rose-600"
+                      className="text-teal-600 hover:text-rose-600 dark:text-teal-300"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -560,7 +537,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 type="text"
                 value={creatorName}
                 onChange={(e) => setCreatorName(e.target.value)}
-                placeholder="Name (e.g., YouTuber, athlete, mentor)..."
+                placeholder="Name of someone who inspires you..."
                 className="min-w-[160px] flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
               />
               <input
@@ -573,14 +550,15 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
               <button
                 type="button"
                 onClick={addCreator}
-                className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-4 py-2 font-game text-xs font-bold text-white transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-4 py-2 font-game text-xs font-bold text-white transition hover:bg-teal-700"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
               <VoiceNoteButton
-                clip={voiceNotes.roleModels}
-                onSaveClip={(c) => saveVoiceClip('roleModels', c)}
-                onDeleteClip={() => deleteVoiceClip('roleModels')}
+                clips={voiceNotes.roleModels ?? []}
+                maxClips={4}
+                onAddClip={(c) => addVoiceClip('roleModels', c)}
+                onDeleteClip={(idx) => deleteVoiceClip('roleModels', idx)}
               />
             </div>
           </div>
@@ -624,7 +602,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 soundEngine.levelUp(rewards.soundEnabled ?? true);
                 setIsFinishing(true);
               }}
-              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-emerald-600 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-600 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-700 disabled:opacity-60"
             >
               <span className="inline-flex skew-x-12 items-center gap-2">
                 {isFinishing ? 'Launching Finale...' : 'Finish & Headspace Check'}

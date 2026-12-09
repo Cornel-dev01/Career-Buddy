@@ -18,79 +18,28 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
   },
 
   discovery: {
-    status: 'completed',
-    firstContactCompleted: true,
+    status: 'not_started',
+    firstContactCompleted: false,
     intake: {
-      hobbies: [
-        'Building Arduino sensor gadgets',
-        'Sketching UI layouts & comic storyboards',
-        'Long-distance trail running',
-        'Playing narrative indie games',
-      ],
-      favoriteSubjects: [
-        'Life Sciences (Biology)',
-        'Physical Sciences',
-        'Visual Arts & Design',
-        'Mathematics',
-      ],
-      challengingSubjects: [
-        'Timed essays under exam pressure',
-        'Memorizing isolated historical dates',
-      ],
-      farFetchedDreams:
-        'Design a lightweight bionic running sleeve that also tracks recovery calmly on an app—or write the world for a cozy sci-fi game studio.',
-      roleModels: [
-        {
-          name: 'Dr. Hugh Herr',
-          field: 'Bionics & Biomechatronics',
-          whyAdmired:
-            'Combines engineering precision with human empathy to restore mobility.',
-        },
-        {
-          name: 'Don Norman',
-          field: 'Human-Centered Design',
-          whyAdmired:
-            'Shows how understanding psychology makes everyday technology calmer and easier.',
-        },
-        {
-          name: 'Amy Hennig',
-          field: 'Interactive Narrative & Games',
-          whyAdmired:
-            'Builds emotional worlds where player choices genuinely matter.',
-        },
-      ],
-      preferredWorkStyle:
-        'Hands-on prototyping mixed with quiet research sprints and small collaborative teams.',
-      energyBoosters: [
-        'Solving real human problems with science or design',
-        'Visualizing complex systems clearly',
-        'Encouraging feedback from mentors',
-      ],
-      energyDrainers: [
-        'Rote memorization without knowing why it matters',
-        'Comparing myself to peers who already seem decided',
-      ],
-      intakeCompletedDate: '2026-03-14',
+      hobbies: [],
+      favoriteSubjects: [],
+      challengingSubjects: [],
+      farFetchedDreams: '',
+      roleModels: [],
+      preferredWorkStyle: '',
+      energyBoosters: [],
+      energyDrainers: [],
+      intakeCompletedDate: '',
     },
     emotionalMapping: {
-      anxietyLevel: 6,
-      confidenceLevel: 7,
-      clarityLevel: 7,
-      selectedMood: 'Quietly Hopeful',
-      recordedFears: [
-        'Choosing the wrong degree',
-        'Financial pressure',
-        "Not knowing what I'm good at",
-        'Closing off Grade 11 subject doors',
-      ],
-      recordedHopes: [
-        'Finding a career where analytical thinking and creativity work together',
-        'Building tangible projects I feel proud to show on university or bursary applications',
-        'Feeling calm and prepared before Grade 11 subject lock-in',
-      ],
-      learnerCheckinQuote:
-        'I used to feel stressed that I liked Biology AND storytelling. Seeing them overlap feels like a relief.',
-      lastUpdated: '2026-11-18',
+      anxietyLevel: 5,
+      confidenceLevel: 5,
+      clarityLevel: 5,
+      selectedMood: '',
+      recordedFears: [],
+      recordedHopes: [],
+      learnerCheckinQuote: '',
+      lastUpdated: '',
     },
     privateClinicalNotes: [
       {

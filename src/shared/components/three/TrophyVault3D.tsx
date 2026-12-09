@@ -1,8 +1,10 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Award } from 'lucide-react';
 import type { AchievementBadge } from '../../types/ecr';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 interface TrophyVault3DProps {
   achievements: AchievementBadge[];
@@ -397,6 +399,7 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
   reducedMotion = false,
 }) => {
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+  const [vaultFilter, setVaultFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
   const selectedIndexRef = React.useRef<number>(-1);
 
   const selectTrophy = useCallback((idx: number) => {
@@ -700,6 +703,48 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
     },
     [achievements, reducedMotion, selectTrophy]
   );
+
+  if (reducedMotion) {
+    const filteredBadges = achievements.filter((b) =>
+      vaultFilter === 'all'
+        ? true
+        : vaultFilter === 'unlocked'
+        ? b.unlocked
+        : !b.unlocked
+    );
+    const trophyNodes: TreeNodeItem[] = filteredBadges.map((badge) => ({
+      id: badge.id,
+      meta: badge.category,
+      title: badge.title,
+      subtitle: badge.description,
+      badge: badge.unlocked ? 'Unlocked ★' : 'Locked',
+      badgeTone: badge.unlocked ? 'emerald' : 'slate',
+      dotColor: badge.unlocked ? '#10b981' : '#94a3b8',
+    }));
+
+    return (
+      <InteractiveTree2D
+        rootTitle="Hall of Champions"
+        rootSubtitle="2D Trophy Tree — drag trophies to arrange your shelf"
+        rootBadge={`${unlockedCount} / ${achievements.length} Unlocked`}
+        rootIcon={<Award className="h-5 w-5" />}
+        nodes={trophyNodes}
+        selectedId={activeBadge?.id ?? null}
+        onSelect={(id) => {
+          const idx = achievements.findIndex((a) => a.id === id);
+          if (idx >= 0) selectTrophy(selectedIndex === idx ? -1 : idx);
+        }}
+        filters={[
+          { key: 'all', label: 'All Trophies', count: achievements.length },
+          { key: 'unlocked', label: 'Unlocked', dotClass: 'bg-emerald-500', count: unlockedCount },
+          { key: 'locked', label: 'Locked', dotClass: 'bg-slate-400', count: achievements.length - unlockedCount },
+        ]}
+        activeFilter={vaultFilter}
+        onFilterChange={(key) => setVaultFilter(key as 'all' | 'unlocked' | 'locked')}
+        emptyMessage="No trophies in this category yet."
+      />
+    );
+  }
 
   return (
     <div className="relative h-[380px] sm:h-[430px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#eef4f9] shadow-xl dark:border-slate-800 dark:bg-[#0b1017]">

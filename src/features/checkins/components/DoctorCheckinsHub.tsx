@@ -94,16 +94,16 @@ export const DoctorCheckinsHub: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Doctor Check-In Hub Header */}
-      <section className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-xs">
+      <section className="rounded-2xl border border-teal-200 bg-white p-6 shadow-xs">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 dark:bg-teal-500/15 dark:text-teal-200">
                 <Stethoscope className="h-3.5 w-3.5" />
                 Doctor Workspace · /doctor/check-ins
               </span>
               <StatusBadge status={checkins.status} />
-              <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-white">
+              <span className="rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-bold text-white">
                 Roadmap {currentVersion}
               </span>
             </div>
@@ -123,7 +123,7 @@ export const DoctorCheckinsHub: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowCourseCorrect((p) => !p)}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700"
           >
             <RefreshCw className="h-4 w-4" />
             <span>Course Correct Roadmap</span>
@@ -142,10 +142,10 @@ export const DoctorCheckinsHub: React.FC = () => {
 
       {/* Course Correct Roadmap Panel */}
       {showCourseCorrect && (
-        <section className="rounded-2xl border-2 border-indigo-400 bg-indigo-50/40 p-6 shadow-sm">
+        <section className="rounded-2xl border-2 border-teal-400 bg-teal-50/40 p-6 shadow-sm dark:border-teal-500/50 dark:bg-teal-500/10">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+              <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                 Clinical Intervention · New Snapshot ({`v1.${checkins.roadmapVersions.length}`})
               </span>
               <h2 className="mt-0.5 font-display text-lg font-bold text-slate-900">
@@ -163,7 +163,7 @@ export const DoctorCheckinsHub: React.FC = () => {
 
           <form onSubmit={handleApplyCourseCorrection} className="mt-4 space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-indigo-200/80 bg-white p-4">
+              <div className="rounded-xl border border-teal-200/80 bg-white p-4">
                 <label className="block text-xs font-bold text-slate-800">
                   Option A: Pivot Primary Career Path (Optional)
                 </label>
@@ -181,7 +181,7 @@ export const DoctorCheckinsHub: React.FC = () => {
                 </select>
               </div>
 
-              <div className="rounded-xl border border-indigo-200/80 bg-white p-4">
+              <div className="rounded-xl border border-teal-200/80 bg-white p-4">
                 <label className="block text-xs font-bold text-slate-800">
                   Option B: Swap Out an Upcoming LMS Module
                 </label>
@@ -203,7 +203,7 @@ export const DoctorCheckinsHub: React.FC = () => {
             </div>
 
             {swapModuleId && (
-              <div className="grid gap-3 rounded-xl border border-indigo-200/80 bg-white p-4 md:grid-cols-3">
+              <div className="grid gap-3 rounded-xl border border-teal-200/80 bg-white p-4 md:grid-cols-3">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-700">
                     Replacement Module Title
@@ -264,7 +264,7 @@ export const DoctorCheckinsHub: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700"
               >
                 <GitBranch className="h-3.5 w-3.5" />
                 Save Course Correction Snapshot
@@ -278,7 +278,7 @@ export const DoctorCheckinsHub: React.FC = () => {
       <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-indigo-700" />
+            <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-400" />
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
                 Session Agenda Auto-Builder (30-Min Clinical Guide)
@@ -288,7 +288,7 @@ export const DoctorCheckinsHub: React.FC = () => {
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-200">
             <Clock className="h-3.5 w-3.5" /> 30-Min Structure
           </span>
         </div>
@@ -401,7 +401,7 @@ export const DoctorCheckinsHub: React.FC = () => {
         {/* Auto-Generated 30-Min Timebox */}
         <div className="mt-5 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-4">
           <div>
-            <span className="font-bold text-indigo-700">00–05 min · Pulse</span>
+            <span className="font-bold text-teal-700 dark:text-teal-300">00–05 min · Pulse</span>
             <p className="mt-1 text-slate-600">
               Validate &ldquo;{latestPulse.moodLabel}&rdquo; check-in &amp; unpack Math test stress.
             </p>
@@ -468,14 +468,14 @@ export const DoctorCheckinsHub: React.FC = () => {
             <p className="mt-2 text-xs text-slate-600">{session.sharedSummary}</p>
 
             {/* Confidential Clinical Notes */}
-            <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+            <div className="mt-4 rounded-2xl border border-teal-200 bg-teal-50/50 p-4 dark:border-teal-500/30 dark:bg-teal-500/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950">
-                  <Lock className="h-3.5 w-3.5 text-indigo-700" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-950 dark:text-teal-200">
+                  <Lock className="h-3.5 w-3.5 text-teal-700 dark:text-teal-300" />
                   Private Clinical Notes (Hidden in Learner View)
                 </span>
                 <div className="flex items-center gap-1.5 text-xs">
-                  <ShieldAlert className="h-3.5 w-3.5 text-indigo-700" />
+                  <ShieldAlert className="h-3.5 w-3.5 text-teal-700 dark:text-teal-300" />
                   <select
                     value={session.clinicalNotes.riskFlag}
                     onChange={(e) =>
@@ -483,7 +483,7 @@ export const DoctorCheckinsHub: React.FC = () => {
                         riskFlag: e.target.value as 'low' | 'watch' | 'moderate',
                       })
                     }
-                    className="rounded-lg border border-indigo-200 bg-white px-2 py-0.5 text-xs font-semibold text-indigo-900"
+                    className="rounded-lg border border-teal-200 bg-white px-2 py-0.5 text-xs font-semibold text-teal-900 dark:border-teal-500/40 dark:text-teal-200"
                   >
                     <option value="low">Risk: Low</option>
                     <option value="watch">Risk: Watch</option>
@@ -494,18 +494,18 @@ export const DoctorCheckinsHub: React.FC = () => {
 
               <div className="mt-3 grid gap-3 text-xs md:grid-cols-2">
                 <div>
-                  <label className="font-semibold text-indigo-950">Observation</label>
+                  <label className="font-semibold text-teal-950 dark:text-teal-200">Observation</label>
                   <textarea
                     rows={2}
                     value={session.clinicalNotes.observation}
                     onChange={(e) =>
                       updateClinicalNote(session.id, { observation: e.target.value })
                     }
-                    className="mt-1 w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-xl border border-teal-200 bg-white p-2.5 text-xs text-slate-700 outline-none focus:border-teal-500"
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-indigo-950">
+                  <label className="font-semibold text-teal-950 dark:text-teal-200">
                     Next Session Strategy
                   </label>
                   <textarea
@@ -516,7 +516,7 @@ export const DoctorCheckinsHub: React.FC = () => {
                         nextSessionPlan: e.target.value,
                       })
                     }
-                    className="mt-1 w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-xl border border-teal-200 bg-white p-2.5 text-xs text-slate-700 outline-none focus:border-teal-500"
                   />
                 </div>
               </div>

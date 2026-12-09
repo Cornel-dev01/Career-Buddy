@@ -17,23 +17,25 @@ export const MomentumCelebrationToast: React.FC = () => {
 
   const badge = celebration.newlyUnlockedBadge;
   const isLevelUp = Boolean(celebration.leveledUpTo);
+  const isMilestone = Boolean(badge || isLevelUp);
 
   return (
     <div
+      key={celebration.id}
       role="status"
       aria-live="polite"
-      className={`pointer-events-auto absolute right-4 top-full z-50 mt-4 flex w-[calc(100vw-2rem)] max-w-md items-start justify-between gap-4 rounded-2xl border p-4 shadow-2xl backdrop-blur-md transition ${
-        badge || isLevelUp
-          ? 'border-amber-400/60 bg-slate-900/95 text-slate-100'
-          : 'border-teal-400/50 bg-slate-900/95 text-slate-100'
+      className={`toast-pop-in pointer-events-auto absolute right-4 top-full z-50 mt-4 flex w-[calc(100vw-2rem)] max-w-md items-start justify-between gap-4 overflow-hidden rounded-2xl border bg-[var(--cb-surface)]/95 p-4 text-[var(--cb-text)] shadow-xl backdrop-blur-md transition ${
+        isMilestone
+          ? 'border-amber-400/80 dark:border-amber-400/60'
+          : 'border-teal-400/70 dark:border-teal-400/50'
       }`}
     >
       <div className="flex items-start gap-3">
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-            badge || isLevelUp
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-xs ${
+            isMilestone
               ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950'
-              : 'bg-gradient-to-br from-teal-400 to-cyan-500 text-slate-950'
+              : 'bg-gradient-to-br from-teal-500 to-cyan-500 text-white'
           }`}
         >
           {isLevelUp ? (
@@ -48,12 +50,12 @@ export const MomentumCelebrationToast: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-1.5">
             {isLevelUp && (
-              <span className="rounded-full bg-amber-400/20 px-2 py-0.5 font-game text-[11px] font-bold text-amber-300 ring-1 ring-amber-400/40">
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-game text-[11px] font-bold text-amber-900 ring-1 ring-amber-400/50 dark:bg-amber-400/20 dark:text-amber-300">
                 LEVEL UP · LV {celebration.leveledUpTo}!
               </span>
             )}
             {celebration.comboMultiplier && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-2 py-0.5 font-game text-[11px] font-bold text-teal-300 ring-1 ring-teal-400/40">
+              <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 font-game text-[11px] font-bold text-teal-800 ring-1 ring-teal-400/40 dark:bg-teal-500/20 dark:text-teal-300">
                 <Flame className="h-3 w-3" />
                 {celebration.comboMultiplier}x Bonus Boost!
               </span>
@@ -63,34 +65,34 @@ export const MomentumCelebrationToast: React.FC = () => {
           {badge ? (
             <>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <p className="font-game text-sm font-bold text-amber-300">
+                <p className="font-game text-sm font-bold text-amber-700 dark:text-amber-300">
                   Rank Unlocked: {badge.title}!
                 </p>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                   {Array.from({ length: badge.stars }).map((_, idx) => (
                     <Star
                       key={idx}
-                      className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
+                      className="h-3.5 w-3.5 fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400"
                     />
                   ))}
                   +{badge.stars}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-300">
+              <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
                 +{celebration.pointsAdded} XP from &ldquo;{celebration.sourceLabel}&rdquo;.
               </p>
             </>
           ) : (
             <>
-              <p className="mt-0.5 font-game text-sm font-bold text-teal-300">
+              <p className="mt-0.5 font-game text-sm font-bold text-teal-700 dark:text-teal-300">
                 +{celebration.pointsAdded} XP Earned!
                 {celebration.coinsAdded ? (
-                  <span className="ml-2 inline-flex items-center gap-1 text-xs text-yellow-300">
+                  <span className="ml-2 inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-300">
                     <Coins className="h-3 w-3" />+{celebration.coinsAdded} Coins
                   </span>
                 ) : null}
               </p>
-              <p className="mt-0.5 text-xs text-slate-300">
+              <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
                 {celebration.sourceLabel}
               </p>
             </>
@@ -102,10 +104,17 @@ export const MomentumCelebrationToast: React.FC = () => {
         type="button"
         onClick={dismissRewardCelebration}
         aria-label="Dismiss milestone notification"
-        className="rounded-lg p-1 text-slate-400 transition hover:bg-white/70 hover:text-slate-700"
+        className="rounded-lg p-1 text-[var(--cb-text-muted)] transition hover:bg-[var(--cb-surface-muted)] hover:text-[var(--cb-text)]"
       >
         <X className="h-4 w-4" />
       </button>
+
+      <div
+        aria-hidden="true"
+        className={`toast-sweep pointer-events-none absolute bottom-0 left-0 h-[2px] w-full ${
+          isMilestone ? 'bg-amber-400/80' : 'bg-teal-500/80'
+        }`}
+      />
     </div>
   );
 };

@@ -11,7 +11,7 @@ MIT License, Copyright (c) cosnametv (Joseph Waweru)
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: #f8fafc;
+  background: var(--cb-bg, #f8fafc);
   opacity: 1;
   transition: opacity 300ms ease;
 }
@@ -22,7 +22,7 @@ MIT License, Copyright (c) cosnametv (Joseph Waweru)
 }
 
 .cd-pulse-loader {
-  --color: #0f766e;
+  --color: var(--cb-primary, #0f766e);
   --size: 70px;
   display: grid;
   width: var(--size);
@@ -64,7 +64,7 @@ MIT License, Copyright (c) cosnametv (Joseph Waweru)
 
 .cd-pulse-loader-label {
   margin: 0;
-  color: #334155;
+  color: var(--cb-text, #334155);
   font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif);
   font-size: 0.875rem;
   font-weight: 500;

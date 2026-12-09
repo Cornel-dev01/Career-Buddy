@@ -18,9 +18,6 @@ export const AppShell: React.FC = () => {
   const previousSection = useRef(activeSection);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [routeReady, setRouteReady] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(
-    () => window.localStorage.getItem('career-buddy-theme') === 'dark'
-  );
 
   useLayoutEffect(() => {
     if (previousSection.current !== activeSection) {
@@ -28,14 +25,6 @@ export const AppShell: React.FC = () => {
       previousSection.current = activeSection;
     }
   }, [activeSection]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDarkMode);
-    window.localStorage.setItem(
-      'career-buddy-theme',
-      isDarkMode ? 'dark' : 'light'
-    );
-  }, [isDarkMode]);
 
   // Hydrate role & section from URL on load and browser history navigation
   useEffect(() => {
@@ -71,12 +60,7 @@ export const AppShell: React.FC = () => {
       case 'overview':
         return <OverviewView />;
       case 'profile':
-        return (
-          <ProfileView
-            isDarkMode={isDarkMode}
-            onToggleDarkMode={() => setIsDarkMode((prev) => !prev)}
-          />
-        );
+        return <ProfileView />;
       case 'discovery':
         return <DiscoveryView />;
       case 'diagnosis':
@@ -93,18 +77,16 @@ export const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="hud-grid-bg min-h-screen bg-[#F6F8FB] text-slate-800">
+    <div className="hud-grid-bg min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <TopHeader
         mobileNavOpen={mobileNavOpen}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
-        isDarkMode={isDarkMode}
-        onToggleDarkMode={() => setIsDarkMode((prev) => !prev)}
       />
 
       <div className="mx-auto flex max-w-[1440px]">
         {/* Desktop Sidebar */}
-        <div className="no-print hidden w-72 shrink-0 border-r border-slate-200/80 bg-[#F8FAFC] lg:block">
-          <div className="sticky top-[98px] max-h-[calc(100vh-98px)] overflow-y-auto">
+        <div className="no-print hidden w-72 shrink-0 border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] lg:block">
+          <div className="sticky top-[68px] max-h-[calc(100vh-68px)] overflow-y-auto">
             <SidebarNav />
           </div>
         </div>
@@ -118,7 +100,7 @@ export const AppShell: React.FC = () => {
               className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs"
               onClick={() => setMobileNavOpen(false)}
             />
-            <div className="relative z-50 flex h-full w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-[#F8FAFC] shadow-xl">
+            <div className="relative z-50 flex h-full w-72 max-w-[85vw] flex-col border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl">
               <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img

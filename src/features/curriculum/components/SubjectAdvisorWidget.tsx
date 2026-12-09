@@ -53,10 +53,10 @@ export const SubjectAdvisorWidget: React.FC = () => {
   const liftCount = evaluations.filter((e) => e.status === 'in_progress').length;
 
   return (
-    <section className="rounded-2xl border border-indigo-200/90 bg-white shadow-xs">
+    <section className="rounded-2xl border border-teal-200/90 bg-white shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
             <GraduationCap className="h-5 w-5" />
           </div>
           <div>
@@ -112,7 +112,7 @@ export const SubjectAdvisorWidget: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveSection('diagnosis')}
-                className="inline-flex items-center gap-1 font-semibold text-indigo-700 hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline dark:text-teal-300"
               >
                 Go to Diagnosis <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
