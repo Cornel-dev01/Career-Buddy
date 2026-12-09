@@ -239,7 +239,7 @@ export const ProfileView: React.FC = () => {
             Owl Growth Journey
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Earn XP to help your owl grow from an egg into a wise adult barn owl.
+            Earn XP to help your owl grow from an egg into a wise adult Great Horned Owl.
           </p>
         </div>
         <Suspense
