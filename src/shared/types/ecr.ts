@@ -421,9 +421,12 @@ export interface AuthSession {
   isCustomRegistered: boolean;
 }
 
+export type SidebarAutoCloseMinutes = 0 | 3 | 5 | 8;
+
 export interface AppearancePreferences {
   colorTheme: ColorThemeId;
   lastLightTheme: ColorThemeId;
   fallingEffect: FallingEffectId;
   effectIntensity: 'gentle' | 'lively';
+  sidebarAutoCloseMinutes: SidebarAutoCloseMinutes;
 }

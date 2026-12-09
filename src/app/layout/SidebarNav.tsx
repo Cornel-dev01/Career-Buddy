@@ -26,6 +26,7 @@ const OwlEvolution3D = React.lazy(() =>
 
 interface SidebarNavProps {
   onSelectSection?: () => void;
+  collapsed?: boolean;
 }
 
 interface StageNavMeta {
@@ -74,7 +75,10 @@ const STAGE_ITEMS: StageNavMeta[] = [
   },
 ];
 
-export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
+export const SidebarNav: React.FC<SidebarNavProps> = ({
+  onSelectSection,
+  collapsed = false,
+}) => {
   const { activeSection, setActiveSection, ecr, rewards, role } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
   const momentum = computeMomentumProgress(rewards);
@@ -108,6 +112,122 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
   const activeStepClasses = isDoctor
     ? 'bg-indigo-700 text-white'
     : 'bg-teal-700 text-white';
+
+  if (collapsed) {
+    const activeRailBtn = isDoctor
+      ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+      : 'bg-teal-600 text-white border-teal-500 shadow-xs';
+    const idleRailBtn =
+      'border-transparent text-[var(--cb-text-muted)] hover:border-[var(--cb-border)] hover:bg-[var(--cb-surface)] hover:text-teal-600 dark:hover:text-teal-300';
+
+    return (
+      <aside className="flex h-full flex-col items-center justify-between gap-4 px-2 py-4">
+        <div className="flex flex-col items-center gap-3">
+          {/* Compact Player Avatar / Level Pill */}
+          <button
+            type="button"
+            onClick={() => handleSelect('profile')}
+            title={`${ecr.learner.name} · ${isDoctor ? ecr.learner.grade : `Lv ${levelInfo.level} ${levelInfo.title}`}`}
+            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-teal-600 font-game text-xs font-bold text-white shadow-xs ring-2 ring-teal-500/30 transition hover:ring-teal-500"
+          >
+            {ecr.learner.avatarDataUrl ? (
+              <img
+                src={ecr.learner.avatarDataUrl}
+                alt={ecr.learner.name}
+                className="h-full w-full object-cover"
+              />
+            ) : isDoctor ? (
+              ecr.learner.avatarInitials
+            ) : (
+              `L${levelInfo.level}`
+            )}
+          </button>
+
+          <div className="h-px w-8 bg-[var(--cb-border)]" />
+
+          {/* Quest Hub Icon */}
+          <button
+            type="button"
+            onClick={() => handleSelect('overview')}
+            title={`My World Map · ${momentum.totalPoints} XP`}
+            aria-label="My World Map"
+            className={`flex h-11 w-11 items-center justify-center rounded-xl border transition ${
+              activeSection === 'overview' ? activeRailBtn : idleRailBtn
+            }`}
+          >
+            <LayoutDashboard className="h-5 w-5" />
+          </button>
+
+          <div className="h-px w-8 bg-[var(--cb-border)]" />
+
+          {/* 5 Quest Stage Icons */}
+          <nav aria-label="ECR Stages" className="flex flex-col items-center gap-2">
+            {STAGE_ITEMS.map((stage) => {
+              const Icon = stage.icon;
+              const isActive = activeSection === stage.id;
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => handleSelect(stage.id)}
+                  title={`${stage.step}. ${stage.label} (${getStageBadge(stage.id)})`}
+                  aria-label={`${stage.step}. ${stage.label}`}
+                  className={`relative flex h-11 w-11 items-center justify-center rounded-xl border transition ${
+                    isActive ? activeRailBtn : idleRailBtn
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span
+                    className={`absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full font-game text-[9px] font-bold shadow-2xs ${
+                      isActive
+                        ? 'bg-[var(--cb-surface)] text-teal-700 dark:text-teal-300'
+                        : 'bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)]'
+                    }`}
+                  >
+                    {stage.step}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="h-px w-8 bg-[var(--cb-border)]" />
+
+          {/* Account Icon */}
+          <button
+            type="button"
+            onClick={() => handleSelect('profile')}
+            title={`Profile & Settings · Lv ${levelInfo.level}`}
+            aria-label="Profile and Settings"
+            className={`flex h-11 w-11 items-center justify-center rounded-xl border transition ${
+              activeSection === 'profile' ? activeRailBtn : idleRailBtn
+            }`}
+          >
+            <UserCog className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Bottom Check-In / Confidentiality Icon */}
+        <button
+          type="button"
+          onClick={() => handleSelect('checkins')}
+          title={
+            isDoctor
+              ? 'Doctor Confidentiality Active'
+              : `Next Mentor Check-In: ${ecr.checkins.nextScheduledSession.date} · ${ecr.checkins.nextScheduledSession.time}`
+          }
+          aria-label={isDoctor ? 'Doctor Confidentiality Active' : 'Next Mentor Check-In'}
+          className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+            isDoctor
+              ? 'border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100'
+              : 'border-teal-200/80 bg-teal-50/70 text-teal-700 hover:bg-teal-100 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-300'
+          }`}
+        >
+          {isDoctor ? <Lock className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+        </button>
+      </aside>
+    );
+  }
 
   return (
     <aside className="flex h-full flex-col justify-between gap-6 p-4">
@@ -214,24 +334,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
               {momentum.totalPoints} XP
             </span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelect('profile')}
-            className={`mt-1.5 flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
-              activeSection === 'profile'
-                ? activeNavClasses
-                : 'border-transparent text-slate-600 hover:bg-white hover:text-slate-900'
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <UserCog className="h-4 w-4" />
-              <span>Profile &amp; Settings</span>
-            </span>
-            <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-game text-[10px] font-bold text-teal-600 dark:text-teal-400">
-              Lv {levelInfo.level}
-            </span>
-          </button>
         </div>
 
         {/* 5-Stage Quest Journey Navigation */}
@@ -287,6 +389,30 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ onSelectSection }) => {
               );
             })}
           </nav>
+        </div>
+
+        {/* Account Section */}
+        <div>
+          <p className="mb-2 px-2 font-game text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Account
+          </p>
+          <button
+            type="button"
+            onClick={() => handleSelect('profile')}
+            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
+              activeSection === 'profile'
+                ? activeNavClasses
+                : 'border-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <UserCog className="h-4 w-4" />
+              <span>Profile &amp; Settings</span>
+            </span>
+            <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-game text-[10px] font-bold text-teal-600 dark:text-teal-400">
+              Lv {levelInfo.level}
+            </span>
+          </button>
         </div>
       </div>
 

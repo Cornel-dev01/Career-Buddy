@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Moon,
   Palette,
+  PanelLeftClose,
   RotateCcw,
   Save,
   Sparkles,
@@ -18,6 +19,14 @@ import { getLevelProgress, useMockStore } from '../../../shared/store/mockStore'
 import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import { FALLING_EFFECTS } from '../../../shared/theme/effects';
+import type { SidebarAutoCloseMinutes } from '../../../shared/types/ecr';
+
+const SIDEBAR_TIMER_OPTIONS: { value: SidebarAutoCloseMinutes; label: string }[] = [
+  { value: 0, label: 'Off' },
+  { value: 3, label: '3 min' },
+  { value: 5, label: '5 min' },
+  { value: 8, label: '8 min' },
+];
 
 const OwlEvolution3D = React.lazy(() =>
   import('../../../shared/components/three/OwlEvolution3D').then((m) => ({
@@ -98,6 +107,7 @@ export const ProfileView: React.FC = () => {
     toggleDarkTheme,
     setFallingEffect,
     setEffectIntensity,
+    setSidebarAutoCloseMinutes,
     resetDemoData,
   } = useMockStore();
 
@@ -140,6 +150,7 @@ export const ProfileView: React.FC = () => {
   const activeTheme = getColorTheme(activeThemeId);
   const activeEffectId = appearance?.fallingEffect ?? 'none';
   const effectIntensity = appearance?.effectIntensity ?? 'gentle';
+  const sidebarAutoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -606,6 +617,41 @@ export const ProfileView: React.FC = () => {
                 onClick={toggleReducedMotion3D}
                 label="3D and screen animations"
               />
+            </div>
+
+            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <PanelLeftClose className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Sidebar auto-hide timer
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {sidebarAutoCloseMinutes === 0
+                      ? 'Off — sidebar stays open until you close it'
+                      : `Auto-closes after ${sidebarAutoCloseMinutes} minutes of inactivity`}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-1">
+                {SIDEBAR_TIMER_OPTIONS.map((opt) => {
+                  const active = sidebarAutoCloseMinutes === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setSidebarAutoCloseMinutes(opt.value)}
+                      className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? 'bg-teal-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

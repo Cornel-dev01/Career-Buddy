@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useMockStore } from '../../shared/store/mockStore';
 import { buildAppPath, parseAppPath } from '../router';
 import { TopHeader } from './TopHeader';
@@ -14,10 +14,29 @@ import { GraduationView } from '../../features/toolkit';
 import { ProfileView } from '../../features/profile';
 
 export const AppShell: React.FC = () => {
-  const { activeSection, role, setRole, setActiveSection } = useMockStore();
+  const { activeSection, role, appearance, setRole, setActiveSection } =
+    useMockStore();
   const previousSection = useRef(activeSection);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [sidebarActivityTick, setSidebarActivityTick] = useState(0);
   const [routeReady, setRouteReady] = useState(false);
+
+  const autoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
+
+  useEffect(() => {
+    if (!desktopSidebarOpen || autoCloseMinutes <= 0) return;
+    const timerId = window.setTimeout(() => {
+      setDesktopSidebarOpen(false);
+    }, autoCloseMinutes * 60_000);
+    return () => window.clearTimeout(timerId);
+  }, [desktopSidebarOpen, autoCloseMinutes, sidebarActivityTick]);
+
+  const bumpSidebarActivity = () => {
+    if (desktopSidebarOpen && autoCloseMinutes > 0) {
+      setSidebarActivityTick((tick) => tick + 1);
+    }
+  };
 
   useLayoutEffect(() => {
     if (previousSection.current !== activeSection) {
@@ -84,10 +103,38 @@ export const AppShell: React.FC = () => {
       />
 
       <div className="mx-auto flex max-w-[1440px]">
-        {/* Desktop Sidebar */}
-        <div className="no-print hidden w-72 shrink-0 border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] lg:block">
-          <div className="sticky top-[68px] max-h-[calc(100vh-68px)] overflow-y-auto">
-            <SidebarNav />
+        {/* Collapsible Desktop Sidebar (Full ↔ Compact Icon Rail) */}
+        <div
+          onMouseEnter={bumpSidebarActivity}
+          onClick={bumpSidebarActivity}
+          onFocusCapture={bumpSidebarActivity}
+          className={`no-print relative hidden shrink-0 border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] transition-[width] duration-300 ease-in-out lg:block ${
+            desktopSidebarOpen ? 'w-72' : 'w-[76px]'
+          }`}
+        >
+          <div className="sticky top-[68px] flex h-[calc(100vh-68px)] flex-col">
+            {/* Half-Circle Edge Pull Tab */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDesktopSidebarOpen((prev) => !prev);
+              }}
+              aria-label={desktopSidebarOpen ? 'Collapse sidebar to icons' : 'Expand sidebar'}
+              aria-expanded={desktopSidebarOpen}
+              title={desktopSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+              className="absolute -right-[22px] top-6 z-20 flex h-11 w-[22px] items-center justify-center rounded-r-full border border-l-0 border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text-muted)] shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-500/20 dark:hover:text-teal-300"
+            >
+              {desktopSidebarOpen ? (
+                <ChevronLeft className="h-3.5 w-3.5 -ml-0.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 -ml-0.5" />
+              )}
+            </button>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+              <SidebarNav collapsed={!desktopSidebarOpen} />
+            </div>
           </div>
         </div>
 
@@ -132,8 +179,12 @@ export const AppShell: React.FC = () => {
         )}
 
         {/* Main Content Canvas */}
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">
+        <main className="min-w-0 flex-1 px-4 py-6 transition-all duration-300 sm:px-6 lg:px-8">
+          <div
+            className={`mx-auto transition-all duration-300 ${
+              desktopSidebarOpen ? 'max-w-6xl' : 'max-w-7xl'
+            }`}
+          >
             {renderSection()}
           </div>
         </main>

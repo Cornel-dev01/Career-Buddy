@@ -19,6 +19,7 @@ import {
   NavSectionId,
   PrivateClinicalNote,
   RoadmapTrack,
+  SidebarAutoCloseMinutes,
   TaskStatus,
   UserRole,
 } from '../types/ecr';
@@ -233,6 +234,7 @@ const createInitialAppearance = (): AppearancePreferences => {
     lastLightTheme: 'ocean',
     fallingEffect: 'none',
     effectIntensity: 'gentle',
+    sidebarAutoCloseMinutes: 5,
   };
 };
 
@@ -382,6 +384,7 @@ interface MockEcrStoreState {
   toggleDarkTheme: () => void;
   setFallingEffect: (fallingEffect: FallingEffectId) => void;
   setEffectIntensity: (effectIntensity: 'gentle' | 'lively') => void;
+  setSidebarAutoCloseMinutes: (minutes: SidebarAutoCloseMinutes) => void;
   updateLearnerProfile: (
     updates: Partial<
       Pick<
@@ -737,6 +740,17 @@ export const useMockStore = create<MockEcrStoreState>()(
             effectIntensity,
           },
         })),
+
+      setSidebarAutoCloseMinutes: (sidebarAutoCloseMinutes) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            appearance: {
+              ...state.appearance,
+              sidebarAutoCloseMinutes,
+            },
+          };
+        }),
 
       updateLearnerProfile: (updates) =>
         set((state) => {
