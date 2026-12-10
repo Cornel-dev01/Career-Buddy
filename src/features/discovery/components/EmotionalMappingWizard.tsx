@@ -156,7 +156,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
         className={
           rewards.reducedMotion3D
             ? 'relative w-full'
-            : 'relative h-[400px] w-full bg-sky-100 sm:h-[440px]'
+            : 'relative h-[450px] w-full bg-slate-900 sm:h-[520px]'
         }
       >
         {/* Top Stage Pills */}
@@ -207,6 +207,7 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
             clarityLevel={clarityLevel}
             fearsCount={recordedFears.length}
             hopesCount={recordedHopes.length}
+            activeStage={stage}
             celebratingFinish={isFinishing}
             reducedMotion={rewards.reducedMotion3D}
             className={rewards.reducedMotion3D ? 'w-full' : 'h-full w-full'}
