@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -34,14 +34,31 @@ export const OverviewView: React.FC = () => {
     id: ECRStageId;
     sequence: number;
   } | null>(null);
+  const stagesSectionRef = useRef<HTMLDivElement | null>(null);
+  const stageCardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const handleMapStageSelection = (id: ECRStageId) => {
     setMapStageSelection((current) => ({
       id,
       sequence: (current?.sequence ?? 0) + 1,
     }));
-    setHubTab('stages');
+    if (!isDoctor) {
+      setHubTab('stages');
+    }
   };
+
+  useEffect(() => {
+    if (!mapStageSelection) return;
+    const rafId = requestAnimationFrame(() => {
+      const targetCard = stageCardRefs.current[mapStageSelection.id];
+      if (targetCard) {
+        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        stagesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [mapStageSelection, hubTab]);
 
   const stageCards: {
     id: ECRStageId;
@@ -171,7 +188,7 @@ export const OverviewView: React.FC = () => {
             highlight: c.highlight,
           }))}
           onSelectStage={(id) => setActiveSection(id)}
-          onHighlightStage={!isDoctor ? handleMapStageSelection : undefined}
+          onHighlightStage={handleMapStageSelection}
           reducedMotion={rewards.reducedMotion3D}
         />
       </Suspense>
@@ -221,7 +238,7 @@ export const OverviewView: React.FC = () => {
           {hubTab === 'quests' && <ActiveQuestBoard />}
           {hubTab === 'shop' && <RpgStatsAndShop />}
           {hubTab === 'stages' && (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div ref={stagesSectionRef} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {stageCards.map((card) => {
                 const Icon = card.icon;
                 const isMapSelected = mapStageSelection?.id === card.id;
@@ -232,6 +249,9 @@ export const OverviewView: React.FC = () => {
                         ? `${card.id}-${mapStageSelection?.sequence ?? 0}`
                         : card.id
                     }
+                    ref={(el) => {
+                      stageCardRefs.current[card.id] = el;
+                    }}
                     type="button"
                     onClick={() => setActiveSection(card.id)}
                     className={`hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-teal-400 ${
@@ -264,15 +284,25 @@ export const OverviewView: React.FC = () => {
       ) : (
         /* Doctor / Mentor View: 5-Stage Grid + Private Clinical Note */
         <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div ref={stagesSectionRef} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {stageCards.map((card) => {
               const Icon = card.icon;
+              const isMapSelected = mapStageSelection?.id === card.id;
               return (
                 <button
-                  key={card.id}
+                  key={
+                    isMapSelected
+                      ? `${card.id}-${mapStageSelection?.sequence ?? 0}`
+                      : card.id
+                  }
+                  ref={(el) => {
+                    stageCardRefs.current[card.id] = el;
+                  }}
                   type="button"
                   onClick={() => setActiveSection(card.id)}
-                  className="hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-indigo-400"
+                  className={`hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-indigo-400 ${
+                    isMapSelected ? 'map-stage-highlight' : ''
+                  }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">

@@ -45,8 +45,13 @@ const STATUS_STYLE: Record<
   not_started: { color: 0xf59e0b, hex: '#f59e0b', label: 'UP NEXT' },
 };
 
-// Detailed multi-point continent & major island polygons on a 2048x1024 equirectangular projection
-const LANDMASSES: { poly: [number, number][]; biome: string }[] = [
+const hash = (n: number) => {
+  const x = Math.sin(n) * 43758.5453123;
+  return x - Math.floor(x);
+};
+
+// Base continent & major island polygons on a 2048x1024 equirectangular projection
+const RAW_LANDMASSES: { poly: [number, number][]; biome: string }[] = [
   // North America
   {
     biome: 'temperate',
@@ -135,6 +140,36 @@ const LANDMASSES: { poly: [number, number][]; biome: string }[] = [
   },
 ];
 
+/** Fractal coastline subdivision turning low-poly outlines into organic geographic shorelines. */
+function subdivideCoastline(poly: [number, number][], seed: number, iterations = 3): [number, number][] {
+  let pts = poly;
+  for (let iter = 0; iter < iterations; iter++) {
+    const next: [number, number][] = [];
+    const amp = iter === 0 ? 11 : iter === 1 ? 5.5 : 2.6;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      next.push(a);
+      const mx = (a[0] + b[0]) * 0.5;
+      const my = (a[1] + b[1]) * 0.5;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const jitter = (hash(seed * 31 + iter * 101 + i * 17.3) - 0.5) * 2 * Math.min(amp, len * 0.22);
+      next.push([mx + nx * jitter, my + ny * jitter]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+const LANDMASSES = RAW_LANDMASSES.map((m, idx) => ({
+  biome: m.biome,
+  poly: subdivideCoastline(m.poly, idx + 1, 3),
+}));
+
 function createRealisticEarthMaps(): {
   colorMap: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
@@ -144,136 +179,185 @@ function createRealisticEarthMaps(): {
   const W = 2048;
   const H = 1024;
 
-  // 1. Color Map
+  // 1. Satellite-Style Color Map
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = W;
   colorCanvas.height = H;
   const ctx = colorCanvas.getContext('2d')!;
 
-  // Deep ocean bathymetry gradient
+  // Deep realistic ocean bathymetry
   const oceanGrad = ctx.createLinearGradient(0, 0, 0, H);
-  oceanGrad.addColorStop(0, '#0b2b48');
-  oceanGrad.addColorStop(0.25, '#0e416b');
-  oceanGrad.addColorStop(0.5, '#114d7d');
-  oceanGrad.addColorStop(0.75, '#0d3b62');
-  oceanGrad.addColorStop(1, '#082038');
+  oceanGrad.addColorStop(0, '#06192e');
+  oceanGrad.addColorStop(0.22, '#0a294a');
+  oceanGrad.addColorStop(0.5, '#0d3761');
+  oceanGrad.addColorStop(0.78, '#0a2a4d');
+  oceanGrad.addColorStop(1, '#051528');
   ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle holographic lat/lon grid
-  ctx.strokeStyle = 'rgba(103, 232, 249, 0.10)';
-  ctx.lineWidth = 1.2;
-  for (let x = 0; x <= W; x += 64) {
+  // Subtle oceanic trenches & bathymetry depth variation
+  for (let i = 0; i < 90; i++) {
+    const ox = hash(i * 19.3) * W;
+    const oy = hash(i * 29.7) * H;
+    const or = 45 + hash(i * 7.1) * 120;
+    const og = ctx.createRadialGradient(ox, oy, 8, ox, oy, or);
+    og.addColorStop(0, i % 2 === 0 ? 'rgba(18, 82, 130, 0.16)' : 'rgba(3, 14, 30, 0.22)');
+    og.addColorStop(1, 'rgba(10, 40, 70, 0)');
+    ctx.fillStyle = og;
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= H; y += 64) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
+    ctx.arc(ox, oy, or, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Continental shelf turquoise halo
+  // Soft natural turquoise continental shelf glow around coastlines
   ctx.save();
   LANDMASSES.forEach(({ poly }) => {
     ctx.beginPath();
     poly.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
     ctx.closePath();
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 24;
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
+    ctx.lineWidth = 28;
+    ctx.strokeStyle = 'rgba(20, 134, 166, 0.22)';
+    ctx.stroke();
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(42, 174, 196, 0.28)';
     ctx.stroke();
   });
   ctx.restore();
 
-  // Fill realistic biome gradients per landmass
-  LANDMASSES.forEach(({ poly, biome }) => {
+  // Fill realistic natural satellite biomes per landmass
+  LANDMASSES.forEach(({ poly, biome }, lIdx) => {
     ctx.save();
     ctx.beginPath();
     poly.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
     ctx.closePath();
     ctx.clip();
 
-    const grad = ctx.createLinearGradient(0, 80, 0, 880);
+    const grad = ctx.createLinearGradient(0, 70, 0, 890);
     if (biome === 'ice') {
-      grad.addColorStop(0, '#e2e8f0');
-      grad.addColorStop(1, '#cbd5e1');
+      grad.addColorStop(0, '#eef4f8');
+      grad.addColorStop(1, '#cfdce6');
     } else if (biome === 'tropical') {
-      grad.addColorStop(0, '#2e6f40');
-      grad.addColorStop(0.6, '#3d7a47');
-      grad.addColorStop(1, '#6b8e57');
+      grad.addColorStop(0, '#23572f');
+      grad.addColorStop(0.55, '#346d3a');
+      grad.addColorStop(1, '#5d7c49');
     } else if (biome === 'arid_savanna') {
-      grad.addColorStop(0.25, '#c2a36b');
-      grad.addColorStop(0.48, '#537d46');
-      grad.addColorStop(0.78, '#7a8f52');
+      grad.addColorStop(0.26, '#cfa974');
+      grad.addColorStop(0.45, '#be955c');
+      grad.addColorStop(0.56, '#396839');
+      grad.addColorStop(0.8, '#7a8a4b');
     } else if (biome === 'outback') {
-      grad.addColorStop(0, '#4f7a47');
-      grad.addColorStop(0.55, '#b87d4b');
-      grad.addColorStop(1, '#587b49');
+      grad.addColorStop(0, '#4d7343');
+      grad.addColorStop(0.52, '#be7f4a');
+      grad.addColorStop(1, '#597445');
     } else if (biome === 'eurasia') {
-      grad.addColorStop(0.12, '#6c8270');
-      grad.addColorStop(0.32, '#4a7a48');
-      grad.addColorStop(0.52, '#b99b68');
-      grad.addColorStop(0.75, '#3b7343');
+      grad.addColorStop(0.12, '#627866');
+      grad.addColorStop(0.3, '#3c6b3d');
+      grad.addColorStop(0.5, '#c2a26d');
+      grad.addColorStop(0.76, '#2d6338');
     } else {
-      grad.addColorStop(0.15, '#5f7d65');
-      grad.addColorStop(0.45, '#3f7545');
-      grad.addColorStop(0.85, '#688c4e');
+      grad.addColorStop(0.14, '#56735d');
+      grad.addColorStop(0.44, '#36693c');
+      grad.addColorStop(0.84, '#6d8a4b');
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle terrain noise/mountain texture inside land
-    for (let s = 0; s < 140; s++) {
-      const rx = Math.random() * W;
-      const ry = Math.random() * H;
+    // Organic terrain relief mottling (forests, valleys, arid plateaus)
+    for (let s = 0; s < 220; s++) {
+      const rx = hash(lIdx * 500 + s * 17.3) * W;
+      const ry = hash(lIdx * 500 + s * 29.1) * H;
+      const rr = 10 + hash(lIdx * 500 + s * 7.7) * 32;
       ctx.fillStyle =
-        s % 2 === 0 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.09)';
+        s % 3 === 0
+          ? 'rgba(220, 198, 152, 0.14)'
+          : s % 3 === 1
+          ? 'rgba(22, 54, 28, 0.18)'
+          : 'rgba(255, 255, 255, 0.08)';
       ctx.beginPath();
-      ctx.arc(rx, ry, 8 + Math.random() * 22, 0, Math.PI * 2);
+      ctx.arc(rx, ry, rr, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+  });
 
-    // Crisp holographic cyan shoreline
+  // Regional golden desert overlays (Sahara, Arabian, Gobi) & snow-dusted mountain ridges
+  [
+    { x: 1030, y: 382, rx: 145, ry: 54, color: 'rgba(216, 179, 122, 0.52)' }, // Sahara
+    { x: 1245, y: 392, rx: 64, ry: 42, color: 'rgba(212, 174, 118, 0.55)' }, // Arabian
+    { x: 1480, y: 292, rx: 95, ry: 34, color: 'rgba(198, 168, 120, 0.42)' }, // Gobi
+    { x: 1435, y: 356, rx: 86, ry: 22, color: 'rgba(236, 242, 248, 0.55)' }, // Himalayas snow
+    { x: 505, y: 690, rx: 24, ry: 120, color: 'rgba(226, 234, 242, 0.36)' }, // Andes ridge
+    { x: 318, y: 295, rx: 32, ry: 95, color: 'rgba(214, 224, 232, 0.32)' }, // Rockies ridge
+  ].forEach((reg) => {
+    const rg = ctx.createRadialGradient(reg.x, reg.y, 4, reg.x, reg.y, Math.max(reg.rx, reg.ry));
+    rg.addColorStop(0, reg.color);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.translate(reg.x, reg.y);
+    ctx.scale(reg.rx / Math.max(reg.rx, reg.ry), reg.ry / Math.max(reg.rx, reg.ry));
+    ctx.fillStyle = rg;
     ctx.beginPath();
-    poly.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-    ctx.closePath();
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
-    ctx.stroke();
+    ctx.arc(0, 0, Math.max(reg.rx, reg.ry), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Subtle warm golden city-light clusters near major global hubs
+  [
+    [330, 305], [478, 295], [1022, 226], [1058, 252],
+    [1228, 518], [1465, 438], [1612, 504], [1748, 312],
+  ].forEach(([cx, cy], ci) => {
+    for (let j = 0; j < 18; j++) {
+      const gx = cx + (hash(ci * 41 + j * 7.3) - 0.5) * 44;
+      const gy = cy + (hash(ci * 41 + j * 13.7) - 0.5) * 26;
+      ctx.fillStyle = 'rgba(254, 226, 138, 0.38)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, 1.4 + hash(j * 3.1) * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   });
 
   // Polar ice caps
-  const northCap = ctx.createLinearGradient(0, 0, 0, 68);
-  northCap.addColorStop(0, '#f1f5f9');
-  northCap.addColorStop(1, 'rgba(226, 232, 240, 0)');
+  const northCap = ctx.createLinearGradient(0, 0, 0, 74);
+  northCap.addColorStop(0, '#f1f6fa');
+  northCap.addColorStop(0.55, 'rgba(226, 236, 245, 0.72)');
+  northCap.addColorStop(1, 'rgba(226, 236, 245, 0)');
   ctx.fillStyle = northCap;
-  ctx.fillRect(0, 0, W, 68);
+  ctx.fillRect(0, 0, W, 74);
 
-  const southCap = ctx.createLinearGradient(0, H - 72, 0, H);
-  southCap.addColorStop(0, 'rgba(226, 232, 240, 0)');
-  southCap.addColorStop(1, '#f1f5f9');
+  const southCap = ctx.createLinearGradient(0, H - 78, 0, H);
+  southCap.addColorStop(0, 'rgba(226, 236, 245, 0)');
+  southCap.addColorStop(0.45, 'rgba(226, 236, 245, 0.75)');
+  southCap.addColorStop(1, '#f1f6fa');
   ctx.fillStyle = southCap;
-  ctx.fillRect(0, H - 72, W, 72);
+  ctx.fillRect(0, H - 78, W, 78);
 
-  // 2. Bump & Roughness Maps
+  // 2. Terrain Relief Bump Map & Ocean/Land Roughness Map
   const bumpCanvas = document.createElement('canvas');
   bumpCanvas.width = 1024;
   bumpCanvas.height = 512;
   const bCtx = bumpCanvas.getContext('2d')!;
-  bCtx.fillStyle = '#181818';
+  bCtx.fillStyle = '#141414';
   bCtx.fillRect(0, 0, 1024, 512);
   bCtx.scale(0.5, 0.5);
   LANDMASSES.forEach(({ poly }) => {
     bCtx.beginPath();
     poly.forEach(([px, py], i) => (i === 0 ? bCtx.moveTo(px, py) : bCtx.lineTo(px, py)));
     bCtx.closePath();
-    bCtx.fillStyle = '#9e9e9e';
+    bCtx.fillStyle = '#8e8e8e';
+    bCtx.fill();
+  });
+  // Bright mountain ridges on bump map for crisp 3D relief
+  [
+    [1435, 356, 75, 24],
+    [505, 690, 22, 115],
+    [318, 295, 28, 90],
+    [1045, 248, 45, 18],
+  ].forEach(([mx, my, rx, ry]) => {
+    bCtx.fillStyle = '#e5e5e5';
+    bCtx.beginPath();
+    bCtx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
     bCtx.fill();
   });
 
@@ -281,34 +365,36 @@ function createRealisticEarthMaps(): {
   roughCanvas.width = 1024;
   roughCanvas.height = 512;
   const rCtx = roughCanvas.getContext('2d')!;
-  rCtx.fillStyle = '#484848'; // Smooth specular ocean
+  rCtx.fillStyle = '#383838'; // Glossy specular sunlit oceans
   rCtx.fillRect(0, 0, 1024, 512);
   rCtx.scale(0.5, 0.5);
   LANDMASSES.forEach(({ poly }) => {
     rCtx.beginPath();
     poly.forEach(([px, py], i) => (i === 0 ? rCtx.moveTo(px, py) : rCtx.lineTo(px, py)));
     rCtx.closePath();
-    rCtx.fillStyle = '#d4d4d4'; // Matte continents
+    rCtx.fillStyle = '#dcdcdc'; // Matte land
     rCtx.fill();
   });
 
-  // 3. Soft Atmospheric Cloud Layer
+  // 3. Swirled Atmospheric Cloud Cover Layer (1024x512)
   const cloudCanvas = document.createElement('canvas');
   cloudCanvas.width = 1024;
   cloudCanvas.height = 512;
   const cCtx = cloudCanvas.getContext('2d')!;
   cCtx.clearRect(0, 0, 1024, 512);
-  for (let i = 0; i < 190; i++) {
-    const cx = Math.random() * 1024;
-    const cy = 45 + Math.random() * 422;
-    const rw = 26 + Math.random() * 75;
-    const rh = 7 + Math.random() * 16;
+  for (let i = 0; i < 240; i++) {
+    const cx = hash(i * 17.3 + 9) * 1024;
+    const cy = 42 + hash(i * 29.7 + 4) * 428;
+    const rw = 24 + hash(i * 7.1) * 84;
+    const rh = 6 + hash(i * 11.3) * 18;
     const g = cCtx.createRadialGradient(cx, cy, 2, cx, cy, rw);
-    g.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+    g.addColorStop(0.55, 'rgba(241, 248, 255, 0.16)');
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     cCtx.fillStyle = g;
     cCtx.save();
     cCtx.translate(cx, cy);
+    cCtx.rotate((hash(i * 5.9) - 0.5) * 0.45);
     cCtx.scale(1, rh / rw);
     cCtx.beginPath();
     cCtx.arc(0, 0, rw, 0, Math.PI * 2);
@@ -327,33 +413,36 @@ function createRealisticEarthMaps(): {
   return { colorMap, bumpMap, roughnessMap, cloudMap };
 }
 
-function createOrbitalSkyTexture(isDark: boolean): THREE.CanvasTexture {
+function createOrbitalSkyTexture(isDark: boolean, isHalloween: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  if (isDark) {
-    grad.addColorStop(0, '#040811');
-    grad.addColorStop(0.55, '#091528');
-    grad.addColorStop(1, '#0f172a');
+  if (isHalloween) {
+    grad.addColorStop(0, '#070412');
+    grad.addColorStop(0.55, '#160c2b');
+    grad.addColorStop(1, '#261240');
+  } else if (isDark) {
+    grad.addColorStop(0, '#030710');
+    grad.addColorStop(0.55, '#071224');
+    grad.addColorStop(1, '#0c1c33');
   } else {
-    grad.addColorStop(0, '#0c4a6e');
-    grad.addColorStop(0.55, '#0284c7');
-    grad.addColorStop(1, '#7dd3fc');
+    // Deep cinematic studio twilight so the realistic Earth, golden arcs & hologram pedestal pop cleanly
+    grad.addColorStop(0, '#071426');
+    grad.addColorStop(0.55, '#0c2540');
+    grad.addColorStop(1, '#123659');
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle starlight dust
-  for (let i = 0; i < 140; i++) {
-    const x = Math.random() * 512;
-    const y = Math.random() * 440;
-    const r = Math.random() * 1.4;
-    ctx.fillStyle = isDark
-      ? `rgba(224, 242, 254, ${0.25 + Math.random() * 0.6})`
-      : `rgba(255, 255, 255, ${0.15 + Math.random() * 0.35})`;
+  // Subtle distant starfield
+  for (let i = 0; i < 180; i++) {
+    const x = hash(i * 17.3) * 512;
+    const y = hash(i * 23.9) * 410;
+    const r = 0.4 + hash(i * 5.7) * 1.1;
+    ctx.fillStyle = `rgba(224, 242, 254, ${0.18 + hash(i * 11.1) * 0.55})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -379,11 +468,10 @@ function createLunarMaps(): {
   ctx.fillStyle = '#cbd5e1';
   ctx.fillRect(0, 0, W, H);
 
-  // Dark lunar maria patches
   for (let i = 0; i < 16; i++) {
-    const mx = Math.random() * W;
-    const my = 40 + Math.random() * (H - 80);
-    const mr = 24 + Math.random() * 48;
+    const mx = hash(i * 19.1) * W;
+    const my = 40 + hash(i * 31.3) * (H - 80);
+    const mr = 24 + hash(i * 7.7) * 48;
     const g = ctx.createRadialGradient(mx, my, 4, mx, my, mr);
     g.addColorStop(0, 'rgba(100, 116, 139, 0.55)');
     g.addColorStop(1, 'rgba(100, 116, 139, 0)');
@@ -400,17 +488,16 @@ function createLunarMaps(): {
   bCtx.fillStyle = '#808080';
   bCtx.fillRect(0, 0, W, H);
 
-  // Craters on both color and bump maps
   for (let i = 0; i < 95; i++) {
-    const cx = Math.random() * W;
-    const cy = 18 + Math.random() * (H - 36);
-    const cr = 3 + Math.random() * 14;
+    const cx = hash(i * 13.7 + 2) * W;
+    const cy = 18 + hash(i * 23.1 + 5) * (H - 36);
+    const cr = 3 + hash(i * 5.3) * 14;
 
     ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
     ctx.beginPath();
     ctx.arc(cx, cy, cr, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(241, 245, 249, 0.5)';
+    ctx.strokeStyle = 'rgba(241, 245, 249, 0.48)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -514,184 +601,359 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       container: HTMLDivElement;
     }) => {
       const checkDark = () => document.documentElement.classList.contains('dark');
+      const checkHalloween = () => document.documentElement.dataset.theme === 'halloween';
       let isDark = checkDark();
+      let isHalloween = checkHalloween();
 
-      let skyTex = createOrbitalSkyTexture(isDark);
+      let skyTex = createOrbitalSkyTexture(isDark, isHalloween);
       scene.background = skyTex;
-      const fog = new THREE.FogExp2(isDark ? 0x060b14 : 0x0284c7, isDark ? 0.022 : 0.012);
+      const getFogHex = (dk: boolean, hw: boolean) =>
+        hw ? 0x120824 : dk ? 0x050c18 : 0x0b223a;
+      const fog = new THREE.FogExp2(getFogHex(isDark, isHalloween), 0.02);
       scene.fog = fog;
 
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = isDark ? 1.15 : 1.08;
+      renderer.toneMappingExposure = 1.12;
 
-      // Closer framing so Earth, Moon & pedestal fill the viewport cleanly
-      camera.position.set(-0.6, 2.1, 7.35);
+      camera.fov = 44;
+      camera.position.set(-0.4, 2.25, 8.2);
+      camera.updateProjectionMatrix();
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.enableZoom = false; // Keep page scrolling smooth
-      controls.target.set(0, 0, 0);
-      controls.maxPolarAngle = Math.PI * 0.62;
+      controls.enableZoom = false;
+      controls.enablePan = false;
+      controls.target.set(0, -0.15, 0);
+      const lockedDist = camera.position.distanceTo(controls.target);
+      controls.minDistance = lockedDist;
+      controls.maxDistance = lockedDist;
+      controls.maxPolarAngle = Math.PI * 0.58;
       controls.minPolarAngle = Math.PI * 0.18;
 
-      // Studio & Hologram Lighting
+      const disposableGeos: THREE.BufferGeometry[] = [];
+      const disposableMats: THREE.Material[] = [];
+      const disposableTexs: THREE.Texture[] = [];
+      const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+        disposableGeos.push(g);
+        return g;
+      };
+      const trackMat = <T extends THREE.Material>(m: T): T => {
+        disposableMats.push(m);
+        return m;
+      };
+      const trackTex = <T extends THREE.Texture>(t: T): T => {
+        disposableTexs.push(t);
+        return t;
+      };
+
+      // Cinematic Orbital & Hologram Lighting
       const hemi = new THREE.HemisphereLight(
-        isDark ? 0xbae6fd : 0xe0f2fe,
-        isDark ? 0x09111e : 0x0c4a6e,
-        isDark ? 0.9 : 1.15
+        isHalloween ? 0xd8b4fe : 0xdbeafe,
+        0x071426,
+        0.92
       );
       scene.add(hemi);
 
-      const sunLight = new THREE.DirectionalLight(0xfffbeb, isDark ? 2.4 : 2.3);
-      sunLight.position.set(8, 12, 10);
+      const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.55);
+      sunLight.position.set(10, 12, 11);
       sunLight.castShadow = true;
       scene.add(sunLight);
 
-      const cyanUnderLight = new THREE.PointLight(0x22d3ee, isDark ? 14 : 8, 12);
-      cyanUnderLight.position.set(0, -2.6, 0);
+      const rimFill = new THREE.DirectionalLight(0x38bdf8, 0.72);
+      rimFill.position.set(-10, -4, -8);
+      scene.add(rimFill);
+
+      const cyanUnderLight = new THREE.PointLight(0x22d3ee, 10, 11, 1.5);
+      cyanUnderLight.position.set(0, -2.75, 0);
       scene.add(cyanUnderLight);
 
-      // Floor Particle Grid
-      let gridHelper = new THREE.GridHelper(
-        48,
-        36,
-        isDark ? 0x164e63 : 0x38bdf8,
-        isDark ? 0x0c2438 : 0x0369a1
+      // ---------- Undulating Holographic Particle-Wave Studio Floor (Inspired by Reference!) ----------
+      const WAVE_COLS = 52;
+      const WAVE_ROWS = 52;
+      const waveCount = WAVE_COLS * WAVE_ROWS;
+      const wavePos = new Float32Array(waveCount * 3);
+      const waveBaseX = new Float32Array(waveCount);
+      const waveBaseZ = new Float32Array(waveCount);
+      let wi = 0;
+      for (let r = 0; r < WAVE_ROWS; r++) {
+        for (let c = 0; c < WAVE_COLS; c++) {
+          const x = (c / (WAVE_COLS - 1) - 0.5) * 44;
+          const z = (r / (WAVE_ROWS - 1) - 0.5) * 44;
+          waveBaseX[wi] = x;
+          waveBaseZ[wi] = z;
+          wavePos[wi * 3] = x;
+          wavePos[wi * 3 + 1] = -3.95;
+          wavePos[wi * 3 + 2] = z;
+          wi++;
+        }
+      }
+      const waveGeo = trackGeo(new THREE.BufferGeometry());
+      waveGeo.setAttribute('position', new THREE.BufferAttribute(wavePos, 3));
+      const waveMat = trackMat(
+        new THREE.PointsMaterial({
+          color: 0x38bdf8,
+          size: 0.085,
+          transparent: true,
+          opacity: 0.42,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
       );
-      gridHelper.position.y = -3.85;
-      scene.add(gridHelper);
+      scene.add(new THREE.Points(waveGeo, waveMat));
 
-      // Holographic Pedestal Base
+      // ---------- Sleek High-Tech Holographic Projection Pedestal ----------
       const baseGroup = new THREE.Group();
-      baseGroup.position.y = -3.5;
+      baseGroup.position.y = -3.55;
       scene.add(baseGroup);
 
-      const plinthMat = new THREE.MeshStandardMaterial({
-        color: isDark ? 0x1e293b : 0x1e293b,
-        roughness: 0.28,
-        metalness: 0.82,
-      });
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.45, 5.8), plinthMat);
+      const plinthMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x141e2e,
+          roughness: 0.25,
+          metalness: 0.85,
+        })
+      );
+      const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(5.6, 0.36, 5.6)), plinthMat);
       plinth.position.y = -0.22;
       baseGroup.add(plinth);
 
-      const plinthTrimMat = new THREE.MeshStandardMaterial({
-        color: 0x67e8f9,
-        emissive: 0x06b6d4,
-        emissiveIntensity: isDark ? 2.0 : 1.6,
-      });
-      const plinthTrim = new THREE.Mesh(new THREE.BoxGeometry(5.92, 0.07, 5.92), plinthTrimMat);
-      plinthTrim.position.y = -0.22;
+      const plinthSub = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.05, 0.14, 6.05)), plinthMat);
+      plinthSub.position.y = -0.36;
+      baseGroup.add(plinthSub);
+
+      const plinthTrimMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x7dd3fc,
+          emissive: 0x06b6d4,
+          emissiveIntensity: 2.1,
+        })
+      );
+      const plinthTrim = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(5.74, 0.055, 5.74)),
+        plinthTrimMat
+      );
+      plinthTrim.position.y = -0.04;
       baseGroup.add(plinthTrim);
 
-      const outerRing = new THREE.Mesh(
-        new THREE.RingGeometry(2.25, 2.42, 64),
+      // Translucent vertical holographic projection curtain panes along pedestal perimeter
+      const curtainMat = trackMat(
         new THREE.MeshBasicMaterial({
           color: 0x38bdf8,
           transparent: true,
-          opacity: isDark ? 0.65 : 0.72,
+          opacity: 0.09,
           side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
         })
       );
+      const curtainGeo = trackGeo(new THREE.PlaneGeometry(5.5, 1.35));
+      [
+        [0, 0.65, 2.75, 0],
+        [0, 0.65, -2.75, 0],
+        [2.75, 0.65, 0, Math.PI / 2],
+        [-2.75, 0.65, 0, Math.PI / 2],
+      ].forEach(([cx, cy, cz, ry]) => {
+        const pane = new THREE.Mesh(curtainGeo, curtainMat);
+        pane.position.set(cx, cy, cz);
+        pane.rotation.y = ry;
+        baseGroup.add(pane);
+      });
+
+      // 3 Counter-Rotating Concentric HUD Projection Rings
+      const outerRing = new THREE.Mesh(
+        trackGeo(new THREE.RingGeometry(2.22, 2.38, 72)),
+        trackMat(
+          new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.72,
+            side: THREE.DoubleSide,
+          })
+        )
+      );
       outerRing.rotation.x = -Math.PI / 2;
-      outerRing.position.y = 0.03;
+      outerRing.position.y = 0.02;
       baseGroup.add(outerRing);
 
+      const midRing = new THREE.Mesh(
+        trackGeo(new THREE.RingGeometry(1.78, 1.88, 64, 1, 0, Math.PI * 1.65)),
+        trackMat(
+          new THREE.MeshBasicMaterial({
+            color: 0x67e8f9,
+            transparent: true,
+            opacity: 0.55,
+            side: THREE.DoubleSide,
+          })
+        )
+      );
+      midRing.rotation.x = -Math.PI / 2;
+      midRing.position.y = 0.03;
+      baseGroup.add(midRing);
+
       const innerRing = new THREE.Mesh(
-        new THREE.RingGeometry(1.5, 1.65, 48, 1, 0, Math.PI * 1.45),
-        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+        trackGeo(new THREE.RingGeometry(1.32, 1.44, 48, 1, 0, Math.PI * 1.35)),
+        trackMat(
+          new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide,
+          })
+        )
       );
       innerRing.rotation.x = -Math.PI / 2;
       innerRing.position.y = 0.04;
       baseGroup.add(innerRing);
 
-      // Realistic Procedural Earth Globe
+      // Soft upward holographic projection light beam cradling the Earth
+      const beamMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.08,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      const beamCone = new THREE.Mesh(
+        trackGeo(new THREE.CylinderGeometry(2.65, 1.6, 2.15, 36, 1, true)),
+        beamMat
+      );
+      beamCone.position.y = 1.05;
+      baseGroup.add(beamCone);
+
+      // ---------- Realistic Procedural Satellite Earth Globe ----------
       const globeGroup = new THREE.Group();
+      globeGroup.position.y = 0.08;
       scene.add(globeGroup);
 
       const GLOBE_RADIUS = 3.05;
       const { colorMap, bumpMap, roughnessMap, cloudMap } = createRealisticEarthMaps();
+      trackTex(colorMap);
+      trackTex(bumpMap);
+      trackTex(roughnessMap);
+      trackTex(cloudMap);
 
       const earthMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS, 64, 48),
-        new THREE.MeshStandardMaterial({
-          map: colorMap,
-          bumpMap,
-          bumpScale: 0.06,
-          roughnessMap,
-          roughness: 0.85,
-          metalness: 0.12,
-        })
+        trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS, 72, 54)),
+        trackMat(
+          new THREE.MeshStandardMaterial({
+            map: colorMap,
+            bumpMap,
+            bumpScale: 0.085,
+            roughnessMap,
+            roughness: 0.88,
+            metalness: 0.14,
+          })
+        )
       );
       earthMesh.castShadow = true;
       earthMesh.receiveShadow = true;
       globeGroup.add(earthMesh);
 
       const cloudsMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS + 0.045, 48, 36),
-        new THREE.MeshStandardMaterial({
-          map: cloudMap,
-          transparent: true,
-          opacity: 0.85,
-          depthWrite: false,
-        })
+        trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS + 0.045, 56, 40)),
+        trackMat(
+          new THREE.MeshStandardMaterial({
+            map: cloudMap,
+            transparent: true,
+            opacity: 0.82,
+            roughness: 0.92,
+            depthWrite: false,
+          })
+        )
       );
       globeGroup.add(cloudsMesh);
 
-      const wireShell = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS + 0.06, 28, 20),
-        new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          wireframe: true,
+      // Custom Fresnel Atmospheric Limb Glow Shader (NASA-style luminous blue horizon!)
+      const fresnelMat = trackMat(
+        new THREE.ShaderMaterial({
+          uniforms: {
+            glowColor: { value: new THREE.Color(0x4fc3f7) },
+          },
+          vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vViewDir;
+            void main() {
+              vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+              vNormal = normalize(normalMatrix * normal);
+              vViewDir = normalize(-mvPos.xyz);
+              gl_Position = projectionMatrix * mvPos;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 glowColor;
+            varying vec3 vNormal;
+            varying vec3 vViewDir;
+            void main() {
+              float ndotv = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+              float rim = pow(1.0 - ndotv, 3.1);
+              gl_FragColor = vec4(glowColor, rim * 0.78);
+            }
+          `,
           transparent: true,
-          opacity: isDark ? 0.08 : 0.06,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
         })
       );
-      globeGroup.add(wireShell);
-
-      const atmosphere = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS + 0.22, 36, 28),
-        new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: isDark ? 0.15 : 0.18,
-          side: THREE.BackSide,
-        })
+      const atmosphereFresnel = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS + 0.12, 56, 40)),
+        fresnelMat
       );
-      globeGroup.add(atmosphere);
+      globeGroup.add(atmosphereFresnel);
 
-      // 3D Procedural Moon on the side + tilted lunar orbit ring
+      const outerHalo = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS + 0.28, 40, 32)),
+        trackMat(
+          new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.11,
+            side: THREE.BackSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        )
+      );
+      globeGroup.add(outerHalo);
+
+      // 3D Procedural Moon + subtle orbital track
       const lunarMaps = createLunarMaps();
+      trackTex(lunarMaps.colorMap);
+      trackTex(lunarMaps.bumpMap);
       const moonMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.72, 36, 28),
-        new THREE.MeshStandardMaterial({
-          map: lunarMaps.colorMap,
-          bumpMap: lunarMaps.bumpMap,
-          bumpScale: 0.04,
-          roughness: 0.88,
-          metalness: 0.04,
-        })
+        trackGeo(new THREE.SphereGeometry(0.62, 36, 28)),
+        trackMat(
+          new THREE.MeshStandardMaterial({
+            map: lunarMaps.colorMap,
+            bumpMap: lunarMaps.bumpMap,
+            bumpScale: 0.04,
+            roughness: 0.88,
+            metalness: 0.04,
+          })
+        )
       );
-      moonMesh.position.set(-4.15, 1.75, -1.35);
-      moonMesh.castShadow = true;
-      moonMesh.receiveShadow = true;
+      moonMesh.position.set(-4.35, 1.85, -1.65);
       scene.add(moonMesh);
 
       const lunarOrbitRing = new THREE.Mesh(
-        new THREE.RingGeometry(4.68, 4.72, 96),
-        new THREE.MeshBasicMaterial({
-          color: 0x7dd3fc,
-          transparent: true,
-          opacity: isDark ? 0.2 : 0.28,
-          side: THREE.DoubleSide,
-        })
+        trackGeo(new THREE.RingGeometry(4.92, 4.95, 96)),
+        trackMat(
+          new THREE.MeshBasicMaterial({
+            color: 0x7dd3fc,
+            transparent: true,
+            opacity: 0.16,
+            side: THREE.DoubleSide,
+          })
+        )
       );
       lunarOrbitRing.rotation.x = Math.PI / 2 - 0.34;
       lunarOrbitRing.rotation.y = 0.22;
       scene.add(lunarOrbitRing);
 
-      // Career Hub Pins + Projected 2D Labels
+      // ---------- Refined Holographic Career Hub Beacons + Projected Labels ----------
       const labelsEl = labelsContainerRef.current;
       if (labelsEl) labelsEl.innerHTML = '';
 
@@ -701,10 +963,15 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         localPos: THREE.Vector3;
         pinGroup: THREE.Group;
         beaconRing: THREE.Mesh;
+        diamond: THREE.Mesh;
         labelEl: HTMLButtonElement;
       }[] = [];
 
       const interactiveMeshes: THREE.Object3D[] = [];
+      const spireGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.045, 0.44, 8));
+      const diamondGeo = trackGeo(new THREE.OctahedronGeometry(0.095, 0));
+      const ringInnerGeo = trackGeo(new THREE.RingGeometry(0.08, 0.125, 24));
+      const ringOuterGeo = trackGeo(new THREE.RingGeometry(0.15, 0.19, 24));
 
       hubData.forEach((hub, idx) => {
         const pos = latLonToVector3(hub.lat, hub.lon, GLOBE_RADIUS);
@@ -715,34 +982,50 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         pinGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
         globeGroup.add(pinGroup);
 
-        const beaconRing = new THREE.Mesh(
-          new THREE.RingGeometry(0.11, 0.18, 24),
-          new THREE.MeshBasicMaterial({ color: hub.style.color, side: THREE.DoubleSide })
+        const pinColor = hub.style.color;
+        const ringMat = trackMat(
+          new THREE.MeshBasicMaterial({
+            color: pinColor,
+            transparent: true,
+            opacity: 0.9,
+            side: THREE.DoubleSide,
+          })
         );
+
+        const baseRing = new THREE.Mesh(ringInnerGeo, ringMat);
+        baseRing.rotation.x = -Math.PI / 2;
+        baseRing.position.y = 0.025;
+        pinGroup.add(baseRing);
+
+        const beaconRing = new THREE.Mesh(ringOuterGeo, ringMat);
         beaconRing.rotation.x = -Math.PI / 2;
         beaconRing.position.y = 0.03;
         pinGroup.add(beaconRing);
 
-        const spire = new THREE.Mesh(
-          new THREE.BoxGeometry(0.11, 0.44, 0.11),
+        const spireMat = trackMat(
           new THREE.MeshStandardMaterial({
-            color: hub.style.color,
-            emissive: hub.style.color,
-            emissiveIntensity: 0.75,
+            color: pinColor,
+            emissive: pinColor,
+            emissiveIntensity: 1.15,
+            roughness: 0.25,
           })
         );
+        const spire = new THREE.Mesh(spireGeo, spireMat);
         spire.position.y = 0.23;
         spire.userData = { idx };
         pinGroup.add(spire);
         interactiveMeshes.push(spire);
 
+        const diamond = new THREE.Mesh(diamondGeo, spireMat);
+        diamond.position.y = 0.52;
+        diamond.userData = { idx };
+        pinGroup.add(diamond);
+        interactiveMeshes.push(diamond);
+
         const labelBtn = document.createElement('button');
         labelBtn.type = 'button';
         labelBtn.className =
-          'pointer-events-auto absolute -translate-x-1/2 -translate-y-[135%] rounded-md border px-2 py-1 text-left shadow-sm backdrop-blur-md transition-transform hover:scale-105 whitespace-nowrap ' +
-          (isDark
-            ? 'border-cyan-400/45 bg-slate-950/85 text-slate-100'
-            : 'border-sky-500/45 bg-white/90 text-slate-900');
+          'pointer-events-auto absolute -translate-x-1/2 -translate-y-[145%] rounded-lg border border-cyan-400/45 bg-slate-950/85 px-2.5 py-1 text-left text-slate-100 shadow-lg backdrop-blur-md transition-transform hover:scale-105 hover:border-amber-400/80 whitespace-nowrap';
 
         const tagSpan = document.createElement('span');
         tagSpan.className = 'block text-[9px] font-bold tracking-wider uppercase';
@@ -764,11 +1047,12 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
           localPos: pos,
           pinGroup,
           beaconRing,
+          diamond,
           labelEl: labelBtn,
         });
       });
 
-      // Curved Flight-Path Arcs & Traveling Pulses
+      // ---------- Luminous Golden & Cyan 3D Tube Flight Arcs + Traveling Data Pulses ----------
       const pulses: {
         curve: THREE.QuadraticBezierCurve3;
         mesh: THREE.Mesh;
@@ -776,35 +1060,48 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         speed: number;
       }[] = [];
 
+      const arcPairs: [number, number, number][] = [];
       for (let i = 0; i < hubObjects.length; i++) {
-        const nextIdx = (i + 1) % hubObjects.length;
-        const p1 = hubObjects[i].localPos.clone();
-        const p2 = hubObjects[nextIdx].localPos.clone();
+        arcPairs.push([i, (i + 1) % hubObjects.length, i % 2 === 0 ? 0xfbbf24 : 0x38bdf8]);
+      }
+      if (hubObjects.length >= 4) {
+        arcPairs.push([0, 2, 0xfbbf24]);
+        arcPairs.push([1, 3, 0x38bdf8]);
+      }
+
+      const pulseGeo = trackGeo(new THREE.SphereGeometry(0.06, 10, 10));
+      arcPairs.forEach(([aIdx, bIdx, arcHex], idx) => {
+        const p1 = hubObjects[aIdx].localPos.clone();
+        const p2 = hubObjects[bIdx].localPos.clone();
         const mid = p1.clone().add(p2).multiplyScalar(0.5);
-        mid.normalize().multiplyScalar(GLOBE_RADIUS + p1.distanceTo(p2) * 0.3);
+        mid.normalize().multiplyScalar(GLOBE_RADIUS + p1.distanceTo(p2) * 0.28);
 
         const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
-        const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(44));
-        const lineMat = new THREE.LineBasicMaterial({
-          color: hubData[i].style.color,
-          transparent: true,
-          opacity: 0.6,
-        });
-        globeGroup.add(new THREE.Line(lineGeo, lineMat));
+        const tubeGeo = trackGeo(new THREE.TubeGeometry(curve, 44, 0.017, 6, false));
+        const tubeMat = trackMat(
+          new THREE.MeshBasicMaterial({
+            color: arcHex,
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          })
+        );
+        globeGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
 
         const pulseMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.055, 10, 10),
-          new THREE.MeshBasicMaterial({ color: 0xffffff })
+          pulseGeo,
+          trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff }))
         );
         globeGroup.add(pulseMesh);
 
         pulses.push({
           curve,
           mesh: pulseMesh,
-          progress: i * 0.2,
-          speed: 0.22 + (i % 3) * 0.05,
+          progress: (idx * 0.17) % 1,
+          speed: 0.2 + (idx % 3) * 0.045,
         });
-      }
+      });
 
       // Raycasting for 3D Pin clicks
       const raycaster = new THREE.Raycaster();
@@ -832,47 +1129,20 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       dom.addEventListener('pointerdown', onPointerDown);
       dom.addEventListener('pointerup', onPointerUp);
 
-      // Theme Observer
+      // Theme Observer (Light, Dark & Halloween)
       const themeObserver = new MutationObserver(() => {
         isDark = checkDark();
+        isHalloween = checkHalloween();
         skyTex.dispose();
-        skyTex = createOrbitalSkyTexture(isDark);
+        skyTex = createOrbitalSkyTexture(isDark, isHalloween);
         scene.background = skyTex;
-        fog.color.setHex(isDark ? 0x060b14 : 0x0284c7);
-        fog.density = isDark ? 0.022 : 0.012;
-        renderer.toneMappingExposure = isDark ? 1.15 : 1.08;
-
-        hemi.color.setHex(isDark ? 0xbae6fd : 0xe0f2fe);
-        hemi.groundColor.setHex(isDark ? 0x09111e : 0x0c4a6e);
-        hemi.intensity = isDark ? 0.9 : 1.15;
-        sunLight.intensity = isDark ? 2.4 : 2.3;
-        cyanUnderLight.intensity = isDark ? 14 : 8;
-        plinthTrimMat.emissiveIntensity = isDark ? 2.0 : 1.6;
-        (outerRing.material as THREE.MeshBasicMaterial).opacity = isDark ? 0.65 : 0.72;
-        (lunarOrbitRing.material as THREE.MeshBasicMaterial).opacity = isDark ? 0.2 : 0.28;
-
-        scene.remove(gridHelper);
-        gridHelper.geometry.dispose();
-        gridHelper = new THREE.GridHelper(
-          48,
-          36,
-          isDark ? 0x164e63 : 0x38bdf8,
-          isDark ? 0x0c2438 : 0x0369a1
-        );
-        gridHelper.position.y = -3.85;
-        scene.add(gridHelper);
-
-        hubObjects.forEach((h) => {
-          h.labelEl.className =
-            'pointer-events-auto absolute -translate-x-1/2 -translate-y-[135%] rounded-md border px-2 py-1 text-left shadow-sm backdrop-blur-md transition-transform hover:scale-105 whitespace-nowrap ' +
-            (isDark
-              ? 'border-cyan-400/45 bg-slate-950/85 text-slate-100'
-              : 'border-sky-500/45 bg-white/90 text-slate-900');
-        });
+        fog.color.setHex(getFogHex(isDark, isHalloween));
+        hemi.color.setHex(isHalloween ? 0xd8b4fe : 0xdbeafe);
+        waveMat.color.setHex(isHalloween ? 0xc084fc : 0x38bdf8);
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ['class'],
+        attributeFilter: ['class', 'data-theme'],
       });
 
       // Animation Loop
@@ -890,18 +1160,33 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         const elapsed = clock.elapsedTime;
 
         if (autoRotateRef.current && !reducedMotion) {
-          globeGroup.rotation.y += dt * 0.12;
+          globeGroup.rotation.y += dt * 0.11;
         }
         if (!reducedMotion) {
-          cloudsMesh.rotation.y += dt * 0.025;
-          moonMesh.rotation.y += dt * 0.08;
-          moonMesh.position.y = 1.75 + Math.sin(elapsed * 0.8) * 0.1;
-          outerRing.rotation.z += dt * 0.35;
-          innerRing.rotation.z -= dt * 0.65;
+          cloudsMesh.rotation.y += dt * 0.022;
+          moonMesh.rotation.y += dt * 0.07;
+          moonMesh.position.y = 1.85 + Math.sin(elapsed * 0.8) * 0.1;
+          outerRing.rotation.z += dt * 0.28;
+          midRing.rotation.z -= dt * 0.42;
+          innerRing.rotation.z += dt * 0.58;
+
           pulses.forEach((p) => {
             p.progress = (p.progress + dt * p.speed) % 1;
             p.mesh.position.copy(p.curve.getPoint(p.progress));
           });
+
+          // Gentle undulating particle-wave floor animation
+          const wp = waveGeo.attributes.position as THREE.BufferAttribute;
+          for (let i = 0; i < waveCount; i++) {
+            const x = waveBaseX[i];
+            const z = waveBaseZ[i];
+            const y =
+              -3.95 +
+              Math.sin(x * 0.22 + elapsed * 0.85) * 0.22 +
+              Math.cos(z * 0.2 - elapsed * 0.7) * 0.22;
+            wp.setY(i, y);
+          }
+          wp.needsUpdate = true;
         }
 
         const w = container.clientWidth || 800;
@@ -917,7 +1202,8 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
           }
 
           if (!reducedMotion) {
-            hub.beaconRing.scale.setScalar(1 + Math.sin(elapsed * 4) * 0.15);
+            hub.beaconRing.scale.setScalar(1 + Math.sin(elapsed * 3.6 + hub.idx) * 0.18);
+            hub.diamond.rotation.y = elapsed * 1.4 + hub.idx;
           }
 
           hub.pinGroup.getWorldPosition(worldPos);
@@ -957,6 +1243,10 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         dom.removeEventListener('pointerdown', onPointerDown);
         dom.removeEventListener('pointerup', onPointerUp);
         controls.dispose();
+        skyTex.dispose();
+        disposableTexs.forEach((tx) => tx.dispose());
+        disposableGeos.forEach((g) => g.dispose());
+        disposableMats.forEach((m) => m.dispose());
       };
     },
     [handleSelectHub, hubData, reducedMotion]
@@ -1012,7 +1302,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
   }
 
   return (
-    <div className="relative h-[460px] sm:h-[500px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#0284c7] shadow-xl dark:border-cyan-500/30 dark:bg-[#060b14]">
+    <div className="relative h-[470px] sm:h-[520px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#071426] shadow-xl dark:border-cyan-500/30 dark:bg-[#050b16]">
       <ThreeCanvasBase onMountScene={handleMount} className="h-full w-full" />
 
       {/* Projected 2D Hub Labels */}
@@ -1100,8 +1390,8 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       </div>
 
       {/* Bottom-Left Hint */}
-      <div className="pointer-events-none absolute bottom-3 left-4 z-10 rounded-full border border-white/25 bg-slate-950/55 px-3 py-1 text-[11px] text-white backdrop-blur-sm">
-        Drag to rotate globe &bull; Click any hub pin to inspect
+      <div className="pointer-events-none absolute bottom-3 left-4 z-10 rounded-full border border-white/25 bg-slate-950/60 px-3 py-1 text-[11px] text-white backdrop-blur-sm">
+        Drag to rotate globe &bull; Click any hub pin to jump to its stage
       </div>
     </div>
   );
