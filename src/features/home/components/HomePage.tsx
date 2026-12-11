@@ -77,20 +77,20 @@ export const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="flex w-full items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10 xl:px-14">
-          <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
-            <span className="h-10 w-10 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs">
+        <div className="flex w-full items-center justify-between gap-2.5 px-4 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10 xl:px-14">
+          <a href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label="Career Buddy home">
+            <span className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs sm:h-10 sm:w-10">
               <img
                 src="/logo/owl-doctor.svg"
                 alt=""
                 className="h-full w-full object-contain"
               />
             </span>
-            <span>
-              <span className="block font-display text-lg font-bold tracking-tight text-slate-900">
+            <span className="min-w-0">
+              <span className="block truncate font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 Career Buddy
               </span>
-              <span className="block font-game text-[11px] uppercase tracking-wider text-teal-700">
+              <span className="block truncate font-game text-[10px] uppercase tracking-wider text-teal-700 sm:text-[11px]">
                 Career Quest · Mentorship RPG
               </span>
             </span>
@@ -108,7 +108,7 @@ export const HomePage: React.FC = () => {
           </nav>
           <a
             href="#auth"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow-xs transition hover:bg-teal-800"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow-xs transition hover:bg-teal-800 sm:px-4 sm:text-xs"
           >
             Press Start
             <ArrowRight className="h-3.5 w-3.5" />
@@ -117,45 +117,45 @@ export const HomePage: React.FC = () => {
       </header>
 
       <main>
-        <section className="mx-auto w-full max-w-[1760px] px-4 py-12 sm:px-6 lg:px-10 lg:py-16 xl:px-14">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-800">
-                <Gamepad2 className="h-3.5 w-3.5" />
+        <section className="mx-auto w-full max-w-[1760px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16 xl:px-14">
+          <div className="grid items-center gap-7 sm:gap-10 lg:grid-cols-12">
+            <div className="space-y-5 sm:space-y-6 lg:col-span-7">
+              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-game text-[11px] font-bold uppercase tracking-wider text-teal-800 sm:px-3.5 sm:text-xs">
+                <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
                 Level Up Your Future · Career Quest LMS
               </span>
-              <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1]">
+              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1]">
                 Build a career you{' '}
                 <span className="bg-gradient-to-r from-teal-500 via-cyan-500 to-amber-500 bg-clip-text text-transparent">
                   explore, master, and level up
                 </span>{' '}
                 into.
               </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-                Explore interactive 3D worlds, earn XP and Career Coins,
+              <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                Explore interactive {reducedMotion3D ? '2D' : '3D'} worlds, earn XP and Career Coins,
                 complete daily quests, and follow a living learning roadmap with
-                your 3D companion Dr. Hoot.
+                your companion Dr. Hoot.
               </p>
               <a
                 href="#auth"
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-game text-sm font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-teal-800"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-game text-sm font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-teal-800 sm:w-auto"
               >
                 <GraduationCap className="h-4 w-4" />
                 Create Player or Sign In
                 <ArrowRight className="h-4 w-4" />
               </a>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-xs font-medium text-slate-600">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1 text-xs font-medium text-slate-600 sm:gap-x-6 sm:gap-y-3">
                 <span className="inline-flex items-center gap-1.5">
                   <HeartPulse className="h-4 w-4 text-teal-500" />
                   RPG Emotional Stats
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-cyan-500" />
-                  Interactive 3D Worlds
+                  {reducedMotion3D ? 'Interactive 2D Quests' : 'Interactive 3D Worlds'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Award className="h-4 w-4 text-amber-500" />
-                  3D Trophy Vault &amp; Quests
+                  Trophy Vault &amp; Quests
                 </span>
               </div>
             </div>
@@ -163,13 +163,19 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-5">
               <div
                 id="journey"
-                className="hud-panel rounded-3xl p-6 shadow-sm"
+                className="hud-panel rounded-2xl p-4 shadow-sm sm:rounded-3xl sm:p-6"
               >
-                <div className="overflow-hidden rounded-2xl border border-[var(--cb-border)]">
+                <div
+                  className={
+                    reducedMotion3D
+                      ? 'overflow-hidden rounded-xl'
+                      : 'overflow-hidden rounded-2xl border border-[var(--cb-border)]'
+                  }
+                >
                   <Suspense
                     fallback={
-                      <div className="flex h-64 items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs text-teal-500">
-                        Summoning Dr. Hoot 3D...
+                      <div className="flex h-56 items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs text-teal-500 sm:h-64">
+                        Summoning Dr. Hoot...
                       </div>
                     }
                   >
@@ -181,35 +187,37 @@ export const HomePage: React.FC = () => {
                       isolateCurrentStage
                       zoomFactor={0.66}
                       reducedMotion={reducedMotion3D}
-                      className={reducedMotion3D ? 'w-full' : 'h-64 w-full'}
+                      className={reducedMotion3D ? 'w-full' : 'h-56 w-full sm:h-64'}
                     />
                   </Suspense>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-game text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       Meet Dr. Hoot
                     </p>
                     <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                      Your 3D Career Quest Buddy
+                      {reducedMotion3D ? 'Your Career Quest Buddy' : 'Your 3D Career Quest Buddy'}
                     </p>
                   </div>
-                  <span className="rounded-full border border-teal-300/60 bg-teal-50 px-3 py-1 font-game text-xs font-bold text-teal-700 dark:border-teal-500/40 dark:text-teal-300">
+                  <span className="shrink-0 rounded-full border border-teal-300/60 bg-teal-50 px-3 py-1 font-game text-xs font-bold text-teal-700 dark:border-teal-500/40 dark:text-teal-300">
                     Grades 4–12
                   </span>
                 </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2.5">
+                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2 sm:p-2.5">
                     <p className="font-game font-bold text-teal-600 dark:text-teal-400">01. Map</p>
                     <p className="mt-0.5 text-[11px] text-slate-600">Know yourself</p>
                   </div>
-                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2.5">
+                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2 sm:p-2.5">
                     <p className="font-game font-bold text-cyan-600 dark:text-cyan-400">02. Explore</p>
-                    <p className="mt-0.5 text-[11px] text-slate-600">Try 3D paths</p>
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      {reducedMotion3D ? 'Try fun paths' : 'Try 3D paths'}
+                    </p>
                   </div>
-                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2.5">
+                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2 sm:p-2.5">
                     <p className="font-game font-bold text-amber-600 dark:text-amber-400">03. Grow</p>
                     <p className="mt-0.5 text-[11px] text-slate-600">Earn trophies</p>
                   </div>
@@ -224,14 +232,15 @@ export const HomePage: React.FC = () => {
             eyebrow="The Career Buddy Method"
             headline="Turning career uncertainty into a clear, living learning quest."
             cardCount={6}
+            simple2D={reducedMotion3D}
           />
         </section>
 
         <section
           id="auth"
-          className="mx-auto flex min-h-[calc(100vh-140px)] w-full max-w-[1760px] items-center px-4 py-12 sm:px-6 lg:px-10 lg:py-16 xl:px-14"
+          className="mx-auto flex w-full max-w-[1760px] items-center px-4 py-10 sm:px-6 sm:py-12 lg:min-h-[calc(100vh-140px)] lg:px-10 lg:py-16 xl:px-14"
         >
-          <div className="grid w-full items-center gap-10 lg:grid-cols-12">
+          <div className="grid w-full items-center gap-8 sm:gap-10 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
                 <LockKeyhole className="h-3.5 w-3.5" />
@@ -265,7 +274,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:rounded-3xl sm:p-8 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1">
                   <button

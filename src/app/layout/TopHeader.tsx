@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   RotateCcw,
   Menu,
@@ -60,6 +60,31 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [justReset, setJustReset] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bannerLeaving, setBannerLeaving] = useState(false);
+  const settingsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+
+    const handlePointerDownOutside = (event: PointerEvent) => {
+      const container = settingsContainerRef.current;
+      if (container && !container.contains(event.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSettingsOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDownOutside, true);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDownOutside, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [settingsOpen]);
 
   useEffect(() => {
     if (!welcomeBannerId) {
@@ -130,11 +155,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
 
         {/* Simplified Game HUD Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
           {role === 'learner' && (
             <>
               <div
-                className="flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-1.5 font-game text-xs font-bold text-cyan-400"
+                className="flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1.5 font-game text-xs font-bold text-cyan-400 sm:px-3"
                 title={levelInfo.title}
               >
                 <Sparkles className="h-3.5 w-3.5" />
@@ -144,7 +169,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 </span>
               </div>
               <div
-                className="flex items-center gap-1.5 rounded-xl border border-yellow-400/30 bg-yellow-500/10 px-3 py-1.5 font-game text-xs font-bold text-yellow-400"
+                className="flex items-center gap-1.5 rounded-xl border border-yellow-400/30 bg-yellow-500/10 px-2.5 py-1.5 font-game text-xs font-bold text-yellow-400 sm:px-3"
                 title="Career Coins"
               >
                 <Coins className="h-3.5 w-3.5" />
@@ -177,7 +202,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <span className="hidden sm:inline">Home</span>
           </button>
 
-          <div className="relative">
+          <div ref={settingsContainerRef} className="relative">
             <button
               type="button"
               onClick={() => setSettingsOpen((open) => !open)}
@@ -195,7 +220,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 id="workspace-settings"
                 role="dialog"
                 aria-label="Settings"
-                className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl"
+                className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -349,7 +374,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             }}
             aria-label="Open Profile and Settings"
             title={`${ecr.learner.name} · Profile & Settings`}
-            className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white shadow-xs transition ${
+            className={`relative ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white shadow-xs transition sm:ml-0 ${
               activeSection === 'profile'
                 ? 'ring-2 ring-teal-500 ring-offset-2 ring-offset-[var(--cb-surface)]'
                 : 'ring-2 ring-teal-500/35 hover:ring-teal-500'
