@@ -14,8 +14,8 @@
   font: 400 16px/1.5 var(--font-sans, "Inter", system-ui, -apple-system, sans-serif);
 }
 .velox-orbital-cards *, .velox-orbital-cards *::before, .velox-orbital-cards *::after { box-sizing: border-box; }
-/* Full-bleed: the pinned stage meets the screen edges, so outer cards are clipped by the viewport. */
-.velox-orbital-cards__stage { position: sticky; top: 0; height: 100svh; width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); overflow: clip; }
+/* Full-width pinned stage without 100vw overflow on mobile. */
+.velox-orbital-cards__stage { position: sticky; top: 0; height: 100svh; width: 100%; max-width: 100%; overflow: clip; }
 .velox-orbital-cards__center {
   position: absolute;
   left: 50%;

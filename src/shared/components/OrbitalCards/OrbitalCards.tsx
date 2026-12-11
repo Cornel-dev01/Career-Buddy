@@ -67,6 +67,7 @@ export type OrbitalCardsProps = {
   background?: string;
   card?: string;
   ink?: string;
+  simple2D?: boolean;
   className?: string;
   style?: CSSProperties;
 };
@@ -122,6 +123,7 @@ export default function OrbitalCards({
   background = "var(--cb-bg, #f8fafc)",
   card = "var(--cb-surface, #ffffff)",
   ink = "var(--cb-text, #0f172a)",
+  simple2D = false,
   className = "",
   style,
 }: OrbitalCardsProps) {
@@ -131,10 +133,56 @@ export default function OrbitalCards({
   const titles = [title1, title2, title3, title4, title5, title6, title7, title8];
   const texts = [text1, text2, text3, text4, text5, text6, text7, text8];
   useEffect(() => {
-    if (!root.current) return;
+    if (simple2D || !root.current) return;
     const options = { radiusX, radiusY, steps: cardsPassed, entry, exitStart: exitBegins, scatter, farBlur, farFade };
     return initOrbitalCards(root.current, options);
-  }, [count, radiusX, radiusY, cardsPassed, entry, exitBegins, scatter, farBlur, farFade]);
+  }, [simple2D, count, radiusX, radiusY, cardsPassed, entry, exitBegins, scatter, farBlur, farFade]);
+
+  if (simple2D) {
+    return (
+      <div
+        className={`w-full border-y border-[var(--cb-border)] bg-[var(--cb-surface-alt)]/50 py-10 sm:py-14 ${className}`}
+        style={style}
+      >
+        <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="font-game text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+              {eyebrow}
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+              {headline}
+            </h2>
+          </div>
+
+          <div className="mt-7 grid grid-cols-1 gap-3.5 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            {titles.slice(0, count).map((title, i) => (
+              <article
+                key={i}
+                className="flex items-start gap-3.5 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-xs transition hover:border-teal-400/60 sm:p-5"
+              >
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 256 256" fill="currentColor" className="h-5 w-5">
+                    <path d={ICONS[icons[i]] ?? ICONS["target"]} />
+                  </svg>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display text-sm font-bold text-slate-900 sm:text-base">
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                    {texts[i]}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
   const vars = {
     "--orbital-cards-scroll": `${scrollLength}vh`,
     "--orbital-cards-bg": background,
