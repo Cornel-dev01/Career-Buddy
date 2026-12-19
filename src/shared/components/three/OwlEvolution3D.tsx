@@ -6,6 +6,13 @@ import { Sparkles } from 'lucide-react';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
 import { OWL_GROWTH_PHASES, getOwlGrowthPhase } from './owlGrowthPhases';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
+import {
+  AnimatedOwlHandle,
+  OWL_3D_PLACEMENTS,
+  buildNormalMapFromImage,
+  createOwlRigLibrary,
+  updateOwlAnimations,
+} from './owlCharacterBuilders';
 
 export { OWL_GROWTH_PHASES, getOwlGrowthPhase } from './owlGrowthPhases';
 export type { OwlGrowthPhase } from './owlGrowthPhases';
@@ -21,27 +28,6 @@ interface OwlEvolution3DProps {
   className?: string;
 }
 
-interface OwlStageConfig {
-  image: string;
-  aspect: number; // width / height of cropped RGBA asset
-  height: number; // world-space height
-  x: number;
-  y: number; // exact perch / ground anchor Y
-  z: number;
-  focusY: number;
-  dist: number;
-  headU: number; // normalized [0..1] horizontal head center
-  headV: number; // normalized [0..1] vertical head center (0=bottom, 1=top)
-  chestU: number;
-  chestV: number;
-  footU: number; // horizontal center of feet/nest base for centering on x
-  depth: number; // 3D volumetric relief bulge depth
-  animMode: 0 | 1 | 2; // 0 = egg rock, 1 = hatchling chirp/bob, 2 = perched owl
-  eyeL?: [number, number, number, number]; // [u, v, ru, rv]
-  eyeR?: [number, number, number, number];
-  lidColor?: [number, number, number]; // linear RGB for natural feathered eyelid
-}
-
 const PHASE_IMAGES = [
   '/assets/owl-forest/phase-1-egg.png',
   '/assets/owl-forest/phase-2-hatchling.png',
@@ -51,201 +37,14 @@ const PHASE_IMAGES = [
   '/assets/owl-forest/phase-6-adult.png',
 ];
 
-const OWL_STAGE_CONFIGS: OwlStageConfig[] = [
-  {
-    image: PHASE_IMAGES[0],
-    aspect: 680 / 550,
-    height: 1.82,
-    x: -7.55,
-    y: 0.16,
-    z: 0.78,
-    focusY: 0.98,
-    dist: 3.35,
-    headU: 0.52,
-    headV: 0.6,
-    chestU: 0.5,
-    chestV: 0.44,
-    footU: 0.5,
-    depth: 0.42,
-    animMode: 0,
-  },
-  {
-    image: PHASE_IMAGES[1],
-    aspect: 619 / 780,
-    height: 2.02,
-    x: -4.7,
-    y: 0.19,
-    z: 0.96,
-    focusY: 1.09,
-    dist: 3.55,
-    headU: 0.55,
-    headV: 0.72,
-    chestU: 0.46,
-    chestV: 0.4,
-    footU: 0.52,
-    depth: 0.34,
-    animMode: 1,
-  },
-  {
-    image: PHASE_IMAGES[2],
-    aspect: 575 / 780,
-    height: 2.38,
-    x: -1.85,
-    y: 0.24,
-    z: 0.88,
-    focusY: 1.34,
-    dist: 3.9,
-    headU: 0.51,
-    headV: 0.78,
-    chestU: 0.5,
-    chestV: 0.42,
-    footU: 0.5,
-    depth: 0.36,
-    animMode: 2,
-    eyeL: [0.393, 0.785, 0.068, 0.048],
-    eyeR: [0.623, 0.785, 0.068, 0.048],
-    lidColor: [0.34, 0.3, 0.25],
-  },
-  {
-    image: PHASE_IMAGES[3],
-    aspect: 592 / 820,
-    height: 2.75,
-    x: 1.45,
-    y: 0.68,
-    z: 0.78,
-    focusY: 2.02,
-    dist: 4.15,
-    headU: 0.71,
-    headV: 0.8,
-    chestU: 0.56,
-    chestV: 0.48,
-    footU: 0.55,
-    depth: 0.38,
-    animMode: 2,
-    eyeL: [0.618, 0.806, 0.056, 0.036],
-    eyeR: [0.804, 0.806, 0.056, 0.036],
-    lidColor: [0.32, 0.25, 0.18],
-  },
-  {
-    image: PHASE_IMAGES[4],
-    aspect: 507 / 840,
-    height: 3.32,
-    x: 4.75,
-    y: 1.06,
-    z: 0.66,
-    focusY: 2.62,
-    dist: 4.65,
-    headU: 0.73,
-    headV: 0.79,
-    chestU: 0.56,
-    chestV: 0.48,
-    footU: 0.52,
-    depth: 0.4,
-    animMode: 2,
-    eyeL: [0.628, 0.794, 0.066, 0.038],
-    eyeR: [0.842, 0.791, 0.055, 0.036],
-    lidColor: [0.35, 0.23, 0.14],
-  },
-  {
-    image: PHASE_IMAGES[5],
-    aspect: 483 / 880,
-    height: 3.92,
-    x: 8.2,
-    y: 1.48,
-    z: 0.54,
-    focusY: 3.28,
-    dist: 5.15,
-    headU: 0.38,
-    headV: 0.8,
-    chestU: 0.46,
-    chestV: 0.48,
-    footU: 0.49,
-    depth: 0.44,
-    animMode: 2,
-    eyeL: [0.28, 0.8, 0.056, 0.035],
-    eyeR: [0.478, 0.8, 0.06, 0.035],
-    lidColor: [0.34, 0.22, 0.13],
-  },
-];
-
 /* ------------------------------------------------------------------ */
-/* Deterministic helpers, procedural normal maps & organic geometry    */
+/* Deterministic helpers & organic woodland geometry builders          */
 /* ------------------------------------------------------------------ */
 
 const hash = (n: number) => {
   const x = Math.sin(n) * 43758.5453;
   return x - Math.floor(x);
 };
-
-/** Compute a tangent-space normal map from any loaded HTMLImageElement via Sobel gradients. */
-function buildNormalMapFromImage(
-  image: HTMLImageElement | HTMLCanvasElement,
-  size = 256,
-  strength = 2.6,
-  repeatX = 1,
-  repeatY = 1
-): THREE.CanvasTexture {
-  const srcCanvas = document.createElement('canvas');
-  srcCanvas.width = size;
-  srcCanvas.height = size;
-  const sctx = srcCanvas.getContext('2d')!;
-  sctx.drawImage(image, 0, 0, size, size);
-  const srcData = sctx.getImageData(0, 0, size, size).data;
-
-  const luma = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i++) {
-    const o = i * 4;
-    const a = srcData[o + 3] / 255;
-    luma[i] =
-      ((srcData[o] * 0.299 + srcData[o + 1] * 0.587 + srcData[o + 2] * 0.114) / 255) * a;
-  }
-
-  const outCanvas = document.createElement('canvas');
-  outCanvas.width = size;
-  outCanvas.height = size;
-  const octx = outCanvas.getContext('2d')!;
-  const outImg = octx.createImageData(size, size);
-  const od = outImg.data;
-
-  const sample = (x: number, y: number) => {
-    const wx = ((x % size) + size) % size;
-    const wy = ((y % size) + size) % size;
-    return luma[wy * size + wx];
-  };
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const tl = sample(x - 1, y - 1);
-      const t = sample(x, y - 1);
-      const tr = sample(x + 1, y - 1);
-      const l = sample(x - 1, y);
-      const r = sample(x + 1, y);
-      const bl = sample(x - 1, y + 1);
-      const b = sample(x, y + 1);
-      const br = sample(x + 1, y + 1);
-
-      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
-      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
-      const dz = 1.0;
-      const invLen = 1 / Math.hypot(dx, dy, dz);
-
-      const idx = (y * size + x) * 4;
-      od[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
-      od[idx + 1] = Math.round((dy * invLen * 0.5 + 0.5) * 255);
-      od[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
-      od[idx + 3] = 255;
-    }
-  }
-  octx.putImageData(outImg, 0, 0);
-
-  const tex = new THREE.CanvasTexture(outCanvas);
-  if (repeatX > 1 || repeatY > 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  }
-  return tex;
-}
 
 /** Smooth organic sculpted rock/moss cushion geometry (smooth-shaded PBR, never flat low-poly). */
 function sculptedOrganicMesh(
@@ -322,22 +121,6 @@ function createMossySlateTexture(): THREE.CanvasTexture {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-/** Soft radial contact shadow texture placed beneath owl feet & nest. */
-function createSoftShadowDiscTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
-  g.addColorStop(0, 'rgba(12, 18, 13, 0.64)');
-  g.addColorStop(0.45, 'rgba(14, 20, 15, 0.34)');
-  g.addColorStop(0.8, 'rgba(14, 20, 15, 0.08)');
-  g.addColorStop(1, 'rgba(14, 20, 15, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
 }
 
 /** Soft volumetric diagonal woodland sunbeam shaft texture. */
@@ -427,46 +210,6 @@ function createPhaseLabel(num: number, name: string): THREE.Sprite {
   return sprite;
 }
 
-/**
- * Depth-sculpted 2.5D relief geometry for each photorealistic owl stage.
- * Chest and head bow smoothly forward in +Z while outer wings taper softly back into -Z,
- * and feet/base anchor cleanly at y = 0, z = 0 onto the stone or lichen branch.
- */
-function buildReliefOwlGeo(cfg: OwlStageConfig): THREE.BufferGeometry {
-  const w = cfg.height * cfg.aspect;
-  const h = cfg.height;
-  const geo = new THREE.PlaneGeometry(w, h, 36, 44);
-  // Anchor bottom at y = 0 and shift horizontally so feet align onto x = 0
-  const footOffsetX = (0.5 - cfg.footU) * w;
-  geo.translate(footOffsetX, h * 0.5, 0);
-
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < pos.count; i++) {
-    const u = uv.getX(i);
-    const v = uv.getY(i);
-
-    // Smooth torso volume dome
-    const dxB = (u - cfg.chestU) / 0.42;
-    const dyB = (v - cfg.chestV) / 0.46;
-    const bodyDome = Math.exp(-(dxB * dxB + dyB * dyB) * 1.15);
-
-    // Sculpted head dome standing slightly proud in +Z
-    const dxH = (u - cfg.headU) / 0.24;
-    const dyH = (v - cfg.headV) / 0.19;
-    const headDome = Math.exp(-(dxH * dxH + dyH * dyH) * 1.35) * 0.72;
-
-    // Gentle cylindrical wrap backward near edges + zero Z right at foot contact
-    const edgeRecede = Math.pow(Math.abs(u - 0.5) * 2, 2.2) * 0.12;
-    const footAnchor = Math.min(1, Math.max(0, (v - 0.02) / 0.18));
-
-    const z = ((bodyDome * 0.85 + headDome) * cfg.depth - edgeRecede) * footAnchor;
-    pos.setZ(i, z);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
 /** Curved drooping evergreen conifer bough card geometry (stem anchored at y=0, fans outward & droops). */
 function buildDroopingBoughGeo(width: number, length: number): THREE.BufferGeometry {
   const geo = new THREE.PlaneGeometry(width, length, 5, 7);
@@ -505,15 +248,6 @@ function buildArchingFernGeo(width: number, length: number): THREE.BufferGeometr
   }
   geo.computeVertexNormals();
   return geo;
-}
-
-interface OwlShaderUniforms {
-  uTime: { value: number };
-  uBreath: { value: number };
-  uLook: { value: THREE.Vector2 };
-  uBlink: { value: number };
-  uRimColor: { value: THREE.Color };
-  uRimStrength: { value: number };
 }
 
 export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
@@ -600,19 +334,19 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         return tex;
       };
 
-      // Camera & cinematic diorama orbit clamp (±28° azimuth for rich 3D parallax)
-      const defaultCamPos = new THREE.Vector3(0.35, 2.75, 13.4);
-      const defaultTarget = new THREE.Vector3(0.35, 1.72, 0.35);
+      // Camera & true-3D woodland orbit (eye-level overview across all 6 faces, full 360° when inspecting an owl!)
+      const defaultCamPos = new THREE.Vector3(0.35, 2.78, 14.0);
+      const defaultTarget = new THREE.Vector3(0.35, 1.98, 0.3);
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.065;
       controls.enableZoom = false;
       controls.enablePan = false;
-      controls.minAzimuthAngle = -0.46;
-      controls.maxAzimuthAngle = 0.46;
-      controls.minPolarAngle = Math.PI * 0.31;
-      controls.maxPolarAngle = Math.PI * 0.515;
+      controls.minAzimuthAngle = -1.15;
+      controls.maxAzimuthAngle = 1.15;
+      controls.minPolarAngle = Math.PI * 0.2;
+      controls.maxPolarAngle = Math.PI * 0.5;
 
       // Warm dappled Pacific Northwest daylight lighting rig
       const hemiLight = new THREE.HemisphereLight(
@@ -751,10 +485,10 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
 
       const backdropTex = trackTex(loader.load('/assets/owl-forest/forest-backdrop.jpg'));
       backdropTex.colorSpace = THREE.SRGBColorSpace;
-      backdropTex.wrapS = THREE.ClampToEdgeWrapping;
+      backdropTex.wrapS = THREE.RepeatWrapping;
       backdropTex.wrapT = THREE.ClampToEdgeWrapping;
+      backdropTex.repeat.set(3, 1);
 
-      const shadowDiscTex = trackTex(createSoftShadowDiscTexture());
       const sunbeamTex = trackTex(createSunbeamTexture());
       const moteTex = trackTex(createMoteSpriteTexture());
 
@@ -825,10 +559,10 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         depthWrite: false,
       });
       const backdropCyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(32, 32, 23, 40, 1, true, Math.PI * 0.64, Math.PI * 0.72),
+        new THREE.CylinderGeometry(32, 32, 24, 48, 1, true),
         backdropMat
       );
-      backdropCyl.position.set(0.5, 6.2, 6.0);
+      backdropCyl.position.set(0.5, 6.2, 1.5);
       world.add(backdropCyl);
 
       // ---------- Lush Woodland Ground & Layered Mossy Slate Rock Slabs ----------
@@ -1324,262 +1058,71 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
       forestMotes.renderOrder = 3;
       world.add(forestMotes);
 
-      // ---------- Photorealistic Depth-Sculpted 2.5D Great Horned Owl Stage Builder ----------
-      interface OwlAnimHandle {
-        group: THREE.Group;
-        cfg: OwlStageConfig;
-        uniforms: OwlShaderUniforms;
-        material: THREE.MeshStandardMaterial;
-        idx: number;
-      }
+      // ---------- True-3D Friendly Animated Great Horned Owl Stage Builder ----------
+      const owlRigLib = createOwlRigLibrary(maxAniso);
+      owlRigLib.setThemeLighting(themeMode);
 
-      const owlHandles: OwlAnimHandle[] = [];
+      const owlHandles: AnimatedOwlHandle[] = [];
       const raycastMeshes: THREE.Object3D[] = [];
-      const shadowDiscGeo = new THREE.PlaneGeometry(1, 1);
-      shadowDiscGeo.rotateX(-Math.PI * 0.5);
 
-      const getOwlRimColor = (tm: 'light' | 'dark' | 'halloween') =>
-        tm === 'halloween'
-          ? new THREE.Color(0xf59e0b)
-          : tm === 'dark'
-          ? new THREE.Color(0x93c5fd)
-          : new THREE.Color(0xfff3cf);
-
-      const getOwlBaseTint = (tm: 'light' | 'dark' | 'halloween') =>
-        tm === 'halloween' ? 0xe9dff2 : tm === 'dark' ? 0xdde7e4 : 0xffffff;
-
-      const buildPhotorealOwlStage = (cfg: OwlStageConfig, idx: number): OwlAnimHandle => {
-        const group = new THREE.Group();
-        group.position.set(cfg.x, cfg.y, cfg.z);
-
-        const tex = trackTex(
-          loader.load(cfg.image, (loaded) => {
-            if (disposed) return;
-            loaded.anisotropy = maxAniso;
-            // Soft anatomical normal map derived from feather luminance for woodland key/rim shading
-            const featherNormal = trackTex(buildNormalMapFromImage(loaded.image, 256, 0.65, 1, 1));
-            owlMat.normalMap = featherNormal;
-            owlMat.normalScale = new THREE.Vector2(0.32, 0.32);
-            owlMat.needsUpdate = true;
-          })
-        );
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = maxAniso;
-
-        const uniforms: OwlShaderUniforms = {
-          uTime: { value: 0 },
-          uBreath: { value: 0 },
-          uLook: { value: new THREE.Vector2(0, 0) },
-          uBlink: { value: 0 },
-          uRimColor: { value: getOwlRimColor(themeMode) },
-          uRimStrength: { value: isDark ? 0.24 : 0.18 },
-        };
-
-        const eyeL = cfg.eyeL ?? [-2, -2, 0.01, 0.01];
-        const eyeR = cfg.eyeR ?? [-2, -2, 0.01, 0.01];
-        const lidRgb = cfg.lidColor ?? [0.32, 0.24, 0.16];
-
-        const owlMat = new THREE.MeshStandardMaterial({
-          map: tex,
-          color: getOwlBaseTint(themeMode),
-          transparent: true,
-          alphaTest: 0.08,
-          roughness: 0.88,
-          metalness: 0.0,
-          side: THREE.DoubleSide,
-        });
-
-        owlMat.onBeforeCompile = (shader) => {
-          shader.uniforms.uTime = uniforms.uTime;
-          shader.uniforms.uBreath = uniforms.uBreath;
-          shader.uniforms.uLook = uniforms.uLook;
-          shader.uniforms.uBlink = uniforms.uBlink;
-          shader.uniforms.uRimColor = uniforms.uRimColor;
-          shader.uniforms.uRimStrength = uniforms.uRimStrength;
-          shader.uniforms.uHeadCenter = { value: new THREE.Vector2(cfg.headU, cfg.headV) };
-          shader.uniforms.uChestCenter = { value: new THREE.Vector2(cfg.chestU, cfg.chestV) };
-          shader.uniforms.uEyeL = { value: new THREE.Vector4(eyeL[0], eyeL[1], eyeL[2], eyeL[3]) };
-          shader.uniforms.uEyeR = { value: new THREE.Vector4(eyeR[0], eyeR[1], eyeR[2], eyeR[3]) };
-          shader.uniforms.uLidColor = { value: new THREE.Vector3(lidRgb[0], lidRgb[1], lidRgb[2]) };
-          shader.uniforms.uAnimMode = { value: cfg.animMode };
-
-          shader.vertexShader = shader.vertexShader
-            .replace(
-              '#include <common>',
-              `#include <common>
-              uniform float uTime;
-              uniform float uBreath;
-              uniform vec2 uLook;
-              uniform vec2 uHeadCenter;
-              uniform vec2 uChestCenter;
-              uniform float uAnimMode;
-              varying vec2 vOwlUv;`
-            )
-            .replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-              vOwlUv = uv;
-              float footLock = smoothstep(0.06, 0.22, uv.y);
-              if (uAnimMode < 0.5) {
-                // Phase 1: Gentle warm egg rock anchored in nest bowl
-                float eggRegion = smoothstep(0.30, 0.58, uv.y) * smoothstep(0.45, 0.22, abs(uv.x - 0.52));
-                transformed.x += sin(uTime * 2.1) * 0.032 * eggRegion;
-                transformed.z += cos(uTime * 1.5) * 0.018 * eggRegion;
-              } else {
-                // Chest breathing pulse (feet remain firmly planted)
-                vec2 dChest = (uv - uChestCenter) / vec2(0.36, 0.32);
-                float chestMask = exp(-dot(dChest, dChest) * 1.4) * footLock;
-                transformed.z += uBreath * 0.048 * chestMask;
-                transformed.x += (uv.x - uChestCenter.x) * uBreath * 0.042 * chestMask;
-                transformed.y += uBreath * 0.022 * smoothstep(0.25, 0.75, uv.y) * footLock;
-
-                // Smooth 2.5D head parallax shift / look-at & gentle chirp bob
-                float headMask = smoothstep(0.54, 0.82, uv.y);
-                transformed.x += uLook.x * 0.095 * headMask;
-                transformed.y += -uLook.y * 0.055 * headMask;
-                transformed.z += (uLook.x * (uv.x - uHeadCenter.x) * -0.22 + abs(uLook.x) * 0.025) * headMask;
-
-                if (uAnimMode < 1.5) {
-                  // Phase 2 Hatchling gentle happy chirp bounce
-                  transformed.y += max(0.0, sin(uTime * 3.8)) * 0.038 * headMask;
-                }
-              }`
-            );
-
-          shader.fragmentShader = shader.fragmentShader
-            .replace(
-              '#include <common>',
-              `#include <common>
-              uniform float uBlink;
-              uniform vec2 uLook;
-              uniform vec4 uEyeL;
-              uniform vec4 uEyeR;
-              uniform vec3 uLidColor;
-              uniform vec3 uRimColor;
-              uniform float uRimStrength;
-              varying vec2 vOwlUv;`
-            )
-            .replace(
-              '#include <map_fragment>',
-              `#include <map_fragment>
-              // Real-time natural upper-eyelid blink sweep over exact eye regions (Phases 3–6)
-              if (uBlink > 0.01 && uEyeL.x > 0.0) {
-                vec2 pL = (vOwlUv - uEyeL.xy) / uEyeL.zw;
-                vec2 pR = (vOwlUv - uEyeR.xy) / uEyeR.zw;
-                float rL = dot(pL, pL);
-                float rR = dot(pR, pR);
-                float lidLine = 1.0 - uBlink * 2.12;
-                float maskL = (1.0 - smoothstep(0.72, 1.08, rL)) * smoothstep(lidLine - 0.22, lidLine + 0.25, pL.y);
-                float maskR = (1.0 - smoothstep(0.72, 1.08, rR)) * smoothstep(lidLine - 0.22, lidLine + 0.25, pR.y);
-                float blinkMask = clamp(max(maskL, maskR), 0.0, 1.0);
-                // Subtle eyelid shading & lower crease line as the lid sweeps shut
-                float crease = (1.0 - smoothstep(0.75, 1.05, min(rL, rR))) * exp(-pow((min(pL.y, pR.y) - lidLine) * 6.0, 2.0)) * uBlink;
-                vec3 lidShade = uLidColor * (0.86 + 0.22 * clamp(max(pL.y, pR.y), -1.0, 1.0)) - vec3(0.14 * crease);
-                diffuseColor.rgb = mix(diffuseColor.rgb, max(lidShade, vec3(0.04)), blinkMask * 0.96);
-              }
-              // Subtle live specular eye catchlight shift when cursor-tracking
-              if (uEyeL.x > 0.0 && uBlink < 0.35) {
-                vec2 glintOff = vec2(-0.24 + uLook.x * 0.14, 0.26 - uLook.y * 0.12);
-                vec2 gL = (vOwlUv - (uEyeL.xy + glintOff * uEyeL.zw)) / (uEyeL.zw * 0.22);
-                vec2 gR = (vOwlUv - (uEyeR.xy + glintOff * uEyeR.zw)) / (uEyeR.zw * 0.22);
-                float glint = max(exp(-dot(gL, gL) * 2.5), exp(-dot(gR, gR) * 2.5)) * (1.0 - uBlink * 2.5);
-                diffuseColor.rgb += vec3(0.32, 0.31, 0.28) * glint;
-              }`
-            )
-            .replace(
-              '#include <opaque_fragment>',
-              `// Soft sunlit woodland rim lighting along curved plumage (physically tonemapped & fogged)
-              float ndotv = clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-              float rim = pow(1.0 - ndotv, 2.6) * uRimStrength;
-              outgoingLight += uRimColor * rim;
-              #include <opaque_fragment>`
-            );
-        };
-
-        // Ensure custom shader caches distinctly per stage
-        owlMat.customProgramCacheKey = () => `photoreal-owl-stage-${idx}`;
-
-        const reliefMesh = new THREE.Mesh(buildReliefOwlGeo(cfg), owlMat);
-        reliefMesh.castShadow = true;
-        reliefMesh.receiveShadow = true;
-        reliefMesh.renderOrder = 2;
-        reliefMesh.userData.phaseIndex = idx;
-        reliefMesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-          map: tex,
-          alphaTest: 0.45,
-          depthPacking: THREE.RGBADepthPacking,
-        });
-        group.add(reliefMesh);
-        raycastMeshes.push(reliefMesh);
-
-        // Grounded soft ambient-occlusion contact shadow directly under nest/talons
-        const shadowW = cfg.height * cfg.aspect * (idx === 0 ? 0.92 : 0.62);
-        const shadowD = idx === 0 ? shadowW * 0.72 : 0.72;
-        const contactShadow = new THREE.Mesh(
-          shadowDiscGeo,
-          new THREE.MeshBasicMaterial({
-            map: shadowDiscTex,
-            transparent: true,
-            opacity: idx >= 3 ? 0.56 : 0.72,
-            depthWrite: false,
-          })
-        );
-        contactShadow.scale.set(shadowW, 1, shadowD);
-        contactShadow.position.set(0, idx >= 3 ? 0.14 : 0.03, idx >= 3 ? -0.22 : -0.02);
-        contactShadow.renderOrder = 1;
-        group.add(contactShadow);
-
-        world.add(group);
-        return { group, cfg, uniforms, material: owlMat, idx };
-      };
-
-      OWL_STAGE_CONFIGS.forEach((cfg, idx) => {
+      OWL_3D_PLACEMENTS.forEach((p, idx) => {
         if (isolatedIndex >= 0 && idx !== isolatedIndex) return;
-        const handle = buildPhotorealOwlStage(cfg, idx);
+        const handle = owlRigLib.buildStage(idx);
+        handle.root.position.set(p.x, p.y, p.z);
+        world.add(handle.root);
         owlHandles.push(handle);
+
+        handle.root.traverse((c) => {
+          if ((c as THREE.Mesh).isMesh) {
+            c.userData.phaseIndex = idx;
+            raycastMeshes.push(c);
+          }
+        });
 
         if (mode === 'timeline') {
           const label = createPhaseLabel(idx + 1, OWL_GROWTH_PHASES[idx].name);
-          label.position.set(cfg.x, -0.02, 2.72);
+          label.position.set(p.x, -0.02, 2.72);
           label.renderOrder = 4;
           world.add(label);
         }
       });
 
-      // ---------- Smooth Camera Framing & Close-Up Portrait Support ----------
+      // ---------- Smooth Click-to-Focus + Free True-3D Orbit Camera Controller ----------
       const desiredCamPos = new THREE.Vector3();
       const desiredTarget = new THREE.Vector3();
+      let isTransitioning = false;
+      let lastFocusedPhase = selectedPhaseRef.current;
 
-      const setFocus = (idx: number) => {
-        const s = OWL_STAGE_CONFIGS[idx];
+      const applyOrbitBounds = (idx: number) => {
+        if (idx >= 0) {
+          // Full 360° free inspection around any individual 3D owl!
+          controls.minAzimuthAngle = -Infinity;
+          controls.maxAzimuthAngle = Infinity;
+        } else {
+          // Wide ±65° diorama sweep across all 6 stages in the conifer forest
+          controls.minAzimuthAngle = -1.15;
+          controls.maxAzimuthAngle = 1.15;
+        }
+      };
+
+      const computeFocus = (idx: number) => {
+        const s = OWL_3D_PLACEMENTS[idx];
+        applyOrbitBounds(idx);
         if (idx >= 0 && s) {
-          const plateW = s.height * s.aspect;
-          // Shift camera X onto the owl's actual head center so portrait framing is dead-center!
-          const headWorldX = s.x + (s.headU - s.footU) * plateW;
           const effectiveDist = s.dist * zoomFactor;
           const isCloseUp = zoomFactor < 0.85;
           if (isCloseUp) {
-            // Regal portrait framing on Landing Page Dr. Hoot: head, ear tufts, golden eyes & white throat bib
-            const portraitY = s.y + s.height * 0.66;
-            desiredTarget.set(headWorldX, portraitY, s.z + 0.12);
-            desiredCamPos.set(headWorldX + 0.06, portraitY + 0.08, s.z + effectiveDist);
+            // Regal Dr. Hoot portrait framing on Landing Page: head, golden eyes, ear tufts & snow-white throat bib
+            desiredTarget.set(s.x, s.portraitY, s.z + 0.08);
+            desiredCamPos.set(s.x + 0.06, s.portraitY + 0.12, s.z + effectiveDist);
           } else if (mode === 'card') {
             // Compact sidebar companion card framing
-            const cardY = s.y + s.height * 0.54;
-            desiredTarget.set(headWorldX * 0.65 + s.x * 0.35, cardY, s.z + 0.08);
-            desiredCamPos.set(
-              headWorldX * 0.65 + s.x * 0.35 + 0.14,
-              cardY + 0.16,
-              s.z + effectiveDist * 0.92
-            );
+            desiredTarget.set(s.x, s.focusY + 0.14, s.z + 0.04);
+            desiredCamPos.set(s.x + 0.22, s.focusY + 0.3, s.z + effectiveDist * 0.94);
           } else {
-            // Timeline click-to-inspect zoom
-            desiredTarget.set(s.x + (s.headU - s.footU) * plateW * 0.4, s.focusY, s.z + 0.08);
-            desiredCamPos.set(
-              s.x + (s.headU - s.footU) * plateW * 0.4 + 0.22,
-              s.focusY + 0.28,
-              s.z + effectiveDist
-            );
+            // Timeline click-to-inspect 3D close-up
+            desiredTarget.set(s.x, s.focusY, s.z + 0.06);
+            desiredCamPos.set(s.x + 0.42, s.focusY + 0.36, s.z + effectiveDist);
           }
         } else {
           desiredCamPos.copy(defaultCamPos);
@@ -1587,11 +1130,17 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         }
       };
 
-      setFocus(selectedPhaseRef.current);
+      computeFocus(selectedPhaseRef.current);
       camera.position.copy(desiredCamPos);
       controls.target.copy(desiredTarget);
 
-      // Click-to-inspect on any owl in timeline mode
+      // Immediately yield camera lerp the moment the student drags to orbit in 3D!
+      const onControlsStart = () => {
+        isTransitioning = false;
+      };
+      controls.addEventListener('start', onControlsStart);
+
+      // Click-to-inspect & friendly greeting trigger in timeline mode
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
       let downX = 0;
@@ -1610,6 +1159,8 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         const hits = raycaster.intersectObjects(raycastMeshes, false);
         if (hits.length > 0 && typeof hits[0].object.userData.phaseIndex === 'number') {
           const hitIdx = hits[0].object.userData.phaseIndex as number;
+          const targetHandle = owlHandles.find((h) => h.phaseIndex === hitIdx);
+          if (targetHandle) targetHandle.greetTimer = 1.25;
           selectPhase(selectedPhaseRef.current === hitIdx ? -1 : hitIdx);
         }
       };
@@ -1645,13 +1196,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
           themeMode === 'halloween' ? 0x7a6a98 : isDark ? 0x526b5c : 0xe6eee0
         );
 
-        const nextRim = getOwlRimColor(themeMode);
-        const nextTint = getOwlBaseTint(themeMode);
-        owlHandles.forEach((h) => {
-          h.uniforms.uRimColor.value.copy(nextRim);
-          h.uniforms.uRimStrength.value = isDark ? 0.24 : 0.18;
-          h.material.color.setHex(nextTint);
-        });
+        owlRigLib.setThemeLighting(themeMode);
 
         sunbeamMats.forEach((m, i) => {
           m.color.setHex(themeMode === 'halloween' ? 0xf59e0b : isDark ? 0x93c5fd : 0xfff8dc);
@@ -1668,7 +1213,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         attributeFilter: ['class', 'data-theme'],
       });
 
-      // Smooth cursor tracking for Landing Page Dr. Hoot
+      // Smooth 3D cursor tracking for Landing Page Dr. Hoot
       let targetLookX = 0;
       let targetLookY = 0;
       let smoothLookX = 0;
@@ -1700,17 +1245,33 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
       let animId = 0;
       const animate = () => {
         animId = requestAnimationFrame(animate);
-        clock.getDelta();
+        const dt = Math.min(0.05, clock.getDelta());
         const t = clock.elapsedTime;
 
-        setFocus(selectedPhaseRef.current);
-        camera.position.lerp(desiredCamPos, reducedMotion ? 0.18 : 0.075);
-        controls.target.lerp(desiredTarget, reducedMotion ? 0.18 : 0.09);
+        if (selectedPhaseRef.current !== lastFocusedPhase) {
+          lastFocusedPhase = selectedPhaseRef.current;
+          computeFocus(lastFocusedPhase);
+          isTransitioning = true;
+          const targetHandle = owlHandles.find((h) => h.phaseIndex === lastFocusedPhase);
+          if (targetHandle) targetHandle.greetTimer = 1.25;
+        }
+
+        if (isTransitioning) {
+          const lerpRate = reducedMotion ? 0.2 : 0.085;
+          camera.position.lerp(desiredCamPos, lerpRate);
+          controls.target.lerp(desiredTarget, lerpRate);
+          if (
+            camera.position.distanceTo(desiredCamPos) < 0.035 &&
+            controls.target.distanceTo(desiredTarget) < 0.035
+          ) {
+            isTransitioning = false;
+          }
+        }
         controls.update();
 
         if (followCursor && !reducedMotion) {
-          smoothLookX += (targetLookX - smoothLookX) * 0.09;
-          smoothLookY += (targetLookY - smoothLookY) * 0.09;
+          smoothLookX += (targetLookX - smoothLookX) * 0.095;
+          smoothLookY += (targetLookY - smoothLookY) * 0.095;
         }
 
         if (!reducedMotion) {
@@ -1740,44 +1301,13 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
           }
           mp.needsUpdate = true;
 
-          // Alive breathing, natural blinking, head parallax & cursor tracking on every owl
-          for (let k = 0; k < owlHandles.length; k++) {
-            const h = owlHandles[k];
-            const i = h.idx;
-            h.uniforms.uTime.value = t;
-            h.uniforms.uBreath.value = Math.sin(t * 1.95 + i * 1.35);
-
-            // Asynchronous eyelid blink every 3.5–5.2s on Phases 3–6
-            if (h.cfg.eyeL) {
-              const period = 3.6 + (i % 3) * 0.78;
-              const cycle = (t + i * 1.65) % period;
-              let blink = 0;
-              if (cycle < 0.17) {
-                blink = Math.sin((cycle / 0.17) * Math.PI);
-              }
-              h.uniforms.uBlink.value = blink;
-            }
-
-            if (followCursor && i === selectedPhaseRef.current) {
-              h.uniforms.uLook.value.set(
-                smoothLookX + Math.sin(t * 0.75) * 0.08,
-                smoothLookY + Math.sin(t * 1.1) * 0.05
-              );
-              h.group.rotation.y = smoothLookX * 0.2;
-              h.group.rotation.x = smoothLookY * 0.07;
-            } else if (h.cfg.animMode === 2) {
-              const glanceX =
-                Math.sin(t * 0.72 + i * 1.8) * 0.42 + Math.sin(t * 0.34 + i * 0.9) * 0.2;
-              const glanceY = Math.sin(t * 0.95 + i * 1.3) * 0.18;
-              h.uniforms.uLook.value.set(glanceX, glanceY);
-              h.group.rotation.y = glanceX * 0.075;
-            } else if (h.cfg.animMode === 1) {
-              h.uniforms.uLook.value.set(
-                Math.sin(t * 1.8) * 0.22,
-                Math.cos(t * 2.4) * 0.16
-              );
-            }
-          }
+          // Expressive Pixar-style 3D owl animations, blinking, ear tufts, wing settles & cursor tracking
+          updateOwlAnimations(owlHandles, t, dt, {
+            followCursor,
+            selectedPhase: selectedPhaseRef.current,
+            smoothLookX,
+            smoothLookY,
+          });
         }
 
         renderer.render(scene, camera);
@@ -1799,12 +1329,14 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         cancelAnimationFrame(animId);
         themeObserver.disconnect();
         ro.disconnect();
+        controls.removeEventListener('start', onControlsStart);
         dom.removeEventListener('pointerdown', onPointerDown);
         dom.removeEventListener('pointerup', onPointerUp);
         if (followCursor) {
           window.removeEventListener('pointermove', onWindowPointerMove);
           document.removeEventListener('pointerleave', onWindowPointerLeave);
         }
+        owlRigLib.dispose();
         disposableTextures.forEach((tex) => tex.dispose());
         envRT.dispose();
         controls.dispose();
