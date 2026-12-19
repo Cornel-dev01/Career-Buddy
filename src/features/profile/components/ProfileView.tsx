@@ -244,8 +244,8 @@ export const ProfileView: React.FC = () => {
         </div>
         <Suspense
           fallback={
-            <div className="flex h-[400px] items-center justify-center rounded-2xl border border-slate-200 bg-[#c9d3c8] text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-[#1c2620] dark:text-slate-200">
-              Loading your owl...
+            <div className="flex h-[400px] items-center justify-center rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-sm font-medium text-slate-700 sm:h-[460px] dark:text-slate-200">
+              Loading your Great Horned Owl forest...
             </div>
           }
         >
