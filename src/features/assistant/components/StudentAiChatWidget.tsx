@@ -33,6 +33,7 @@ export const StudentAiChatWidget: React.FC = () => {
     [activeSection]
   );
 
+  const widgetContainerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -53,7 +54,7 @@ export const StudentAiChatWidget: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [isOpen]);
 
-  // Close cleanly on Escape
+  // Close cleanly on Escape or clicking/tapping outside the chat widget
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,8 +62,20 @@ export const StudentAiChatWidget: React.FC = () => {
         setIsOpen(false);
       }
     };
+    const onPointerDownOutside = (e: PointerEvent) => {
+      if (
+        widgetContainerRef.current &&
+        !widgetContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDownOutside, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDownOutside, true);
+    };
   }, [isOpen]);
 
   // Strictly hide in Career Doctor clinical view
@@ -119,7 +132,10 @@ export const StudentAiChatWidget: React.FC = () => {
   };
 
   return (
-    <div className="no-print pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end sm:bottom-5 sm:right-5">
+    <div
+      ref={widgetContainerRef}
+      className="no-print pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end sm:bottom-5 sm:right-5"
+    >
       {/* Compact Theme-Synced Student Chat Popover */}
       {isOpen && (
         <section
