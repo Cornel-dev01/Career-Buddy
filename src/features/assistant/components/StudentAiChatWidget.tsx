@@ -146,13 +146,13 @@ export const StudentAiChatWidget: React.FC = () => {
           {/* Header */}
           <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-gradient-to-r from-teal-600 to-cyan-600 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-sm ring-2 ring-white/50">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-sm ring-2 ring-white/50">
                 <img
                   src={AI_ICON_SRC}
                   alt="Dr. Hoot AI"
-                  className="h-full w-full object-contain"
+                  className="h-full w-full rounded-lg object-contain"
                 />
-                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-white" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-white" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -199,11 +199,11 @@ export const StudentAiChatWidget: React.FC = () => {
                   className={`flex items-end gap-2 ${isStudent ? 'justify-end' : 'justify-start'}`}
                 >
                   {!isStudent && (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--cb-border)] bg-white p-0.5 shadow-2xs">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--cb-border)] bg-white p-0.5 shadow-2xs">
                       <img
                         src={AI_ICON_SRC}
                         alt=""
-                        className="h-full w-full object-contain"
+                        className="h-full w-full rounded-md object-contain"
                       />
                     </div>
                   )}
@@ -242,8 +242,8 @@ export const StudentAiChatWidget: React.FC = () => {
 
             {isThinking && (
               <div className="flex items-end gap-2">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--cb-border)] bg-white p-0.5">
-                  <img src={AI_ICON_SRC} alt="" className="h-full w-full object-contain" />
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--cb-border)] bg-white p-0.5">
+                  <img src={AI_ICON_SRC} alt="" className="h-full w-full rounded-md object-contain" />
                 </div>
                 <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[var(--cb-border)] bg-[var(--cb-surface)] px-3.5 py-2.5">
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-teal-500 [animation-delay:-0.2s]" />
@@ -305,14 +305,14 @@ export const StudentAiChatWidget: React.FC = () => {
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Close Dr. Hoot AI chat' : 'Open Dr. Hoot AI chat'}
           title={isOpen ? 'Close Dr. Hoot AI' : 'Ask Dr. Hoot AI'}
-          className="peer pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-teal-400/80 bg-white p-1.5 shadow-lg shadow-teal-900/20 transition duration-200 hover:scale-105 hover:border-teal-300 hover:shadow-xl active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-400/40 sm:h-16 sm:w-16 dark:bg-slate-900 dark:shadow-black/50"
+          className="peer pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-teal-400/80 bg-white p-1.5 shadow-lg shadow-teal-900/20 transition duration-200 hover:scale-105 hover:border-teal-300 hover:shadow-xl active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-400/40 sm:h-16 sm:w-16 dark:bg-slate-900 dark:shadow-black/50"
         >
           <img
             src={AI_ICON_SRC}
             alt="Dr. Hoot AI"
-            className="h-full w-full rounded-full object-contain"
+            className="h-full w-full rounded-xl object-contain"
           />
-          <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white shadow-xs ring-2 ring-white dark:ring-slate-900">
+          <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white shadow-xs ring-2 ring-white dark:ring-slate-900">
             {isOpen ? (
               <X className="h-2.5 w-2.5" />
             ) : (

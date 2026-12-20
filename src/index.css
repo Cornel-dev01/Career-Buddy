@@ -159,9 +159,175 @@ html.dark .hud-panel {
   .welcome-banner-exit,
   .welcome-banner-sweep,
   .toast-pop-in,
-  .toast-sweep {
+  .toast-sweep,
+  .beach-zzz-1,
+  .beach-zzz-2,
+  .beach-zzz-3,
+  .beach-bird-breathe,
+  .beach-head-nod,
+  .beach-wave-1,
+  .beach-wave-2,
+  .beach-palm-sway,
+  .beach-cloud-drift,
+  .beach-star-twinkle,
+  .beach-sun-pulse {
     animation: none !important;
   }
+}
+
+/* Locked-zone cartoon beach sleeping bird animations */
+@keyframes beachZzzFloat {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 8px) scale(0.65) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -54px) scale(1.18) rotate(10deg);
+  }
+}
+
+@keyframes beachBirdBreathe {
+  0%, 100% {
+    transform: scaleY(1) translateY(0px);
+  }
+  50% {
+    transform: scaleY(1.035) translateY(-2.5px);
+  }
+}
+
+@keyframes beachHeadNod {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes beachWaveSlide {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes beachWaveSlideSlow {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(20px);
+  }
+}
+
+@keyframes beachPalmSway {
+  0%, 100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.8deg);
+  }
+}
+
+@keyframes beachCloudDrift {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes beachStarTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes beachSunPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.beach-zzz-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beachZzzFloat 3.3s ease-in-out infinite;
+}
+
+.beach-zzz-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beachZzzFloat 3.3s ease-in-out 1.1s infinite;
+  opacity: 0;
+}
+
+.beach-zzz-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beachZzzFloat 3.3s ease-in-out 2.2s infinite;
+  opacity: 0;
+}
+
+.beach-bird-breathe {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: beachBirdBreathe 3.2s ease-in-out infinite;
+}
+
+.beach-head-nod {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: beachHeadNod 3.2s ease-in-out infinite;
+}
+
+.beach-wave-1 {
+  animation: beachWaveSlide 5.2s ease-in-out infinite;
+}
+
+.beach-wave-2 {
+  animation: beachWaveSlideSlow 6.8s ease-in-out infinite;
+}
+
+.beach-palm-sway {
+  transform-origin: 156px 118px;
+  animation: beachPalmSway 4.8s ease-in-out infinite;
+}
+
+.beach-cloud-drift {
+  animation: beachCloudDrift 9s ease-in-out infinite;
+}
+
+.beach-star-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beachStarTwinkle 2.8s ease-in-out infinite;
+}
+
+.beach-sun-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beachSunPulse 4.5s ease-in-out infinite;
 }
 
 @keyframes welcomeBannerEnter {
