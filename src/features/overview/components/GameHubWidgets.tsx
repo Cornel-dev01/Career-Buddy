@@ -144,7 +144,7 @@ export const RpgStatsAndShop: React.FC = () => {
       label: 'Clarity (INT)',
       value: emotionalMapping.clarityLevel * 10,
       icon: Sparkles,
-      color: 'from-violet-500 to-indigo-500',
+      color: 'from-teal-500 to-cyan-500',
     },
     {
       label: 'Mastery (DEX)',

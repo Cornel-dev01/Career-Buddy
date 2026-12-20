@@ -1,5 +1,10 @@
 import type { ColorThemeId } from '../theme/themes';
 import type { FallingEffectId } from '../theme/effects';
+import type {
+  A2ATask,
+  AiDoctorGuidanceCard,
+  LearnerEvidenceEntry,
+} from '../a2a/types';
 
 export type UserRole = 'learner' | 'doctor';
 
@@ -20,10 +25,25 @@ export type LearningModuleType =
   | 'reflection_log'
   | 'side_project';
 
+export type HeroPlaystyleId = 'builder' | 'explorer' | 'creator' | 'helper';
+
+export type HeroAvatarEmblemId =
+  | 'owl_crest'
+  | 'compass_star'
+  | 'circuit_spark'
+  | 'palette_prism'
+  | 'bio_leaf'
+  | 'rocket_wing';
+
 export interface LearnerProfile {
   id: string;
   name: string;
   preferredName: string;
+  callsign?: string;
+  companionName?: string;
+  heroMotto?: string;
+  playstyle?: HeroPlaystyleId;
+  avatarEmblem?: HeroAvatarEmblemId;
   grade: string;
   school: string;
   age: number;
@@ -67,6 +87,7 @@ export interface EmotionalMapping {
   recordedHopes: string[];
   learnerCheckinQuote: string;
   lastUpdated: string;
+  voiceNotes?: Record<'fears' | 'hopes', VoiceNoteClip[]>;
 }
 
 export interface PrivateClinicalNote {
@@ -87,6 +108,8 @@ export interface DiscoveryStageData {
   firstContactCompleted: boolean;
   intake: IntakeResponses;
   emotionalMapping: EmotionalMapping;
+  /** Learner-safe guidance synthesized by Dr. Hoot · AI Career Doctor via A2A */
+  aiDoctorGuidance?: AiDoctorGuidanceCard;
   /** Strictly visible only in Career Doctor View */
   privateClinicalNotes: PrivateClinicalNote[];
 }
@@ -272,6 +295,7 @@ export interface CheckinsStageData {
     bookedByLearner?: boolean;
   };
   latestPulseCheck: PulseCheckRecord;
+  aiCheckinGuidance?: AiDoctorGuidanceCard;
   roadmapVersions: RoadmapVersionEntry[];
   consultations: ConsultationSession[];
   trendHistory: MoodConfidencePoint[];
@@ -348,6 +372,10 @@ export interface ElectronicCareerRecord {
   curriculum: CurriculumStageData;
   checkins: CheckinsStageData;
   graduation: GraduationStageData;
+  /** Verbatim, untampered student answers + transcripts for A2A AI Doctor analysis */
+  evidenceLedger?: LearnerEvidenceEntry[];
+  /** A2A Specialist task audit trail — strictly visible only in Career Doctor Mode */
+  a2aTaskHistory?: A2ATask[];
 }
 
 export type GrowthRankId = 'explorer' | 'challenger';
@@ -390,6 +418,8 @@ export interface MomentumCelebration {
   leveledUpTo?: number;
   sourceLabel: string;
   newlyUnlockedBadge?: GrowthMilestoneBadge;
+  unlockedZoneLabel?: string;
+  unlockedAchievementTitle?: string;
 }
 
 export interface CareerMomentumState {
@@ -400,6 +430,7 @@ export interface CareerMomentumState {
   starsEarned: number;
   unlockedBadges: GrowthMilestoneBadge[];
   rewardedTaskIds: string[];
+  claimedQuestIds?: string[];
   lastCelebration: MomentumCelebration | null;
   // RPG Game Engine extensions
   level: number;

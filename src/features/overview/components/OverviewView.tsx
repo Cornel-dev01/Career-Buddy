@@ -13,6 +13,7 @@ import {
   Award,
 } from 'lucide-react';
 import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore';
+import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { ECRStageId } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { ActiveQuestBoard, RpgStatsAndShop } from './GameHubWidgets';
@@ -28,6 +29,7 @@ type LearnerHubTab = 'quests' | 'shop' | 'stages';
 export const OverviewView: React.FC = () => {
   const { ecr, rewards, role, setActiveSection } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
+  const unlocks = computeStageUnlocks(ecr, rewards, role);
   const isDoctor = role === 'doctor';
   const [hubTab, setHubTab] = useState<LearnerHubTab>('quests');
   const [mapStageSelection, setMapStageSelection] = useState<{
@@ -101,8 +103,10 @@ export const OverviewView: React.FC = () => {
       step: 'Stage 4',
       title: isDoctor ? 'Monthly Clinical Check-ins' : 'Mentor Check-In',
       status: ecr.checkins.status,
-      highlight: `Next: ${ecr.checkins.nextScheduledSession.date}`,
-      detail: 'Check in with your mentor and share your mood.',
+      highlight: ecr.checkins.nextScheduledSession.date
+        ? `Next: ${ecr.checkins.nextScheduledSession.date}`
+        : unlocks.stages.checkins.badgeText,
+      detail: 'Check in with your AI Career Doctor and share your mood.',
       icon: CalendarClock,
     },
     {
@@ -117,7 +121,7 @@ export const OverviewView: React.FC = () => {
   ];
 
   const nextActiveStage =
-    stageCards.find((s) => s.status === 'in_progress') ?? stageCards[1];
+    stageCards.find((s) => s.id === unlocks.nextActiveStage) ?? stageCards[0];
 
   return (
     <div className="space-y-6">
@@ -174,7 +178,7 @@ export const OverviewView: React.FC = () => {
       {/* 3D Interactive Career World Map */}
       <Suspense
         fallback={
-          <div className="flex h-[430px] items-center justify-center rounded-2xl border border-slate-200 bg-[#eef4f9] font-game text-xs text-sky-600 dark:border-cyan-500/30 dark:bg-[#060b14] dark:text-cyan-400">
+          <div className="flex h-[430px] items-center justify-center rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] font-game text-xs text-teal-600 dark:text-cyan-400">
             Loading 3D Career World Map...
           </div>
         }
@@ -185,7 +189,11 @@ export const OverviewView: React.FC = () => {
             step: c.step,
             label: c.title,
             status: c.status,
-            highlight: c.highlight,
+            highlight: unlocks.stages[c.id].unlocked
+              ? c.highlight
+              : `Locked · ${unlocks.stages[c.id].badgeText}`,
+            locked: !unlocks.stages[c.id].unlocked,
+            unlockHint: unlocks.stages[c.id].reason,
           }))}
           onSelectStage={(id) => setActiveSection(id)}
           onHighlightStage={handleMapStageSelection}
@@ -242,6 +250,8 @@ export const OverviewView: React.FC = () => {
               {stageCards.map((card) => {
                 const Icon = card.icon;
                 const isMapSelected = mapStageSelection?.id === card.id;
+                const gate = unlocks.stages[card.id];
+                const isLocked = !gate.unlocked;
                 return (
                   <button
                     key={
@@ -254,25 +264,39 @@ export const OverviewView: React.FC = () => {
                     }}
                     type="button"
                     onClick={() => setActiveSection(card.id)}
-                    className={`hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 hover:border-teal-400 ${
-                      isMapSelected ? 'map-stage-highlight' : ''
-                    }`}
+                    className={`hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 ${
+                      isLocked
+                        ? 'opacity-75 hover:border-slate-300'
+                        : 'hover:border-teal-400'
+                    } ${isMapSelected ? 'map-stage-highlight' : ''}`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-teal-400">
-                          <Icon className="h-4 w-4" />
+                        <span className="inline-flex items-center gap-2 font-game text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                          {isLocked ? (
+                            <Lock className="h-4 w-4 text-slate-400" />
+                          ) : (
+                            <Icon className="h-4 w-4" />
+                          )}
                           {card.step}
                         </span>
-                        <StatusBadge status={card.status} />
+                        {isLocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-game text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                            <Lock className="h-3 w-3" /> {gate.badgeText}
+                          </span>
+                        ) : (
+                          <StatusBadge status={card.status} />
+                        )}
                       </div>
                       <h3 className="mt-3 font-display text-base font-bold text-slate-900">
                         {card.title}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-500">{card.detail}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {isLocked ? gate.reason : card.detail}
+                      </p>
                     </div>
-                    <div className="mt-4 flex items-center justify-between text-xs font-semibold text-teal-500">
-                      <span>{card.highlight}</span>
+                    <div className="mt-4 flex items-center justify-between text-xs font-semibold text-teal-600 dark:text-teal-400">
+                      <span>{isLocked ? 'View unlock requirement' : card.highlight}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                     </div>
                   </button>
@@ -315,11 +339,11 @@ export const OverviewView: React.FC = () => {
                     <h3 className="mt-3 font-display text-base font-bold text-slate-900">
                       {card.title}
                     </h3>
-                    <p className="mt-1 text-xs font-semibold text-indigo-600">
+                    <p className="mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
                       {card.highlight}
                     </p>
                   </div>
-                  <div className="mt-4 flex items-center justify-end gap-1 text-xs font-semibold text-indigo-600">
+                  <div className="mt-4 flex items-center justify-end gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
                     <span>Open stage</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </div>

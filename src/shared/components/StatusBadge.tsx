@@ -12,17 +12,20 @@ const STATUS_STYLES: Record<
 > = {
   completed: {
     label: 'Completed',
-    classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    classes:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35',
     dot: 'bg-emerald-500',
   },
   in_progress: {
     label: 'In Progress',
-    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    classes:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35',
     dot: 'bg-amber-500',
   },
   not_started: {
     label: 'Not Started',
-    classes: 'bg-slate-100 text-slate-600 border-slate-200',
+    classes:
+      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700',
     dot: 'bg-slate-400',
   },
 };

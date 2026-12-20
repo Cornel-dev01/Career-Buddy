@@ -119,7 +119,7 @@ export const YearEndSummaryDashboard: React.FC = () => {
       <div className="no-print">
         <Suspense
           fallback={
-            <div className="flex h-48 items-center justify-center rounded-2xl border border-amber-500/30 bg-[#090D16] font-game text-xs text-amber-300">
+            <div className="flex h-48 items-center justify-center rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] font-game text-xs text-teal-600 dark:text-teal-300">
               Loading 3D Trophy Vault...
             </div>
           }
@@ -149,10 +149,10 @@ export const YearEndSummaryDashboard: React.FC = () => {
                 )}
               </div>
               <h1 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
-                {learner.preferredName}&apos;s Grade 10 Growth &amp; Graduation Review
+                {learner.preferredName}&apos;s {learner.grade} Growth &amp; Trophy Review
               </h1>
               <p className="mt-1 max-w-2xl text-sm text-white/90">
-                From early career uncertainty in April to tangible prototypes, calm subject clarity, and an evidence-backed Career Toolkit.
+                Celebrating your real quests, growing confidence, subject clarity, and an evidence-backed Career Toolkit.
               </p>
             </div>
 
@@ -191,11 +191,22 @@ export const YearEndSummaryDashboard: React.FC = () => {
               Confidence Growth
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-              {firstPt?.confidence ?? 4} → {lastPt?.confidence ?? 7}
-              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">/10</span>
+              {firstPt && lastPt ? (
+                <>
+                  {firstPt.confidence} → {lastPt.confidence}
+                  <span className="text-sm font-medium text-slate-500 dark:text-slate-400">/10</span>
+                </>
+              ) : (
+                <>
+                  {ecr.discovery.emotionalMapping.confidenceLevel}
+                  <span className="text-sm font-medium text-slate-500 dark:text-slate-400">/10</span>
+                </>
+              )}
             </p>
             <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-              Anxiety eased {firstPt?.anxiety ?? 8} → {lastPt?.anxiety ?? 6}
+              {firstPt && lastPt
+                ? `Anxiety ${firstPt.anxiety} → ${lastPt.anxiety}/10`
+                : `Current anxiety ${ecr.discovery.emotionalMapping.anxietyLevel}/10`}
             </p>
           </div>
 

@@ -23,11 +23,14 @@ type WizardStep = 1 | 2 | 3;
 export const LearnerFirstContactWizard: React.FC = () => {
   const {
     ecr,
+    aiDoctorSyncing,
+    aiDoctorStatusMessage,
     awardMomentumTask,
     saveDiscoveryFirstContact,
     setActiveSection,
   } = useMockStore();
-  const { intake, emotionalMapping, firstContactCompleted } = ecr.discovery;
+  const { intake, emotionalMapping, firstContactCompleted, aiDoctorGuidance } =
+    ecr.discovery;
 
   const [step, setStep] = useState<WizardStep>(1);
 
@@ -54,6 +57,12 @@ export const LearnerFirstContactWizard: React.FC = () => {
     emotionalMapping.recordedHopes
   );
   const [quote, setQuote] = useState(emotionalMapping.learnerCheckinQuote);
+  const [fearVoiceNotes, setFearVoiceNotes] = useState<VoiceNoteClip[]>(
+    emotionalMapping.voiceNotes?.fears ?? []
+  );
+  const [hopeVoiceNotes, setHopeVoiceNotes] = useState<VoiceNoteClip[]>(
+    emotionalMapping.voiceNotes?.hopes ?? []
+  );
   const [justSaved, setJustSaved] = useState(false);
 
   const handleCompleteFirstContact = () => {
@@ -75,19 +84,16 @@ export const LearnerFirstContactWizard: React.FC = () => {
         recordedFears,
         recordedHopes,
         learnerCheckinQuote: quote,
+        voiceNotes: {
+          fears: fearVoiceNotes,
+          hopes: hopeVoiceNotes,
+        },
       },
     });
     setJustSaved(true);
     setStep(3);
     window.setTimeout(() => setJustSaved(false), 3000);
   };
-
-  const derivedArchetype =
-    lovedSubjects.some((s) => s.toLowerCase().includes('science') || s.includes('Math')) &&
-    (lovedSubjects.some((s) => s.toLowerCase().includes('art') || s.includes('Design')) ||
-      hobbies.some((h) => h.toLowerCase().includes('sketch') || h.toLowerCase().includes('story')))
-      ? 'Analytical-Creative Bridge'
-      : 'Curious Systems Explorer';
 
   return (
     <div className="space-y-6">
@@ -108,7 +114,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
               First Contact: Let&apos;s Map Your Story &amp; Headspace
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Not a test, and nothing here locks you in. Share what makes you curious—and how career decisions feel right now—so Dr. Sarah can tailor your possibilities calmly.
+              Not a test, and nothing here locks you in. Share what makes you curious in your own words—so {ecr.learner.companionName || 'Dr. Hoot'} · your AI Career Doctor can craft Zone 2 (Career Village) around the real you.
             </p>
           </div>
 
@@ -205,6 +211,10 @@ export const LearnerFirstContactWizard: React.FC = () => {
           setRecordedHopes={setRecordedHopes}
           quote={quote}
           setQuote={setQuote}
+          fearVoiceNotes={fearVoiceNotes}
+          setFearVoiceNotes={setFearVoiceNotes}
+          hopeVoiceNotes={hopeVoiceNotes}
+          setHopeVoiceNotes={setHopeVoiceNotes}
           onBackToStep1={() => setStep(1)}
           onCompleteStep2={() => {
             if (selectedMood) {
@@ -250,6 +260,41 @@ export const LearnerFirstContactWizard: React.FC = () => {
             </div>
           )}
 
+          {aiDoctorSyncing && (
+            <div className="flex items-center gap-2.5 rounded-xl border border-teal-300 bg-teal-50 px-4 py-3 text-xs font-semibold text-teal-900">
+              <Sparkles className="h-4 w-4 animate-pulse text-teal-600" />
+              <span>
+                {aiDoctorStatusMessage ||
+                  'Dr. Hoot · AI Career Doctor is analyzing your independent story...'}
+              </span>
+            </div>
+          )}
+
+          {aiDoctorGuidance && !aiDoctorSyncing && (
+            <section className="rounded-2xl border border-teal-200 bg-teal-50/70 p-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-1 font-game text-[11px] font-bold uppercase tracking-wider text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {ecr.learner.companionName || 'Dr. Hoot'} · AI Career Doctor Guidance
+                </span>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200">
+                  Zone 2 &amp; Support Unlocked!
+                </span>
+              </div>
+              <h3 className="mt-2.5 font-display text-lg font-bold text-slate-900">
+                {aiDoctorGuidance.headline}
+              </h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                {aiDoctorGuidance.message}
+              </p>
+              {aiDoctorGuidance.followUpPrompt && (
+                <p className="mt-2.5 rounded-xl border border-teal-200/80 bg-white/80 px-3.5 py-2 text-xs font-medium text-teal-900">
+                  {aiDoctorGuidance.followUpPrompt}
+                </p>
+              )}
+            </section>
+          )}
+
           <section className="overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-xs">
             {/* Profile Banner */}
             <div className="border-b border-teal-100 bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-600 p-6 text-white">
@@ -268,13 +313,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   </div>
                   <div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
-                      <Sparkles className="h-3 w-3" /> Baseline Learner Profile
+                      <Sparkles className="h-3 w-3" /> Zone 1 · Hero Origin Profile
                     </span>
                     <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">
-                      {ecr.learner.name} · {derivedArchetype}
+                      {ecr.learner.name}
                     </h2>
                     <p className="text-xs text-teal-100">
-                      {ecr.learner.grade} · {ecr.learner.school} · Mood:{' '}
+                      {ecr.learner.grade}
+                      {ecr.learner.school ? ` · ${ecr.learner.school}` : ''} · Mood:{' '}
                       {emotionalMapping.selectedMood || 'Not set yet'}
                     </p>
                   </div>

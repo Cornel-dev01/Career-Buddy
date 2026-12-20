@@ -133,6 +133,10 @@ interface EmotionalMappingWizardProps {
   setRecordedHopes: (v: string[]) => void;
   quote: string;
   setQuote: (v: string) => void;
+  fearVoiceNotes: VoiceNoteClip[];
+  setFearVoiceNotes: React.Dispatch<React.SetStateAction<VoiceNoteClip[]>>;
+  hopeVoiceNotes: VoiceNoteClip[];
+  setHopeVoiceNotes: React.Dispatch<React.SetStateAction<VoiceNoteClip[]>>;
   onBackToStep1: () => void;
   onCompleteStep2: () => void;
 }
@@ -152,6 +156,10 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
   setRecordedHopes,
   quote,
   setQuote,
+  fearVoiceNotes,
+  setFearVoiceNotes,
+  hopeVoiceNotes,
+  setHopeVoiceNotes,
   onBackToStep1,
   onCompleteStep2,
 }) => {
@@ -159,8 +167,6 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
   const [stage, setStage] = useState<MindStageId>(1);
   const [fearInput, setFearInput] = useState('');
   const [hopeInput, setHopeInput] = useState('');
-  const [fearVoiceNotes, setFearVoiceNotes] = useState<VoiceNoteClip[]>([]);
-  const [hopeVoiceNotes, setHopeVoiceNotes] = useState<VoiceNoteClip[]>([]);
   const [isFinishing, setIsFinishing] = useState(false);
 
   useEffect(() => {

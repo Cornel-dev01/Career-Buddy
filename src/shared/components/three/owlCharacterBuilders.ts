@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CompanionCosmeticId } from '../../types/ecr';
 
 /* ------------------------------------------------------------------ */
 /* Shared deterministic math & Sobel tangent-space normal generator    */
@@ -1828,6 +1829,230 @@ export function createOwlRigLibrary(maxAniso: number): OwlRigLibrary {
   };
 
   return { buildStage, setThemeLighting, dispose };
+}
+
+/**
+ * Mounts Buddy Shop RPG cosmetics onto any of the 6 3D Owl growth stages
+ * (including Phase 1 Egg in nest).
+ */
+export function attachCosmeticToOwl(
+  handle: AnimatedOwlHandle,
+  cosmeticId?: CompanionCosmeticId
+): (() => void) | null {
+  if (!cosmeticId || cosmeticId === 'default') return null;
+
+  const group = new THREE.Group();
+  group.name = 'cb-owl-cosmetic';
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+  const track = <T extends THREE.BufferGeometry>(g: T): T => {
+    geos.push(g);
+    return g;
+  };
+  const trackMat = <T extends THREE.Material>(m: T): T => {
+    mats.push(m);
+    return m;
+  };
+
+  const isEgg = handle.animType === 'egg';
+  let parent: THREE.Object3D = handle.headGroup ?? handle.eggMesh ?? handle.root;
+
+  if (cosmeticId === 'scholar_cap') {
+    const capMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.45,
+        metalness: 0.2,
+      })
+    );
+    const trimMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.45,
+        roughness: 0.3,
+        metalness: 0.5,
+      })
+    );
+    const goldMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.35,
+        roughness: 0.25,
+        metalness: 0.7,
+      })
+    );
+
+    const skullCap = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.24, 0.29, 0.14, 16)),
+      capMat
+    );
+    const board = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.68, 0.045, 0.68)),
+      capMat
+    );
+    board.position.y = 0.09;
+    board.rotation.y = Math.PI / 4;
+
+    const rim = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.71, 0.02, 0.71)),
+      trimMat
+    );
+    rim.position.y = 0.07;
+    rim.rotation.y = Math.PI / 4;
+
+    const button = new THREE.Mesh(
+      track(new THREE.SphereGeometry(0.045, 10, 10)),
+      goldMat
+    );
+    button.position.y = 0.125;
+
+    const tassel = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.015, 0.032, 0.24, 8)),
+      goldMat
+    );
+    tassel.position.set(0.26, -0.02, 0.18);
+    tassel.rotation.z = -0.25;
+
+    group.add(skullCap, board, rim, button, tassel);
+    if (isEgg) {
+      group.position.set(0, 0.62, 0);
+      group.rotation.z = -0.14;
+      group.scale.setScalar(0.85);
+    } else {
+      const crownY = handle.phaseIndex === 1 ? 0.47 : handle.phaseIndex === 2 ? 0.5 : 0.52;
+      group.position.set(0, crownY, -0.02);
+      group.rotation.x = -0.08;
+    }
+  } else if (cosmeticId === 'cyber_visor') {
+    const visorMat = trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x22d3ee,
+        emissive: 0x06b6d4,
+        emissiveIntensity: 0.75,
+        roughness: 0.12,
+        metalness: 0.3,
+        transparent: true,
+        opacity: 0.62,
+      })
+    );
+    const frameMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        roughness: 0.3,
+        metalness: 0.85,
+      })
+    );
+
+    if (isEgg) {
+      const ring = new THREE.Mesh(
+        track(new THREE.TorusGeometry(0.45, 0.032, 12, 36)),
+        visorMat
+      );
+      ring.rotation.x = Math.PI / 2;
+      const trim = new THREE.Mesh(
+        track(new THREE.TorusGeometry(0.47, 0.015, 8, 36)),
+        frameMat
+      );
+      trim.rotation.x = Math.PI / 2;
+      group.add(ring, trim);
+      group.position.set(0, 0.12, 0);
+    } else {
+      const shield = new THREE.Mesh(
+        track(
+          new THREE.CylinderGeometry(
+            0.52,
+            0.52,
+            0.2,
+            24,
+            1,
+            true,
+            -Math.PI * 0.34,
+            Math.PI * 0.68
+          )
+        ),
+        visorMat
+      );
+      const topBar = new THREE.Mesh(
+        track(new THREE.TorusGeometry(0.525, 0.018, 8, 28, Math.PI * 0.7)),
+        frameMat
+      );
+      topBar.rotation.x = Math.PI / 2;
+      topBar.rotation.z = -Math.PI * 0.85;
+      topBar.position.y = 0.1;
+
+      group.add(shield, topBar);
+      group.position.set(0, 0.05, 0.12);
+    }
+  } else if (cosmeticId === 'golden_halo') {
+    const haloMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.7,
+        roughness: 0.18,
+        metalness: 0.9,
+      })
+    );
+    const halo = new THREE.Mesh(
+      track(new THREE.TorusGeometry(0.36, 0.032, 12, 36)),
+      haloMat
+    );
+    halo.rotation.x = Math.PI / 2;
+    group.add(halo);
+    group.userData.spinRole = 'halo';
+    if (isEgg) {
+      group.position.set(0, 0.78, 0);
+    } else {
+      const haloY = handle.phaseIndex === 1 ? 0.62 : 0.68;
+      group.position.set(0, haloY, 0);
+    }
+  } else if (cosmeticId === 'nebula_aura') {
+    parent = handle.root;
+    const auraMat1 = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xa855f7,
+        emissive: 0x9333ea,
+        emissiveIntensity: 0.85,
+        roughness: 0.2,
+        metalness: 0.4,
+        transparent: true,
+        opacity: 0.78,
+      })
+    );
+    const auraMat2 = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x22d3ee,
+        emissiveIntensity: 0.8,
+        roughness: 0.2,
+        metalness: 0.4,
+        transparent: true,
+        opacity: 0.7,
+      })
+    );
+    const ring1 = new THREE.Mesh(
+      track(new THREE.TorusGeometry(0.82, 0.022, 10, 44)),
+      auraMat1
+    );
+    ring1.rotation.set(Math.PI * 0.42, 0.28, 0);
+    const ring2 = new THREE.Mesh(
+      track(new THREE.TorusGeometry(0.94, 0.018, 10, 44)),
+      auraMat2
+    );
+    ring2.rotation.set(-Math.PI * 0.36, -0.32, 0.4);
+    group.add(ring1, ring2);
+    group.position.set(0, isEgg ? 0.72 : 1.05, 0);
+    group.userData.spinRole = 'aura';
+  }
+
+  parent.add(group);
+  return () => {
+    parent.remove(group);
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+  };
 }
 
 /* ------------------------------------------------------------------ */

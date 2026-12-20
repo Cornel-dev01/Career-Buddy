@@ -1704,7 +1704,7 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-[#dce5ec] shadow-lg">
+    <div className="relative overflow-hidden rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-lg">
       <div className="pointer-events-none absolute left-4 top-3 z-10 flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-white/90 px-3.5 py-1 font-game text-[11px] font-bold uppercase tracking-wider text-teal-800 shadow-xs backdrop-blur-md">
           Career Village Diorama · Click Any House to Explore

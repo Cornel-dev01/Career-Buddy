@@ -1377,7 +1377,7 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
   }
 
   return (
-    <div className="relative h-[410px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[#0c121b] shadow-xl">
+    <div className="relative h-[410px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl">
       <ThreeCanvasBase onMountScene={onMountScene} className="h-full w-full" />
 
       {/* Top-Left Inspect Card (Theme-Aware & High-Contrast) */}

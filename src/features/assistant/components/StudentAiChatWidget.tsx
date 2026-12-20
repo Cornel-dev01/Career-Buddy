@@ -20,8 +20,8 @@ export const StudentAiChatWidget: React.FC = () => {
   const [isThinking, setIsThinking] = useState(false);
 
   const safeContext = useMemo(
-    () => buildSafeLearnerContext(ecr, rewards.totalPoints, activeSection),
-    [ecr, rewards.totalPoints, activeSection]
+    () => buildSafeLearnerContext(ecr, rewards, activeSection),
+    [ecr, rewards, activeSection]
   );
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [

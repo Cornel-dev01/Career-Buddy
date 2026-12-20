@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useMockStore } from '../../../shared/store/mockStore';
 import { PrivateClinicalNote } from '../../../shared/types/ecr';
+import { A2A_AGENT_CARDS } from '../../../shared/a2a';
 import { EmotionalGauge } from './EmotionalGauge';
 
 const RISK_STYLES: Record<PrivateClinicalNote['riskTag'], string> = {
@@ -23,10 +24,18 @@ const RISK_STYLES: Record<PrivateClinicalNote['riskTag'], string> = {
 };
 
 export const DoctorEcrPatientView: React.FC = () => {
-  const { ecr, addDiscoveryClinicalNote, deleteDiscoveryClinicalNote } =
-    useMockStore();
+  const {
+    ecr,
+    aiDoctorSyncing,
+    syncDiscoveryWithAiDoctor,
+    addDiscoveryClinicalNote,
+    deleteDiscoveryClinicalNote,
+  } = useMockStore();
   const { learner, discovery } = ecr;
   const { intake, emotionalMapping, privateClinicalNotes } = discovery;
+  const evidenceLedger = ecr.evidenceLedger ?? [];
+  const a2aTasks = ecr.a2aTaskHistory ?? [];
+  const [showA2APanel, setShowA2APanel] = useState(false);
 
   const [category, setCategory] =
     useState<PrivateClinicalNote['category']>('Discovery Intake');
@@ -83,12 +92,90 @@ export const DoctorEcrPatientView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowA2APanel((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-50"
+            >
+              <Stars className="h-3.5 w-3.5 text-indigo-600" />
+              A2A Specialist Handoffs ({a2aTasks.length})
+            </button>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-semibold text-indigo-900">
               <Lock className="h-3.5 w-3.5 text-indigo-700" />
-              Clinician View: Dr. Sarah Chen
+              Clinician View: {learner.mentorName}
             </span>
           </div>
         </div>
+
+        {showA2APanel && (
+          <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-display text-sm font-bold text-indigo-950">
+                  AI Career Doctor · A2A Multi-Agent Oversight (Doctor-Only)
+                </p>
+                <p className="text-[11px] text-indigo-800 dark:text-indigo-200">
+                  Registered Agent Cards: {Object.keys(A2A_AGENT_CARDS).length} · Verbatim Student Evidence Entries: {evidenceLedger.length}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={aiDoctorSyncing}
+                onClick={() => void syncDiscoveryWithAiDoctor()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-50"
+              >
+                {aiDoctorSyncing ? 'Running A2A...' : 'Re-run A2A Synthesis'}
+              </button>
+            </div>
+
+            {a2aTasks.length === 0 ? (
+              <p className="mt-3 text-slate-600">
+                No A2A tasks recorded yet for this learner. Tasks appear automatically as the student submits independent Zone 1–4 reflections or when you click Re-run A2A Synthesis.
+              </p>
+            ) : (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {a2aTasks.slice(0, 6).map((task) => (
+                  <div
+                    key={task.id}
+                    className="rounded-xl border border-indigo-200/80 bg-white p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-indigo-900">
+                        {A2A_AGENT_CARDS[task.agentId]?.name ?? task.agentId}
+                      </span>
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                        {task.transportMode === 'http_backend'
+                          ? 'Live Backend A2A'
+                          : 'Local Dummy A2A'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-slate-600">{task.summary}</p>
+                    {task.delegatedTasks && task.delegatedTasks.length > 0 && (
+                      <p className="mt-1 text-[10px] text-slate-500">
+                        Delegated: {task.delegatedTasks.map((d) => d.agentId).join(' + ')}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {evidenceLedger.length > 0 && (
+              <div className="mt-3 border-t border-indigo-200/70 pt-3">
+                <p className="font-bold text-indigo-950">
+                  Latest Verbatim Student Evidence (Untampered Raw Voice)
+                </p>
+                <ul className="mt-1.5 space-y-1 text-[11px] text-slate-700">
+                  {evidenceLedger.slice(0, 4).map((ev) => (
+                    <li key={ev.id}>
+                      <strong>[{ev.stageId}] {ev.promptLabel}:</strong> &ldquo;{ev.rawText}&rdquo;
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Anxiety / Confidence / Clarity Gauges */}
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -338,7 +425,7 @@ export const DoctorEcrPatientView: React.FC = () => {
 
             {/* Saved Notes Feed */}
             <div className="mt-4 space-y-2.5">
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-indigo-900/70">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200">
                 <span>Session Log ({privateClinicalNotes.length})</span>
                 <span className="inline-flex items-center gap-1">
                   <ShieldAlert className="h-3 w-3" /> Confidential
