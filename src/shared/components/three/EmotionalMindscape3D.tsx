@@ -168,15 +168,195 @@ function createGlowSpriteTexture(innerColor: string, outerRgba: string): THREE.C
   return tex;
 }
 
-/** Subtle mood-to-crystal color mapping for gentle emotional resonance. */
-function getMoodCrystalColor(mood: string): number {
+interface MoodWeatherProfile {
+  crystalHex: number;
+  skyLightHex: number;
+  skyDarkHex: number;
+  cloudTintHex: number;
+  moteHex: number;
+  spinSpeed: number;
+  tiltAmp: number;
+  floatOffset: number;
+  bobAmp: number;
+  shiverAmp: number;
+  fogBoost: number;
+  cloudPull: number;
+  cloudOpacityBoost: number;
+  cloudDriftSpeed: number;
+  rainForce: number; // 0..1 baseline rain intensity even at low anxiety
+  lightningChance: number; // 0..1 soft distant cloud flash
+  moteRiseSpeed: number;
+  moteSwirlSpeed: number;
+  gearMul: number;
+  lanternSpeed: number;
+  sunMul: number;
+  haloMode: 'none' | 'sunrise' | 'aurora';
+}
+
+const DEFAULT_MOOD_PROFILE: MoodWeatherProfile = {
+  crystalHex: 0x2dd4bf,
+  skyLightHex: 0x3b6f93,
+  skyDarkHex: 0x0b1628,
+  cloudTintHex: 0xf1f5f9,
+  moteHex: 0xe0f2fe,
+  spinSpeed: 0.45,
+  tiltAmp: 0.06,
+  floatOffset: 0,
+  bobAmp: 0.1,
+  shiverAmp: 0,
+  fogBoost: 0,
+  cloudPull: 0,
+  cloudOpacityBoost: 0,
+  cloudDriftSpeed: 0.03,
+  rainForce: 0,
+  lightningChance: 0,
+  moteRiseSpeed: 0.22,
+  moteSwirlSpeed: 0.14,
+  gearMul: 1,
+  lanternSpeed: 0.11,
+  sunMul: 1,
+  haloMode: 'none',
+};
+
+/** Rich per-mood 3D weather & crystal choreography so every mood visibly transforms the sanctuary. */
+function getMoodWeatherProfile(mood: string): MoodWeatherProfile {
   const m = mood.toLowerCase();
-  if (m.includes('hopeful') || m.includes('quietly')) return 0x38bdf8;
-  if (m.includes('curious') || m.includes('busy')) return 0x2dd4bf;
-  if (m.includes('pressure') || m.includes('stressed')) return 0x818cf8;
-  if (m.includes('foggy') || m.includes('unsure')) return 0x67e8f9;
-  if (m.includes('calm') || m.includes('ready')) return 0x34d399;
-  return 0x2dd4bf;
+  // 1. Quietly Hopeful -> Golden Sunrise
+  if (m.includes('hopeful') || m.includes('quietly')) {
+    return {
+      crystalHex: 0xfbbf24,
+      skyLightHex: 0x4d7ea8,
+      skyDarkHex: 0x1a1e38,
+      cloudTintHex: 0xfef3c7,
+      moteHex: 0xfde68a,
+      spinSpeed: 0.55,
+      tiltAmp: 0.08,
+      floatOffset: 0.28,
+      bobAmp: 0.14,
+      shiverAmp: 0,
+      fogBoost: -0.002,
+      cloudPull: -0.9,
+      cloudOpacityBoost: -0.1,
+      cloudDriftSpeed: 0.04,
+      rainForce: 0,
+      lightningChance: 0,
+      moteRiseSpeed: 0.42,
+      moteSwirlSpeed: 0.2,
+      gearMul: 1.05,
+      lanternSpeed: 0.14,
+      sunMul: 1.32,
+      haloMode: 'sunrise',
+    };
+  }
+  // 2. Curious & Busy -> Breezy Swirl
+  if (m.includes('curious') || m.includes('busy') || m.includes('overwhelmed')) {
+    return {
+      crystalHex: 0x22d3ee,
+      skyLightHex: 0x2b7a9b,
+      skyDarkHex: 0x0b2238,
+      cloudTintHex: 0xe0f2fe,
+      moteHex: 0x67e8f9,
+      spinSpeed: 1.65,
+      tiltAmp: 0.26,
+      floatOffset: 0.18,
+      bobAmp: 0.18,
+      shiverAmp: 0,
+      fogBoost: 0,
+      cloudPull: 0.25,
+      cloudOpacityBoost: 0.05,
+      cloudDriftSpeed: 0.14,
+      rainForce: 0,
+      lightningChance: 0,
+      moteRiseSpeed: 0.36,
+      moteSwirlSpeed: 0.72,
+      gearMul: 2.15,
+      lanternSpeed: 0.34,
+      sunMul: 1.12,
+      haloMode: 'none',
+    };
+  }
+  // 3. Feeling Pressure -> Storm Front
+  if (m.includes('pressure') || m.includes('stressed') || m.includes('comparison')) {
+    return {
+      crystalHex: 0x6366f1,
+      skyLightHex: 0x334155,
+      skyDarkHex: 0x111827,
+      cloudTintHex: 0x64748b,
+      moteHex: 0xa5b4fc,
+      spinSpeed: 0.24,
+      tiltAmp: 0.05,
+      floatOffset: -0.24,
+      bobAmp: 0.05,
+      shiverAmp: 0.032,
+      fogBoost: 0.006,
+      cloudPull: 1.35,
+      cloudOpacityBoost: 0.24,
+      cloudDriftSpeed: 0.075,
+      rainForce: 0.58,
+      lightningChance: 1,
+      moteRiseSpeed: 0.1,
+      moteSwirlSpeed: 0.26,
+      gearMul: 0.55,
+      lanternSpeed: 0.07,
+      sunMul: 0.62,
+      haloMode: 'none',
+    };
+  }
+  // 4. Foggy & Unsure -> Misty Fog
+  if (m.includes('foggy') || m.includes('unsure') || m.includes('uncertain')) {
+    return {
+      crystalHex: 0xa78bfa,
+      skyLightHex: 0x64748b,
+      skyDarkHex: 0x1e1b2e,
+      cloudTintHex: 0xd8d4e8,
+      moteHex: 0xddd6fe,
+      spinSpeed: 0.16,
+      tiltAmp: 0.1,
+      floatOffset: -0.08,
+      bobAmp: 0.07,
+      shiverAmp: 0,
+      fogBoost: 0.019,
+      cloudPull: 0.95,
+      cloudOpacityBoost: 0.2,
+      cloudDriftSpeed: 0.018,
+      rainForce: 0,
+      lightningChance: 0,
+      moteRiseSpeed: 0.06,
+      moteSwirlSpeed: 0.06,
+      gearMul: 0.42,
+      lanternSpeed: 0.05,
+      sunMul: 0.72,
+      haloMode: 'none',
+    };
+  }
+  // 5. Calm & Ready -> Clear Aurora
+  if (m.includes('calm') || m.includes('ready')) {
+    return {
+      crystalHex: 0x10b981,
+      skyLightHex: 0x256d7b,
+      skyDarkHex: 0x071f26,
+      cloudTintHex: 0xd1fae5,
+      moteHex: 0x6ee7b7,
+      spinSpeed: 0.36,
+      tiltAmp: 0.04,
+      floatOffset: 0.22,
+      bobAmp: 0.09,
+      shiverAmp: 0,
+      fogBoost: -0.004,
+      cloudPull: -1.35,
+      cloudOpacityBoost: -0.18,
+      cloudDriftSpeed: 0.02,
+      rainForce: 0,
+      lightningChance: 0,
+      moteRiseSpeed: 0.24,
+      moteSwirlSpeed: 0.12,
+      gearMul: 0.9,
+      lanternSpeed: 0.1,
+      sunMul: 1.18,
+      haloMode: 'aurora',
+    };
+  }
+  return DEFAULT_MOOD_PROFILE;
 }
 
 export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
@@ -838,6 +1018,25 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
       );
       scene.add(new THREE.Points(moteGeo, moteMat));
 
+      // Mood-Reactive Expanding Aura Ring (Sunrise Golden Pulse / Calm Emerald Aurora)
+      const moodHaloMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          map: rippleTex,
+          color: 0xfde68a,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        })
+      );
+      const moodHalo = new THREE.Mesh(
+        trackGeo(new THREE.PlaneGeometry(5.6, 5.6)).rotateX(-Math.PI / 2),
+        moodHaloMat
+      );
+      moodHalo.position.y = 2.35;
+      scene.add(moodHalo);
+
       // Serene Clear-Sky Finale Halo
       const finaleHaloMat = trackMat(
         new THREE.MeshBasicMaterial({
@@ -885,12 +1084,18 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
       const clock = new THREE.Clock();
       const targetCrystalColor = new THREE.Color();
       const targetCloudTint = new THREE.Color();
+      const targetSkyColor = new THREE.Color();
+      const targetMoteColor = new THREE.Color();
+      let crystalSpinAngle = 0;
+      let cloudOrbitAngle = 0;
+      let lanternOrbitAngle = 0;
 
       const animate = () => {
         frameId = requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.getElapsedTime();
         const st = stateRef.current;
+        const moodProfile = getMoodWeatherProfile(st.selectedMood);
 
         const isFinale = finaleTimerRef.current > 0;
         if (isFinale) {
@@ -908,13 +1113,31 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
         const effectiveConfidence = isFinale ? 10 : st.confidenceLevel;
         const anxietyRatio = Math.max(0, (effectiveAnxiety - 2) / 8);
 
-        // Serene sky & ocean fog shift smoothly with Anxiety + active theme
-        const calmHex = isHalloween ? 0x1a0f2e : isDark ? 0x0b1628 : 0x3b6f93;
+        // Sky, lighting & atmospheric fog transform dramatically with active Mood + Anxiety
+        const baseSkyHex = isHalloween
+          ? 0x1a0f2e
+          : isDark
+          ? moodProfile.skyDarkHex
+          : moodProfile.skyLightHex;
         const stormHex = isHalloween ? 0x27123d : isDark ? 0x161d36 : 0x475569;
-        skyColor.setHex(calmHex).lerp(new THREE.Color(stormHex), anxietyRatio * 0.72);
+        targetSkyColor.setHex(baseSkyHex).lerp(new THREE.Color(stormHex), anxietyRatio * 0.52);
+        skyColor.lerp(targetSkyColor, 0.05);
         scene.background = skyColor;
         fog.color.copy(skyColor);
-        fog.density = 0.011 + (10 - effectiveClarity) * 0.0014;
+
+        const targetFogDensity = Math.max(
+          0.007,
+          0.011 + (10 - effectiveClarity) * 0.0012 + (isFinale ? -0.004 : moodProfile.fogBoost)
+        );
+        fog.density += (targetFogDensity - fog.density) * 0.05;
+
+        // Soft distant storm-cloud lightning shimmer on Feeling Pressure
+        const lightningPulse =
+          !isFinale && moodProfile.lightningChance > 0 && Math.sin(t * 2.7) > 0.94 && Math.sin(t * 17.3) > 0.55
+            ? 0.95
+            : 0;
+        const baseSun = (isDark ? 1.4 : 1.95) * (isFinale ? 1.25 : moodProfile.sunMul);
+        sunLight.intensity += (baseSun + lightningPulse - sunLight.intensity) * 0.12;
 
         // Gentle organic ocean wave undulation & slow shimmer drift
         const wPos = waterGeo.attributes.position;
@@ -938,26 +1161,53 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
         rippleRing2.scale.setScalar(0.92 + rip2 * 0.28);
         rippleRingMat2.opacity = Math.sin(rip2 * Math.PI) * 0.34;
 
-        // Central Faceted Prism Crystal (calm breathing float + mood color tint)
-        targetCrystalColor.setHex(getMoodCrystalColor(st.selectedMood));
-        prismOuterMat.color.lerp(targetCrystalColor, 0.04);
-        prismOuterMat.emissive.lerp(targetCrystalColor, 0.04);
-        crystalLight.color.lerp(targetCrystalColor, 0.04);
+        // Central Faceted Prism Crystal (expressive per-mood color, spin, tilt, shiver & height!)
+        targetCrystalColor.setHex(moodProfile.crystalHex);
+        prismOuterMat.color.lerp(targetCrystalColor, 0.06);
+        prismOuterMat.emissive.lerp(targetCrystalColor, 0.06);
+        crystalLight.color.lerp(targetCrystalColor, 0.06);
 
-        crystalGroup.rotation.y = t * 0.35;
-        crystalGroup.position.y =
-          2.28 + (effectiveConfidence / 10) * 0.28 + Math.sin(t * 1.65) * 0.1;
-        prismOuterMat.emissiveIntensity = 0.32 + (effectiveConfidence / 10) * 0.52;
-        crystalLight.intensity = 1.9 + (effectiveConfidence / 10) * 1.4;
+        crystalSpinAngle += dt * moodProfile.spinSpeed;
+        crystalGroup.rotation.y = crystalSpinAngle;
+        crystalGroup.rotation.x = Math.sin(t * 1.4) * moodProfile.tiltAmp;
+        crystalGroup.rotation.z =
+          Math.cos(t * 1.15) * moodProfile.tiltAmp +
+          (moodProfile.shiverAmp > 0 ? Math.sin(t * 26) * moodProfile.shiverAmp : 0);
+
+        const targetCrystalY =
+          2.28 +
+          moodProfile.floatOffset +
+          (effectiveConfidence / 10) * 0.26 +
+          Math.sin(t * 1.7) * moodProfile.bobAmp;
+        crystalGroup.position.y += (targetCrystalY - crystalGroup.position.y) * 0.08;
+        prismOuterMat.emissiveIntensity =
+          0.34 + (effectiveConfidence / 10) * 0.52 + lightningPulse * 0.35;
+        crystalLight.intensity = 2.0 + (effectiveConfidence / 10) * 1.4 + lightningPulse * 0.8;
+
+        // Mood Aura Ring (Golden Sunrise expanding pulse OR Clear Aurora hovering ring)
+        if (!isFinale && moodProfile.haloMode === 'sunrise') {
+          const pulse = (t * 0.45) % 1;
+          moodHaloMat.color.setHex(0xfde68a);
+          moodHaloMat.opacity = Math.sin(pulse * Math.PI) * 0.52;
+          moodHalo.scale.setScalar(0.65 + pulse * 1.05);
+          moodHalo.position.y = crystalGroup.position.y - 0.15 + pulse * 0.55;
+        } else if (!isFinale && moodProfile.haloMode === 'aurora') {
+          moodHaloMat.color.setHex(0x34d399);
+          moodHaloMat.opacity = 0.28 + Math.sin(t * 1.3) * 0.1;
+          moodHalo.scale.setScalar(1.08 + Math.sin(t * 0.9) * 0.08);
+          moodHalo.position.y = 3.85 + Math.sin(t * 0.8) * 0.14;
+        } else {
+          moodHaloMat.opacity *= 0.9;
+        }
 
         // Delicate Geodesic Sanctuary Dome (calm, airy, responsive to Confidence)
-        domeLines.rotation.y = -t * 0.08;
-        domeGlass.rotation.y = -t * 0.08;
+        domeLines.rotation.y = -t * (0.06 + moodProfile.spinSpeed * 0.06);
+        domeGlass.rotation.y = domeLines.rotation.y;
         domeLineMat.opacity = 0.24 + (effectiveConfidence / 10) * 0.4;
         domeGlassMat.opacity = 0.03 + (effectiveConfidence / 10) * 0.07;
 
-        // Interlocking Brass Mind Dial Gears (subtle highlight on Stage 2)
-        const gearSpeedMul = 0.65 + (effectiveClarity / 10) * 0.7;
+        // Interlocking Brass Mind Dial Gears (responsive to Clarity + Mood energy)
+        const gearSpeedMul = (0.65 + (effectiveClarity / 10) * 0.7) * moodProfile.gearMul;
         brassGearMat.emissiveIntensity = st.activeStage === 2 ? 0.38 : 0.16;
         gears.forEach((g) => {
           g.mesh.rotation.y += dt * g.speed * gearSpeedMul * g.dir;
@@ -969,14 +1219,15 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
         bioAmethystMat.emissiveIntensity = bioIntensity * 0.88;
         mushCapMat.emissiveIntensity = 0.45 + Math.sin(t * 1.4 + 1) * 0.14;
 
-        // Floating Warm Hope Lanterns (at least 3 serene lanterns; more as Hopes are added)
+        // Floating Warm Hope Lanterns (orbit speed responds to breezy vs calm moods)
         const visibleLanterns = Math.max(3, Math.min(8, 3 + st.hopesCount + (isFinale ? 2 : 0)));
         const stage4Lift = st.activeStage === 4 ? 0.32 : 0;
+        lanternOrbitAngle += dt * moodProfile.lanternSpeed;
         lanternBodyMat.emissiveIntensity = st.activeStage === 4 ? 1.65 : 1.25;
         lanterns.forEach((l, idx) => {
           l.group.visible = idx < visibleLanterns;
           if (l.group.visible) {
-            const ang = l.baseAngle + t * 0.11;
+            const ang = l.baseAngle + lanternOrbitAngle;
             const r = l.radius + Math.sin(t * 0.6 + l.phase) * 0.15;
             l.group.position.set(
               Math.cos(ang) * r,
@@ -987,24 +1238,37 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
           }
         });
         lanternWarmLight.position.set(
-          Math.cos(t * 0.11 + 0.5) * 3.1,
+          Math.cos(lanternOrbitAngle + 0.5) * 3.1,
           2.6 + stage4Lift,
-          Math.sin(t * 0.11 + 0.5) * 3.1
+          Math.sin(lanternOrbitAngle + 0.5) * 3.1
         );
 
-        // Soft Organic Billowing Flank Clouds (shift gently with Anxiety, Worries & Stage 3)
-        const fearPull = Math.min(1, st.fearsCount * 0.18 + anxietyRatio * 0.7);
-        const cloudRadiusBase = isFinale ? 9.4 : 6.7 - fearPull * 1.25;
+        // Soft Organic Billowing Flank Clouds (react strongly to active Mood, Anxiety & Worries)
+        const fearPull = Math.min(1.4, st.fearsCount * 0.18 + anxietyRatio * 0.6 + moodProfile.cloudPull * 0.55);
+        const cloudRadiusBase = isFinale ? 9.4 : Math.max(4.6, Math.min(8.6, 6.7 - fearPull * 1.2));
         targetCloudTint
-          .setHex(isDark ? 0xcbd5e1 : 0xf1f5f9)
-          .lerp(new THREE.Color(0x64748b), anxietyRatio * 0.65);
-        cloudSpriteMat.color.copy(targetCloudTint);
-        cloudSpriteMat.opacity = isFinale
+          .setHex(moodProfile.cloudTintHex)
+          .lerp(new THREE.Color(0x64748b), anxietyRatio * 0.45);
+        if (lightningPulse > 0) {
+          targetCloudTint.lerp(new THREE.Color(0xe0e7ff), 0.55);
+        }
+        cloudSpriteMat.color.lerp(targetCloudTint, 0.08);
+        const targetCloudOp = isFinale
           ? 0.22
-          : Math.min(0.76, 0.42 + anxietyRatio * 0.26 + (st.activeStage === 3 ? 0.08 : 0));
+          : Math.max(
+              0.2,
+              Math.min(
+                0.86,
+                0.44 +
+                  anxietyRatio * 0.24 +
+                  moodProfile.cloudOpacityBoost +
+                  (st.activeStage === 3 ? 0.08 : 0)
+              )
+            );
+        cloudSpriteMat.opacity += (targetCloudOp - cloudSpriteMat.opacity) * 0.06;
 
+        cloudOrbitAngle += dt * moodProfile.cloudDriftSpeed;
         cloudSprites.forEach((cs) => {
-          // Graceful crescent arc flanking each side of the island
           const arcAngle =
             cs.armSide > 0
               ? -0.85 + cs.tParam * 2.05
@@ -1012,29 +1276,33 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
           const drift = Math.sin(t * 0.22 + cs.phase) * 0.16;
           const r = cloudRadiusBase + Math.sin(cs.tParam * Math.PI) * 0.85 + drift;
           cs.sprite.position.set(
-            Math.cos(arcAngle + t * 0.03) * r,
+            Math.cos(arcAngle + cloudOrbitAngle) * r,
             cs.baseY + Math.sin(t * 0.55 + cs.phase) * 0.18,
-            Math.sin(arcAngle + t * 0.03) * r
+            Math.sin(arcAngle + cloudOrbitAngle) * r
           );
         });
 
-        // Soft rain mist only when Anxiety >= 6
-        if (effectiveAnxiety >= 6 && !isFinale) {
-          rainMat.opacity = ((effectiveAnxiety - 5) / 5) * 0.45;
+        // Rain showers driven by EITHER Storm Front mood OR Anxiety >= 6
+        const anxietyRain = effectiveAnxiety >= 6 ? ((effectiveAnxiety - 5) / 5) * 0.45 : 0;
+        const rainTarget = isFinale ? 0 : Math.max(moodProfile.rainForce, anxietyRain);
+        rainMat.opacity += (rainTarget - rainMat.opacity) * 0.08;
+        if (rainMat.opacity > 0.01) {
+          const fallSpeed = 5.4 + rainTarget * 4.2;
           for (let i = 0; i < RAIN_COUNT; i++) {
-            rainPos[i * 3 + 1] -= dt * (5.2 + effectiveAnxiety * 0.45);
+            rainPos[i * 3 + 1] -= dt * fallSpeed;
             if (rainPos[i * 3 + 1] < -0.2) rainPos[i * 3 + 1] = 7.4;
           }
           rainGeo.attributes.position.needsUpdate = true;
-        } else {
-          rainMat.opacity = 0;
         }
 
-        // Drifting Starlight / Bioluminescent Motes
+        // Drifting Starlight / Bioluminescent Motes (color & swirl respond to active Mood!)
+        targetMoteColor.setHex(moodProfile.moteHex);
+        moteMat.color.lerp(targetMoteColor, 0.06);
         for (let i = 0; i < MOTE_COUNT; i++) {
-          motePos[i * 3 + 1] += dt * 0.22;
+          motePos[i * 3 + 1] += dt * moodProfile.moteRiseSpeed;
           if (motePos[i * 3 + 1] > 5.4) motePos[i * 3 + 1] = 0.55;
-          motePos[i * 3] += Math.sin(t * 0.65 + motePhases[i]) * dt * 0.14;
+          motePos[i * 3] += Math.sin(t * 0.9 + motePhases[i]) * dt * moodProfile.moteSwirlSpeed;
+          motePos[i * 3 + 2] += Math.cos(t * 0.9 + motePhases[i]) * dt * moodProfile.moteSwirlSpeed;
         }
         moteGeo.attributes.position.needsUpdate = true;
 

@@ -179,7 +179,7 @@ export const AppShell: React.FC = () => {
         )}
 
         {/* Main Content Canvas */}
-        <main className="min-w-0 flex-1 px-4 py-5 transition-all duration-300 sm:px-6 lg:px-8 xl:px-10">
+        <main className="min-w-0 flex-1 px-4 pt-5 pb-24 transition-all duration-300 sm:px-6 sm:pb-28 lg:px-8 xl:px-10">
           <div className="mx-auto w-full max-w-[1680px]">
             {renderSection()}
           </div>
