@@ -1,6 +1,15 @@
 import { getLevelProgress } from '../../shared/store/mockStore';
+import {
+  computeStageUnlocks,
+  getUnifiedModuleXp,
+} from '../../shared/game/progressionEngine';
 import { getOwlGrowthPhase } from '../../shared/components/three/owlGrowthPhases';
-import { ElectronicCareerRecord, NavSectionId } from '../../shared/types/ecr';
+import {
+  CareerMomentumState,
+  ECRStageId,
+  ElectronicCareerRecord,
+  NavSectionId,
+} from '../../shared/types/ecr';
 
 export interface AssistantActionLink {
   label: string;
@@ -26,10 +35,15 @@ export interface QuickPromptChip {
  */
 export interface SafeLearnerContext {
   preferredName: string;
+  companionName: string;
   grade: string;
   mentorName: string;
   activeSection: NavSectionId;
+  unlockedStages: ECRStageId[];
+  nextActiveStage: ECRStageId;
+  nextUnlockGoal: string;
   level: number;
+  isMaxLevel: boolean;
   levelTitle: string;
   xp: number;
   xpToNext: number;
@@ -68,11 +82,13 @@ export interface SafeLearnerContext {
 
 export function buildSafeLearnerContext(
   ecr: ElectronicCareerRecord,
-  xp: number,
+  rewards: CareerMomentumState,
   activeSection: NavSectionId
 ): SafeLearnerContext {
+  const xp = rewards.totalPoints;
   const levelInfo = getLevelProgress(xp);
   const owlPhase = getOwlGrowthPhase(levelInfo.level);
+  const unlocks = computeStageUnlocks(ecr, rewards, 'learner');
 
   const publishedCareers = ecr.diagnosis.publishedToLearner
     ? ecr.diagnosis.reports.map((r) => ({
@@ -87,7 +103,9 @@ export function buildSafeLearnerContext(
     : [];
 
   const modules = ecr.curriculum.growthPlanModules;
-  const nextMod = modules.find((m) => m.status !== 'completed');
+  const nextMod = modules.find(
+    (m) => unlocks.quarterUnlocks[m.quarter].unlocked && m.status !== 'completed'
+  );
   const completedModulesCount = modules.filter((m) => m.status === 'completed').length;
 
   const unlockedBadgesCount = ecr.graduation.achievements.filter((a) => a.unlocked).length;
@@ -95,13 +113,18 @@ export function buildSafeLearnerContext(
 
   return {
     preferredName: ecr.learner.preferredName || 'Explorer',
+    companionName: ecr.learner.companionName || 'Dr. Hoot',
     grade: ecr.learner.grade || 'High School',
-    mentorName: ecr.learner.mentorName || 'your Career Doctor',
+    mentorName: ecr.learner.mentorName || 'your AI Career Doctor',
     activeSection,
+    unlockedStages: unlocks.unlockedStages,
+    nextActiveStage: unlocks.nextActiveStage,
+    nextUnlockGoal: unlocks.nextUnlockGoal,
     level: levelInfo.level,
+    isMaxLevel: levelInfo.isMaxLevel,
     levelTitle: levelInfo.title,
     xp,
-    xpToNext: Math.max(0, levelInfo.nextLevelXp - levelInfo.currentLevelXp),
+    xpToNext: levelInfo.xpToNext,
     owlPhaseName: owlPhase.name,
     owlPhaseNum: owlPhase.num,
     hobbies: ecr.discovery.intake.hobbies.filter(Boolean),
@@ -114,12 +137,12 @@ export function buildSafeLearnerContext(
           title: nextMod.title,
           type: nextMod.type.replace('_', ' '),
           dueLabel: nextMod.dueLabel,
-          xpReward: nextMod.xpReward,
+          xpReward: getUnifiedModuleXp(nextMod.type),
         }
       : undefined,
     completedModulesCount,
     totalModulesCount: modules.length,
-    nextCheckin: ecr.checkins.nextScheduledSession
+    nextCheckin: ecr.checkins.nextScheduledSession?.date
       ? {
           date: ecr.checkins.nextScheduledSession.date,
           time: ecr.checkins.nextScheduledSession.time,
@@ -204,6 +227,30 @@ interface AssistantReply {
   action?: AssistantActionLink;
 }
 
+function safeActionIfUnlocked(
+  ctx: SafeLearnerContext,
+  action?: AssistantActionLink
+): AssistantActionLink | undefined {
+  if (!action) return undefined;
+  const stageIds: NavSectionId[] = [
+    'discovery',
+    'diagnosis',
+    'curriculum',
+    'checkins',
+    'graduation',
+  ];
+  if (
+    stageIds.includes(action.section) &&
+    !ctx.unlockedStages.includes(action.section as ECRStageId)
+  ) {
+    return {
+      label: 'Go to Active Quest',
+      section: ctx.nextActiveStage,
+    };
+  }
+  return action;
+}
+
 function generateLocalYouthSafeReply(
   rawQuestion: string,
   ctx: SafeLearnerContext
@@ -216,23 +263,40 @@ function generateLocalYouthSafeReply(
       q
     )
   ) {
+    const canCheckin = ctx.unlockedStages.includes('checkins');
     return {
-      text: `Take a slow breath, ${ctx.preferredName} — it's completely normal to feel unsure about the future! You don't have to pick one forever-job today. Career Buddy is just a safe playground to test ideas one tiny step at a time. You can share how you're feeling in Emotional Mapping or chat it through with ${ctx.mentorName} at your next check-in.`,
-      action:
-        ctx.activeSection === 'discovery'
+      text: `Take a slow breath, ${ctx.preferredName} — it's completely normal to feel unsure about the future! You don't have to pick one forever-job today. Career Buddy is a safe playground to test ideas in your own words, one tiny step at a time.${
+        canCheckin
+          ? ' You can log a quick Mood Pulse in Mentor Check-In anytime.'
+          : ' Share how you feel in About Me (Emotional Mapping) and I will open Mentor Check-In support right away.'
+      }`,
+      action: safeActionIfUnlocked(
+        ctx,
+        canCheckin && ctx.activeSection === 'discovery'
           ? { label: 'Open Mentor Check-In', section: 'checkins' }
-          : { label: 'Open About Me', section: 'discovery' },
+          : { label: 'Open About Me', section: 'discovery' }
+      ),
     };
   }
 
-  // 2. Owl growth, XP, leveling, profile customization
-  if (/owl|level|xp|grow|phase|hatch|theme|color|spider|snow|profile|avatar|picture/.test(q)) {
-    const xpLine =
-      ctx.xpToNext > 0
-        ? `You're at Level ${ctx.level} (${ctx.xp} XP) — just ${ctx.xpToNext} more XP to reach Level ${ctx.level + 1}!`
-        : `You're at Level ${ctx.level} (${ctx.xp} XP) — awesome progress!`;
+  // 2. Unlocking zones / RPG progression
+  if (/lock|unlock|zone|next stage|how do i open/.test(q)) {
     return {
-      text: `Your Great Horned Owl is currently in Phase ${ctx.owlPhaseNum}: ${ctx.owlPhaseName}. ${xpLine} You earn XP naturally by completing About Me reflections, career quests, learning lessons, and check-ins. In My Profile, you can also pick from 8 color themes, falling animations, and upload a profile picture!`,
+      text: `${ctx.nextUnlockGoal} You currently have ${ctx.unlockedStages.length} of 5 RPG zones unlocked!`,
+      action: safeActionIfUnlocked(ctx, {
+        label: 'Continue Active Quest',
+        section: ctx.nextActiveStage,
+      }),
+    };
+  }
+
+  // 3. Owl growth, XP, leveling, profile customization
+  if (/owl|level|xp|grow|phase|hatch|theme|color|spider|snow|profile|avatar|picture/.test(q)) {
+    const xpLine = ctx.isMaxLevel
+      ? `You've reached Level 20 · MAX Vanguard (${ctx.xp} XP) — incredible journey!`
+      : `You're at Level ${ctx.level} (${ctx.xp} XP) — just ${ctx.xpToNext} more XP to reach Level ${ctx.level + 1}!`;
+    return {
+      text: `${ctx.companionName} is currently in Phase ${ctx.owlPhaseNum}: ${ctx.owlPhaseName}. ${xpLine} You earn XP naturally by completing About Me reflections, career mini-quests, Skill Academy lessons, and check-ins. You can also unlock Buddy Shop cosmetics and switch between all 8 color themes anytime!`,
       action:
         ctx.activeSection !== 'profile'
           ? { label: 'Go to My Profile', section: 'profile' }
@@ -240,35 +304,43 @@ function generateLocalYouthSafeReply(
     };
   }
 
-  // 3. What to do next / next step / stuck
+  // 4. What to do next / next step / stuck
   if (/next|what should i do|start|todo|to do|recommend|suggest|quest/.test(q)) {
     if (ctx.activeSection === 'home') {
       return {
-        text: 'A great first step is clicking Press Start to create your learner account, then exploring Stage 1 (About Me) so you can share your hobbies, favorite subjects, and dreams in your own words!',
+        text: 'Start by creating your Level 1 Hero in Character Creation Mode, then share your hobbies, subjects, and dreams in your own words in Zone 1 (About Me)!',
       };
     }
     if (!ctx.discoveryCompleted) {
       return {
-        text: `Your best next step is finishing Stage 1 (About Me), ${ctx.preferredName}! Add a few hobbies, favorite subjects, or record up to 4 quick voice notes so ${ctx.mentorName} can tailor your career paths.`,
+        text: `Your best next step is Zone 1 (About Me), ${ctx.preferredName}! Share your hobbies, subjects, dreams, or voice notes in your own words so I can craft your Zone 2 Career Village and unlock Mentor Check-In.`,
         action: { label: 'Open About Me', section: 'discovery' },
       };
     }
-    const careerWithTasks = ctx.publishedCareers.find((c) => c.pendingMicroTasks > 0);
-    if (careerWithTasks) {
+    if (!ctx.unlockedStages.includes('curriculum')) {
       return {
-        text: `Try one quick exploration quest under "${careerWithTasks.title}" (${careerWithTasks.pendingMicroTasks} mini-quest${careerWithTasks.pendingMicroTasks === 1 ? '' : 's'} left) — or jump into your next learning plan module to earn XP!`,
-        action: { label: 'Open Career Explorer', section: 'diagnosis' },
+        text: `Head into Zone 2 (Career Explorer), pick at least 1 Primary Path that sparks your curiosity, and try 1 short Mini-Quest to unlock Zone 3 (Skill Academy)!`,
+        action: safeActionIfUnlocked(ctx, {
+          label: 'Open Career Explorer',
+          section: 'diagnosis',
+        }),
       };
     }
     if (ctx.nextLearningModule) {
       return {
-        text: `Your next learning quest is "${ctx.nextLearningModule.title}" (${ctx.nextLearningModule.type}, +${ctx.nextLearningModule.xpReward} XP, ${ctx.nextLearningModule.dueLabel}). Knock that out to grow your owl!`,
-        action: { label: 'Open My Learning Plan', section: 'curriculum' },
+        text: `Your next Skill Academy quest is "${ctx.nextLearningModule.title}" (${ctx.nextLearningModule.type}, +${ctx.nextLearningModule.xpReward} XP, ${ctx.nextLearningModule.dueLabel}). Knock that out to grow ${ctx.companionName}!`,
+        action: safeActionIfUnlocked(ctx, {
+          label: 'Open My Learning Plan',
+          section: 'curriculum',
+        }),
       };
     }
     return {
-      text: `You're doing brilliantly! Check your Trophy Case to polish your CV, review your ${ctx.unlockedBadgesCount} unlocked badges, or explore saved bursaries and programs.`,
-      action: { label: 'Open Trophy Case', section: 'graduation' },
+      text: `${ctx.nextUnlockGoal}`,
+      action: safeActionIfUnlocked(ctx, {
+        label: 'Open Trophy Case',
+        section: 'graduation',
+      }),
     };
   }
 
@@ -291,16 +363,18 @@ function generateLocalYouthSafeReply(
         .map((c) => `${c.title} (${c.matchScore}% match)`)
         .join(', ');
       return {
-        text: `Your current published career matches are: ${topList}. Click any pavilion in Career Explorer to inspect a day-in-the-life, salary outlook, required subjects, and short hands-on mini-quests!`,
-        action:
+        text: `Your current tailored career matches are: ${topList}. Click any pavilion in Career Explorer to inspect a day-in-the-life, salary outlook, required subjects, and short hands-on mini-quests!`,
+        action: safeActionIfUnlocked(
+          ctx,
           ctx.activeSection !== 'diagnosis'
             ? { label: 'Open Career Explorer', section: 'diagnosis' }
-            : undefined,
+            : undefined
+        ),
       };
     }
     return {
-      text: `Once you share your interests in About Me and ${ctx.mentorName} publishes your matches, Career Explorer will show tailored career paths with day-in-the-life previews and mini-quests.`,
-      action: { label: 'Open Career Explorer', section: 'diagnosis' },
+      text: `Once you share your own interests in Zone 1 (About Me), I will craft your personalized Career Village matches with hands-on mini-quests!`,
+      action: { label: 'Open About Me', section: 'discovery' },
     };
   }
 
@@ -317,11 +391,13 @@ function generateLocalYouthSafeReply(
       ? ` Up next in your plan: "${ctx.nextLearningModule.title}" (${ctx.completedModulesCount}/${ctx.totalModulesCount} done).`
       : '';
     return {
-      text: `Here's a quick study trick: study in focused 20-minute bursts, explain one concept out loud in your own words, then take a 5-minute stretch break.${subjNote}${modNote} You can also add your own personal roadmap goals in My Learning Plan!`,
-      action:
+      text: `Here's a quick study trick: study in focused 20-minute bursts, explain one concept out loud in your own words, then take a 5-minute stretch break.${subjNote}${modNote}`,
+      action: safeActionIfUnlocked(
+        ctx,
         ctx.activeSection !== 'curriculum'
           ? { label: 'Open My Learning Plan', section: 'curriculum' }
-          : undefined,
+          : undefined
+      ),
     };
   }
 
@@ -329,24 +405,37 @@ function generateLocalYouthSafeReply(
   if (/check-?in|mentor|session|appointment|book|schedule|doctor|prep/.test(q)) {
     const sched = ctx.nextCheckin
       ? `Your next session with ${ctx.mentorName} is set for ${ctx.nextCheckin.date} at ${ctx.nextCheckin.time} (${ctx.nextCheckin.mode}) — focus: "${ctx.nextCheckin.agendaFocus}".`
-      : `You can book your next session with ${ctx.mentorName} anytime in Mentor Check-In.`;
+      : `You can log a Mood Pulse or book a session anytime in Mentor Check-In once Zone 1 is complete.`;
     return {
-      text: `${sched} To prep in 2 minutes: submit a quick Mood Pulse Check and jot down 1 win from this week plus 1 question you'd like advice on.`,
-      action:
+      text: `${sched} To prep in 2 minutes: share how you're feeling in your own words plus 1 win or question from this week.`,
+      action: safeActionIfUnlocked(
+        ctx,
         ctx.activeSection !== 'checkins'
           ? { label: 'Open Mentor Check-In', section: 'checkins' }
-          : undefined,
+          : undefined
+      ),
     };
   }
 
   // 8. CV / Bursaries / Badges / Trophy Case / Graduation
   if (/cv|resume|bursar|scholar|opportunit|badge|troph|graduat|portfolio/.test(q)) {
+    if (!ctx.unlockedStages.includes('graduation')) {
+      return {
+        text: `Your Trophy Case & CV Toolkit (Zone 5) unlocks at Level 5 (or after 3 Skill Academy modules + 1 Check-In). ${ctx.nextUnlockGoal}`,
+        action: safeActionIfUnlocked(ctx, {
+          label: 'Continue Active Quest',
+          section: ctx.nextActiveStage,
+        }),
+      };
+    }
     return {
       text: `You've unlocked ${ctx.unlockedBadgesCount} of ${ctx.totalBadgesCount} milestone badges and saved ${ctx.savedOpportunitiesCount} of ${ctx.totalOpportunitiesCount} opportunities! In your Trophy Case, you can preview and print a clean student CV built from your quests and bookmark bursaries or programs that match your paths.`,
-      action:
+      action: safeActionIfUnlocked(
+        ctx,
         ctx.activeSection !== 'graduation'
           ? { label: 'Open Trophy Case', section: 'graduation' }
-          : undefined,
+          : undefined
+      ),
     };
   }
 

@@ -13,12 +13,14 @@ import {
   Link2,
   Check,
   RotateCcw,
+  Lock,
 } from 'lucide-react';
 import { MODULE_RICH_CONTENT } from '../data/curriculumContent';
 import {
   MODULE_TYPE_POINTS,
   useMockStore,
 } from '../../../shared/store/mockStore';
+import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { LearningModule, LearningModuleType } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
@@ -57,12 +59,15 @@ const TYPE_META: Record<
 };
 
 export const MoodleCourseWorkspace: React.FC = () => {
-  const { ecr, rewards, setModuleStatus, completeModuleSubmission } = useMockStore();
+  const { ecr, rewards, role, setModuleStatus, completeModuleSubmission } = useMockStore();
   const modules = ecr.curriculum.growthPlanModules;
+  const unlocks = computeStageUnlocks(ecr, rewards, role);
 
-  // Default to first incomplete module, or first module
+  // Default to first unlocked incomplete module, or first module
   const defaultMod =
-    modules.find((m) => m.status !== 'completed') ?? modules[0];
+    modules.find(
+      (m) => unlocks.quarterUnlocks[m.quarter].unlocked && m.status !== 'completed'
+    ) ?? modules[0];
   const [selectedModuleId, setSelectedModuleId] = useState<string>(
     defaultMod?.id ?? 'mod-m1'
   );
@@ -102,14 +107,18 @@ export const MoodleCourseWorkspace: React.FC = () => {
 
   const handleSubmitReflectionOrProject = (e: React.FormEvent) => {
     e.preventDefault();
-    const reflection =
+    const reflection = (
       reflectionDrafts[activeModule.id] ??
       activeModule.submittedReflection ??
-      'Completed module reflection and key takeaways.';
-    const projectUrl =
-      projectLinkDrafts[activeModule.id] ?? activeModule.submittedProjectUrl ?? '';
+      ''
+    ).trim();
+    const projectUrl = (
+      projectLinkDrafts[activeModule.id] ??
+      activeModule.submittedProjectUrl ??
+      ''
+    ).trim();
     completeModuleSubmission(activeModule.id, {
-      submittedReflection: reflection,
+      submittedReflection: reflection || undefined,
       submittedProjectUrl: projectUrl || undefined,
     });
   };
@@ -133,17 +142,33 @@ export const MoodleCourseWorkspace: React.FC = () => {
             const doneCount = quarterModules.filter(
               (m) => m.status === 'completed'
             ).length;
+            const quarterGate = unlocks.quarterUnlocks[q.id];
 
             return (
               <div key={q.id}>
-                <div className="mb-1.5 flex items-center justify-between px-1">
+                <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                     {q.label}
                   </p>
-                  <span className="text-[10px] font-semibold text-slate-400">
-                    {doneCount}/{quarterModules.length}
-                  </span>
+                  {quarterGate.unlocked ? (
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {doneCount}/{quarterModules.length}
+                    </span>
+                  ) : (
+                    <span
+                      title={quarterGate.reason}
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500"
+                    >
+                      <Lock className="h-2.5 w-2.5" /> Locked
+                    </span>
+                  )}
                 </div>
+
+                {!quarterGate.unlocked && (
+                  <p className="mb-2 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-[11px] text-slate-500">
+                    {quarterGate.reason}
+                  </p>
+                )}
 
                 <div className="space-y-1">
                   {quarterModules.map((mod) => {
@@ -153,15 +178,18 @@ export const MoodleCourseWorkspace: React.FC = () => {
                       <button
                         key={mod.id}
                         type="button"
+                        disabled={!quarterGate.unlocked}
                         onClick={() => handleSelectModule(mod.id)}
-                        className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
+                        className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${
                           isSelected
                             ? 'border-teal-500 bg-teal-50/80 ring-1 ring-teal-500/20'
                             : 'border-transparent hover:border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         <span className="mt-0.5 shrink-0">
-                          {mod.status === 'completed' ? (
+                          {!quarterGate.unlocked ? (
+                            <Lock className="h-3.5 w-3.5 text-slate-400" />
+                          ) : mod.status === 'completed' ? (
                             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                           ) : mod.status === 'in_progress' ? (
                             <span className="mt-0.5 block h-3.5 w-3.5 rounded-full border-2 border-amber-500 bg-amber-100" />
@@ -173,7 +201,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
                           <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-400">
                             <span>Month {mod.monthNumber}</span>
                             <span className="text-teal-700 dark:text-teal-300">
-                              +{MODULE_TYPE_POINTS[mod.type]} pts
+                              +{MODULE_TYPE_POINTS[mod.type]} XP
                             </span>
                           </div>
                           <p
@@ -231,7 +259,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
               </div>
               <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                 <Clock className="h-3.5 w-3.5" /> {activeModule.estimatedMinutes} min · +
-                {activeModule.xpReward} XP
+                {MODULE_TYPE_POINTS[activeModule.type]} XP
               </span>
             </div>
           </div>
@@ -240,7 +268,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
           {activeModule.type === 'video' && (
             <div className="mt-5 space-y-4">
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
-                <div className="flex aspect-video flex-col justify-between bg-gradient-to-br from-slate-900 via-teal-950 to-indigo-950 p-6">
+                <div className="flex aspect-video flex-col justify-between bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 p-6">
                   <div className="flex items-center justify-between text-xs text-teal-200">
                     <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold">
                       Clinical Studio Lesson · Month {activeModule.monthNumber}
@@ -512,7 +540,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  Mark as Completed (+{activeModule.xpReward} XP)
+                  Mark as Completed (+{MODULE_TYPE_POINTS[activeModule.type]} XP)
                 </button>
               )}
             </div>

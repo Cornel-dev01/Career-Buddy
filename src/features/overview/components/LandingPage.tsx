@@ -29,7 +29,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900">
+    <div className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <header className="relative z-20 border-b border-slate-200/80 bg-white/95">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8">
           <a href="/" className="flex items-center gap-3" aria-label="Career Buddy home">
@@ -60,7 +60,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
             <p className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-teal-800">
               A clearer path, one calm step at a time
             </p>
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-6xl">
+            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-6xl">
               Build a career you understand, choose, and grow into.
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
@@ -96,7 +96,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">
                 Join the platform
               </p>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-950">
+              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-900">
                 {authMode === 'register'
                   ? 'Create your Career Buddy account'
                   : 'Welcome back'}

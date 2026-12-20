@@ -251,6 +251,7 @@ export const ProfileView: React.FC = () => {
         >
           <OwlEvolution3D
             level={levelInfo.level}
+            cosmeticId={rewards.equippedCosmetic}
             mode="timeline"
             reducedMotion={reducedMotion3D}
           />
@@ -553,7 +554,7 @@ export const ProfileView: React.FC = () => {
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
               <div className="flex items-center gap-3">
                 {activeTheme.isDark ? (
-                  <Moon className="h-5 w-5 text-indigo-400" />
+                  <Moon className="h-5 w-5 text-teal-400" />
                 ) : (
                   <Sun className="h-5 w-5 text-amber-500" />
                 )}

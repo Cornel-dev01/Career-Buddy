@@ -12,6 +12,8 @@ export interface WorldStageNode {
   label: string;
   status: TaskStatus;
   highlight: string;
+  locked?: boolean;
+  unlockHint?: string;
 }
 
 interface CareerWorldMap3DProps {
@@ -1257,21 +1259,25 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       (h) => filter === 'ALL' || h.stage.status === filter
     );
     const treeNodes: TreeNodeItem[] = visibleHubs.map((h) => {
+      const isLocked = Boolean(h.stage.locked);
       const style = STATUS_STYLE[h.stage.status];
       return {
         id: h.stage.id,
         meta: `${h.stage.step} · ${h.city}`,
-        title: h.stage.label,
-        subtitle: h.stage.highlight,
-        badge: style.label,
-        badgeTone:
-          h.stage.status === 'completed'
-            ? 'emerald'
-            : h.stage.status === 'in_progress'
-            ? 'cyan'
-            : 'amber',
-        dotColor: style.hex,
-        actionLabel: 'Open Stage →',
+        title: isLocked ? `🔒 ${h.stage.label}` : h.stage.label,
+        subtitle: isLocked
+          ? h.stage.unlockHint || h.stage.highlight
+          : h.stage.highlight,
+        badge: isLocked ? 'LOCKED' : style.label,
+        badgeTone: isLocked
+          ? 'slate'
+          : h.stage.status === 'completed'
+          ? 'emerald'
+          : h.stage.status === 'in_progress'
+          ? 'cyan'
+          : 'amber',
+        dotColor: isLocked ? '#94a3b8' : style.hex,
+        actionLabel: isLocked ? 'View Unlock Goal →' : 'Open Stage →',
         onAction: () => onSelectRef.current(h.stage.id),
       };
     });
@@ -1302,7 +1308,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
   }
 
   return (
-    <div className="relative h-[470px] sm:h-[520px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#071426] shadow-xl dark:border-cyan-500/30 dark:bg-[#050b16]">
+    <div className="relative h-[470px] sm:h-[520px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl">
       <ThreeCanvasBase onMountScene={handleMount} className="h-full w-full" />
 
       {/* Projected 2D Hub Labels */}

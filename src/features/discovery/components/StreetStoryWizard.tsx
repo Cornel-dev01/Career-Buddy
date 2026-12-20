@@ -145,8 +145,8 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
       ...roleModels,
       {
         name,
-        field: 'Creator & Inspiration',
-        whyAdmired: creatorWhy.trim() || 'Inspires my creative direction.',
+        field: 'Inspiration',
+        whyAdmired: creatorWhy.trim(),
       },
     ]);
     setCreatorName('');

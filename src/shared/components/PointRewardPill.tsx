@@ -18,20 +18,20 @@ export const PointRewardPill: React.FC<PointRewardPillProps> = ({
   if (earned) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/90 font-semibold text-emerald-800 ${sizeClasses}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/90 font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 ${sizeClasses}`}
       >
-        <Check className="h-3 w-3 text-emerald-600" />
-        <span>+{points} Points Earned</span>
+        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-300" />
+        <span>+{points} XP Earned</span>
       </span>
     );
   }
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[#0f766e]/25 bg-[#ecfdf5] font-semibold text-[#0f766e] ${sizeClasses}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-teal-300/70 bg-teal-50 font-semibold text-teal-800 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 ${sizeClasses}`}
     >
       <Sparkles className="h-3 w-3" />
-      <span>+{points} Points</span>
+      <span>+{points} XP</span>
     </span>
   );
 };

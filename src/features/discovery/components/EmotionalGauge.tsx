@@ -13,27 +13,27 @@ const TONE_COLORS: Record<
 > = {
   amber: {
     stroke: '#D97706',
-    track: '#FEF3C7',
-    text: 'text-amber-800',
-    bg: 'bg-amber-50/60 border-amber-200/80',
+    track: 'color-mix(in srgb, #D97706 20%, var(--cb-surface-muted))',
+    text: 'text-amber-800 dark:text-amber-300',
+    bg: 'bg-amber-50/60 border-amber-200/80 dark:border-amber-500/30',
   },
   emerald: {
     stroke: '#059669',
-    track: '#D1FAE5',
-    text: 'text-emerald-800',
-    bg: 'bg-emerald-50/60 border-emerald-200/80',
+    track: 'color-mix(in srgb, #059669 20%, var(--cb-surface-muted))',
+    text: 'text-emerald-800 dark:text-emerald-300',
+    bg: 'bg-emerald-50/60 border-emerald-200/80 dark:border-emerald-500/30',
   },
   teal: {
     stroke: 'var(--cb-primary, #0F766E)',
     track: 'var(--cb-primary-soft, #CCFBF1)',
     text: 'text-teal-800 dark:text-teal-300',
-    bg: 'bg-teal-50/60 border-teal-200/80',
+    bg: 'bg-teal-50/60 border-teal-200/80 dark:border-teal-500/35',
   },
   indigo: {
-    stroke: '#3730A3',
-    track: '#E0E7FF',
-    text: 'text-indigo-800',
-    bg: 'bg-indigo-50/60 border-indigo-200/80',
+    stroke: '#6366F1',
+    track: 'color-mix(in srgb, #6366F1 20%, var(--cb-surface-muted))',
+    text: 'text-indigo-800 dark:text-indigo-300',
+    bg: 'bg-indigo-50/60 border-indigo-200/80 dark:border-indigo-500/35',
   },
 };
 

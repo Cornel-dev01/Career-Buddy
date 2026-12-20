@@ -13,11 +13,11 @@ import {
   ElectronicCareerRecord,
   EmotionalMapping,
   GameQuest,
-  GrowthMilestoneBadge,
   IntakeResponses,
   LearningModuleType,
   NavSectionId,
   PrivateClinicalNote,
+  PulseCheckRecord,
   RoadmapTrack,
   SidebarAutoCloseMinutes,
   TaskStatus,
@@ -26,51 +26,60 @@ import {
 import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
 import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
+import {
+  buildStageProgressiveQuests,
+  computeStageUnlocks,
+  createFreshLearnerEcr,
+  evaluateDynamicAchievements,
+  evaluateRankAndBadges,
+  getLevelFromXp,
+  getLevelProgress,
+  getRankTitleForLevel,
+  getUnifiedCareerTotalXp,
+  getUnifiedMicroTaskXp,
+  getUnifiedModuleXp,
+  UNIFIED_BOOKING_XP,
+  UNIFIED_CONSULTATION_ACTION_XP,
+  UNIFIED_DISCOVERY_CARD_XP,
+  UNIFIED_FIRST_CONTACT_XP,
+  UNIFIED_MICRO_TASK_XP,
+  UNIFIED_MILESTONE_XP,
+  UNIFIED_MODULE_XP,
+  UNIFIED_PULSE_CHECK_XP,
+} from '../game/progressionEngine';
+import {
+  runDiscoveryA2AGather,
+  runPathSelectionA2APlan,
+  runPulseCheckA2AGuidance,
+  runToolkitA2ASynthesis,
+  type LearnerEvidenceEntry,
+} from '../a2a';
 
-const cloneInitialEcr = (): ElectronicCareerRecord =>
-  structuredClone(INITIAL_ECR_DATA);
-
-export const MODULE_TYPE_POINTS: Record<LearningModuleType, number> = {
-  video: 10,
-  quiz: 12,
-  reflection_log: 12,
-  side_project: 15,
+const cloneInitialEcr = (): ElectronicCareerRecord => {
+  const cloned = structuredClone(INITIAL_ECR_DATA);
+  cloned.curriculum.growthPlanModules = cloned.curriculum.growthPlanModules.map((m) => ({
+    ...m,
+    xpReward: getUnifiedModuleXp(m.type),
+  }));
+  cloned.evidenceLedger = cloned.evidenceLedger ?? [];
+  cloned.a2aTaskHistory = cloned.a2aTaskHistory ?? [];
+  return cloned;
 };
-export const MICRO_TASK_POINTS_BY_EFFORT: Record<CareerPathEffort, number> = {
-  light: 8,
-  moderate: 12,
-  challenging: 16,
-};
-export const MILESTONE_POINTS = 5;
-export const DISCOVERY_FIRST_CONTACT_POINTS = 10;
-export const PULSE_CHECK_POINTS = 10;
-export const BOOKING_POINTS = 5;
-export const CONSULTATION_ACTION_POINTS = 5;
 
-export const DISCOVERY_CARD_POINTS = {
-  hobbies: 6,
-  subjects: 4,
-  dreams: 5,
-  roleModels: 5,
-  mood: 5,
-  gauges: 5,
-  fears: 5,
-  hopes: 5,
-  completeFirstContact: 10,
-} as const;
+export const MODULE_TYPE_POINTS: Record<LearningModuleType, number> =
+  UNIFIED_MODULE_XP;
+export const MICRO_TASK_POINTS_BY_EFFORT: Record<CareerPathEffort, number> =
+  UNIFIED_MICRO_TASK_XP;
+export const MILESTONE_POINTS = UNIFIED_MILESTONE_XP;
+export const DISCOVERY_FIRST_CONTACT_POINTS = UNIFIED_FIRST_CONTACT_XP;
+export const PULSE_CHECK_POINTS = UNIFIED_PULSE_CHECK_XP;
+export const BOOKING_POINTS = UNIFIED_BOOKING_XP;
+export const CONSULTATION_ACTION_POINTS = UNIFIED_CONSULTATION_ACTION_XP;
+export const DISCOVERY_CARD_POINTS = UNIFIED_DISCOVERY_CARD_XP;
 
-export const getMicroTaskPoints = (
-  report: Pick<CareerPossibilityReport, 'explorationEffort'>
-): number =>
-  MICRO_TASK_POINTS_BY_EFFORT[report.explorationEffort ?? 'moderate'];
-
-export const getCareerPathTotalPoints = (
-  report: Pick<
-    CareerPossibilityReport,
-    'explorationEffort' | 'assignedExplorationMicroTasks'
-  >
-): number =>
-  report.assignedExplorationMicroTasks.length * getMicroTaskPoints(report);
+export const getMicroTaskPoints = getUnifiedMicroTaskXp;
+export const getCareerPathTotalPoints = getUnifiedCareerTotalXp;
+export { getLevelFromXp, getLevelProgress, getRankTitleForLevel };
 
 export const COMPANION_COSMETICS: {
   id: CompanionCosmeticId;
@@ -116,84 +125,45 @@ export const COMPANION_COSMETICS: {
   },
 ];
 
-export const getLevelFromXp = (xp: number): number => {
-  // Smooth RPG curve: Lv1 = 0, Lv2 = 25, Lv3 = 60, Lv4 = 105...
-  let level = 1;
-  let threshold = 0;
-  while (level < 20) {
-    const nextStep = 25 + (level - 1) * 15;
-    if (xp < threshold + nextStep) break;
-    threshold += nextStep;
-    level += 1;
-  }
-  return level;
-};
-
-export const getLevelProgress = (xp: number) => {
-  let level = 1;
-  let threshold = 0;
-  let step = 25;
-  while (level < 20) {
-    step = 25 + (level - 1) * 15;
-    if (xp < threshold + step) break;
-    threshold += step;
-    level += 1;
-  }
-  const currentLevelXp = xp - threshold;
-  const percent = Math.min(100, Math.round((currentLevelXp / step) * 100));
-  return {
-    level,
-    currentLevelXp,
-    nextLevelXp: step,
-    percent,
-    title: getRankTitleForLevel(level),
-  };
-};
-
-export const getRankTitleForLevel = (level: number): string => {
-  if (level >= 15) return 'Career Vanguard';
-  if (level >= 10) return 'Future Architect';
-  if (level >= 6) return 'Pathfinder Strategist';
-  if (level >= 3) return 'Quest Challenger';
-  return 'Rookie Explorer';
-};
-
 export const createInitialQuests = (): GameQuest[] => [
   {
-    id: 'q-daily-pulse',
-    title: 'Mindset Check-In',
-    description: 'Log a mood & confidence pulse or complete any Discovery card.',
-    category: 'daily',
+    id: 'q-story-z1',
+    title: 'Story Quest: Share Your Origin Story',
+    description:
+      'Complete Zone 1 (About Me & Emotional Mapping) in your own words to unlock Career Village.',
+    category: 'stage',
     target: 1,
+    progress: 0,
+    rewardXp: 20,
+    rewardCoins: 30,
+    claimed: false,
+    targetSection: 'discovery',
+  },
+  {
+    id: 'q-side-voice',
+    title: 'Authentic Voice Explorer',
+    description:
+      'Fill in your own hobbies, subjects, or dream in About Me so Dr. Hoot learns your real interests.',
+    category: 'daily',
+    target: 2,
     progress: 0,
     rewardXp: 15,
     rewardCoins: 20,
     claimed: false,
-    targetSection: 'checkins',
+    targetSection: 'discovery',
   },
   {
-    id: 'q-stage-micro',
-    title: 'Field Explorer',
-    description: 'Complete 2 career exploration tasks or modules.',
-    category: 'stage',
-    target: 2,
+    id: 'q-side-customize',
+    title: 'Style Your Sanctuary',
+    description:
+      'Visit My Profile to pick a Color Theme or check on your growing Great Horned Owl.',
+    category: 'daily',
+    target: 1,
     progress: 0,
-    rewardXp: 25,
-    rewardCoins: 35,
+    rewardXp: 12,
+    rewardCoins: 20,
     claimed: false,
-    targetSection: 'diagnosis',
-  },
-  {
-    id: 'q-mastery-streak',
-    title: 'Momentum Builder',
-    description: 'Earn points from 3 learning activities in your workspace.',
-    category: 'mastery',
-    target: 3,
-    progress: 0,
-    rewardXp: 40,
-    rewardCoins: 50,
-    claimed: false,
-    targetSection: 'curriculum',
+    targetSection: 'profile',
   },
 ];
 
@@ -265,55 +235,9 @@ function applyMomentumPoints(
   const leveledUpTo = nextLevel > prevLevel ? nextLevel : undefined;
 
   const nextRewardedIds = [...momentum.rewardedTaskIds, taskId];
-  const nextBadges = [...momentum.unlockedBadges];
-  let nextStars = momentum.starsEarned;
-  let newlyUnlockedBadge: GrowthMilestoneBadge | undefined;
   const today = new Date().toISOString().slice(0, 10);
-
-  const hasExplorer = nextBadges.some((b) => b.id === 'explorer');
-  if (!hasExplorer && nextTotal >= momentum.beginnerCapacity) {
-    const explorerBadge: GrowthMilestoneBadge = {
-      id: 'explorer',
-      title: 'Explorer',
-      stars: 1,
-      thresholdPoints: momentum.beginnerCapacity,
-      unlockedAt: today,
-    };
-    nextBadges.push(explorerBadge);
-    nextStars += 1;
-    newlyUnlockedBadge = explorerBadge;
-  }
-
-  const hasChallenger = nextBadges.some((b) => b.id === 'challenger');
-  const challengerTarget = momentum.beginnerCapacity + momentum.challengerCapacity;
-  if (!hasChallenger && nextTotal >= challengerTarget) {
-    const challengerBadge: GrowthMilestoneBadge = {
-      id: 'challenger',
-      title: 'Challenger',
-      stars: 2,
-      thresholdPoints: challengerTarget,
-      unlockedAt: today,
-    };
-    nextBadges.push(challengerBadge);
-    nextStars += 2;
-    newlyUnlockedBadge = challengerBadge;
-  }
-
-  const nextRank =
-    nextTotal >= momentum.beginnerCapacity ? 'Challenger' : 'Explorer';
-
-  const nextQuests = (momentum.quests ?? createInitialQuests()).map((q) => {
-    if (q.claimed || q.progress >= q.target) return q;
-    const isPulseOrDiscovery =
-      taskId.includes('pulse') || taskId.includes('discovery');
-    if (q.id === 'q-daily-pulse' && !isPulseOrDiscovery) {
-      return q;
-    }
-    return {
-      ...q,
-      progress: Math.min(q.target, q.progress + 1),
-    };
-  });
+  const { currentRank, starsEarned, unlockedBadges, newlyUnlockedBadge } =
+    evaluateRankAndBadges(momentum, nextTotal);
 
   if (leveledUpTo || newlyUnlockedBadge) {
     soundEngine.levelUp(momentum.soundEnabled ?? true);
@@ -328,10 +252,9 @@ function applyMomentumPoints(
     careerCoins: (momentum.careerCoins ?? 0) + coinsEarned,
     sessionCombo: nextCombo,
     lastActiveDate: today,
-    quests: nextQuests,
-    currentRank: nextRank,
-    starsEarned: nextStars,
-    unlockedBadges: nextBadges,
+    currentRank,
+    starsEarned,
+    unlockedBadges,
     rewardedTaskIds: nextRewardedIds,
     lastCelebration: {
       id: `cel-${Date.now()}`,
@@ -341,6 +264,52 @@ function applyMomentumPoints(
       leveledUpTo,
       sourceLabel,
       newlyUnlockedBadge,
+    },
+  };
+}
+
+function syncDynamicProgression(
+  ecr: ElectronicCareerRecord,
+  rewards: CareerMomentumState,
+  role: UserRole
+): { ecr: ElectronicCareerRecord; rewards: CareerMomentumState } {
+  const nextAchievements = evaluateDynamicAchievements(ecr, rewards);
+  const unlockedCount = nextAchievements.filter((a) => a.unlocked).length;
+  const completedMods = ecr.curriculum.growthPlanModules.filter(
+    (m) => m.status === 'completed'
+  ).length;
+  const totalMods = Math.max(1, ecr.curriculum.growthPlanModules.length);
+  const discoveryWeight = ecr.discovery.firstContactCompleted ? 20 : 0;
+  const diagnosisWeight = ecr.diagnosis.reports.some((r) => r.isSelectedPath)
+    ? 20
+    : 0;
+  const curriculumWeight = Math.round((completedMods / totalMods) * 40);
+  const badgeWeight = Math.round(
+    (unlockedCount / Math.max(1, nextAchievements.length)) * 20
+  );
+  const readinessScore = Math.min(
+    100,
+    discoveryWeight + diagnosisWeight + curriculumWeight + badgeWeight
+  );
+
+  const nextEcr: ElectronicCareerRecord = {
+    ...ecr,
+    graduation: {
+      ...ecr.graduation,
+      readinessScore,
+      achievements: nextAchievements,
+    },
+  };
+
+  const unlocks = computeStageUnlocks(nextEcr, rewards, role);
+  const nextQuests = buildStageProgressiveQuests(nextEcr, rewards, unlocks);
+
+  return {
+    ecr: nextEcr,
+    rewards: {
+      ...rewards,
+      level: getLevelFromXp(rewards.totalPoints),
+      quests: nextQuests,
     },
   };
 }
@@ -357,6 +326,8 @@ interface MockEcrStoreState {
   lastSavedAt: string;
   resetCount: number;
   welcomeBannerId: number | null;
+  aiDoctorSyncing: boolean;
+  aiDoctorStatusMessage: string | null;
 
   // Navigation, Auth & Role
   setRole: (role: UserRole) => void;
@@ -367,15 +338,29 @@ interface MockEcrStoreState {
     displayName?: string;
     targetSection?: NavSectionId;
   }) => void;
+  loadDemoHeroAccount: () => void;
   registerAccount: (payload: {
     fullName: string;
     email: string;
     role: UserRole;
     gradeOrCredential?: string;
     school?: string;
+    callsign?: string;
+    companionName?: string;
+    heroMotto?: string;
+    avatarDataUrl?: string;
   }) => void;
   logoutToHome: () => void;
   dismissWelcomeBanner: () => void;
+
+  // Independent Evidence & A2A AI Career Doctor Orchestration
+  appendEvidence: (
+    entry: Omit<LearnerEvidenceEntry, 'id' | 'capturedAt'>
+  ) => void;
+  syncDiscoveryWithAiDoctor: () => Promise<void>;
+  syncPathPlanWithAiDoctor: (selectedCareerIds?: string[]) => Promise<void>;
+  syncPulseWithAiDoctor: (pulse: PulseCheckRecord) => Promise<void>;
+  syncToolkitWithAiDoctor: () => Promise<void>;
 
   // Career Momentum & Growth Milestones
   awardMomentumTask: (taskId: string, points: number, sourceLabel: string) => void;
@@ -398,7 +383,15 @@ interface MockEcrStoreState {
     updates: Partial<
       Pick<
         ElectronicCareerRecord['learner'],
-        'name' | 'preferredName' | 'grade' | 'school' | 'age' | 'avatarDataUrl'
+        | 'name'
+        | 'preferredName'
+        | 'callsign'
+        | 'companionName'
+        | 'heroMotto'
+        | 'grade'
+        | 'school'
+        | 'age'
+        | 'avatarDataUrl'
       >
     >
   ) => void;
@@ -511,7 +504,7 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export const useMockStore = create<MockEcrStoreState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       role: 'learner',
       activeSection: 'home',
       ecr: cloneInitialEcr(),
@@ -522,6 +515,8 @@ export const useMockStore = create<MockEcrStoreState>()(
       resetCount: 0,
       welcomeBannerId: null,
       switchingTo3D: false,
+      aiDoctorSyncing: false,
+      aiDoctorStatusMessage: null,
 
       setRole: (role) => set({ role }),
 
@@ -544,18 +539,92 @@ export const useMockStore = create<MockEcrStoreState>()(
           };
         }),
 
-      registerAccount: ({ fullName, email, role, gradeOrCredential, school }) =>
+      loadDemoHeroAccount: () =>
         set((state) => {
-          const cleanName = fullName.trim() || 'Alex Mokoena';
-          const firstName = cleanName.split(/\s+/)[0] || cleanName;
-          const initials = cleanName
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((part: string) => part[0]?.toUpperCase() ?? '')
-            .join('');
+          const demoEcr = cloneInitialEcr();
+          demoEcr.discovery.firstContactCompleted = true;
+          demoEcr.discovery.status = 'completed';
+          const baseRewards = createInitialMomentumState();
+          const demoTotalXp = 115; // Level 4 mid-quest hero
+          const rankEval = evaluateRankAndBadges(baseRewards, demoTotalXp);
+          const demoRewards: CareerMomentumState = {
+            ...baseRewards,
+            totalPoints: demoTotalXp,
+            level: getLevelFromXp(demoTotalXp),
+            careerCoins: 145,
+            currentRank: rankEval.currentRank,
+            starsEarned: rankEval.starsEarned,
+            unlockedBadges: rankEval.unlockedBadges,
+            reducedMotion3D: state.rewards.reducedMotion3D,
+            userExplicit3DChoice: state.rewards.userExplicit3DChoice,
+            soundEnabled: state.rewards.soundEnabled,
+          };
+          const synced = syncDynamicProgression(demoEcr, demoRewards, 'learner');
+          return {
+            role: 'learner',
+            activeSection: 'overview',
+            welcomeBannerId: Date.now(),
+            lastSavedAt: new Date().toISOString(),
+            ecr: synced.ecr,
+            rewards: synced.rewards,
+            authSession: {
+              isAuthenticated: true,
+              displayName: demoEcr.learner.name,
+              email: 'alex.mokoena@willowridge.edu',
+              isCustomRegistered: false,
+            },
+          };
+        }),
+
+      registerAccount: ({
+        fullName,
+        email,
+        role,
+        gradeOrCredential,
+        school,
+        callsign,
+        companionName,
+        heroMotto,
+        avatarDataUrl,
+      }) =>
+        set((state) => {
+          const cleanName = fullName.trim() || 'Explorer';
+          if (role === 'learner') {
+            const freshEcr = createFreshLearnerEcr({
+              fullName: cleanName,
+              callsign,
+              companionName,
+              heroMotto,
+              grade: gradeOrCredential,
+              school,
+              avatarDataUrl,
+            });
+            const freshRewards: CareerMomentumState = {
+              ...createInitialMomentumState(),
+              streakDays: 1,
+              reducedMotion3D: state.rewards.reducedMotion3D,
+              userExplicit3DChoice: state.rewards.userExplicit3DChoice,
+              soundEnabled: state.rewards.soundEnabled,
+            };
+            const synced = syncDynamicProgression(freshEcr, freshRewards, 'learner');
+            return {
+              role: 'learner',
+              activeSection: 'overview',
+              welcomeBannerId: Date.now(),
+              lastSavedAt: new Date().toISOString(),
+              ecr: synced.ecr,
+              rewards: synced.rewards,
+              authSession: {
+                isAuthenticated: true,
+                email: email.trim(),
+                displayName: cleanName,
+                isCustomRegistered: true,
+              },
+            };
+          }
 
           return {
-            role,
+            role: 'doctor',
             activeSection: 'overview',
             welcomeBannerId: Date.now(),
             lastSavedAt: new Date().toISOString(),
@@ -567,23 +636,12 @@ export const useMockStore = create<MockEcrStoreState>()(
             },
             ecr: {
               ...state.ecr,
-              learner:
-                role === 'learner'
-                  ? {
-                      ...state.ecr.learner,
-                      name: cleanName,
-                      preferredName: firstName,
-                      grade: gradeOrCredential?.trim() || state.ecr.learner.grade,
-                      school: school?.trim() || state.ecr.learner.school,
-                      avatarInitials: initials || state.ecr.learner.avatarInitials,
-                    }
-                  : {
-                      ...state.ecr.learner,
-                      mentorName: cleanName,
-                      mentorCredential:
-                        gradeOrCredential?.trim() ||
-                        state.ecr.learner.mentorCredential,
-                    },
+              learner: {
+                ...state.ecr.learner,
+                mentorName: cleanName,
+                mentorCredential:
+                  gradeOrCredential?.trim() || state.ecr.learner.mentorCredential,
+              },
             },
           };
         }),
@@ -600,11 +658,249 @@ export const useMockStore = create<MockEcrStoreState>()(
 
       dismissWelcomeBanner: () => set({ welcomeBannerId: null }),
 
+      appendEvidence: (entry) =>
+        set((state) => {
+          const cleanText = entry.rawText.trim();
+          const hasTags = Boolean(entry.tags && entry.tags.length > 0);
+          const hasTranscripts = Boolean(
+            entry.voiceTranscripts && entry.voiceTranscripts.length > 0
+          );
+          if (!cleanText && !hasTags && !hasTranscripts) return state;
+
+          const nextEntry: LearnerEvidenceEntry = {
+            ...entry,
+            rawText: cleanText,
+            id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            capturedAt: new Date().toISOString(),
+          };
+          const prevLedger = state.ecr.evidenceLedger ?? [];
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              evidenceLedger: [nextEntry, ...prevLedger].slice(0, 120),
+            },
+          };
+        }),
+
+      syncDiscoveryWithAiDoctor: async () => {
+        const snapshot = get();
+        set({
+          aiDoctorSyncing: true,
+          aiDoctorStatusMessage:
+            'Dr. Hoot · AI Career Doctor is reading your story and crafting your Career Village...',
+        });
+        try {
+          const result = await runDiscoveryA2AGather(
+            snapshot.ecr,
+            snapshot.ecr.evidenceLedger ?? []
+          );
+          set((state) => {
+            const shouldReplaceReports =
+              state.ecr.diagnosis.reports.length === 0 ||
+              !state.ecr.diagnosis.publishedToLearner;
+            const nextReports = shouldReplaceReports
+              ? result.synthesizedReports
+              : state.ecr.diagnosis.reports;
+
+            const updatedEcr: ElectronicCareerRecord = {
+              ...state.ecr,
+              discovery: {
+                ...state.ecr.discovery,
+                aiDoctorGuidance: result.learnerGuidance,
+                privateClinicalNotes: [
+                  ...result.doctorOnlyNotes,
+                  ...state.ecr.discovery.privateClinicalNotes,
+                ].slice(0, 40),
+              },
+              diagnosis: {
+                ...state.ecr.diagnosis,
+                status:
+                  state.ecr.diagnosis.status === 'not_started'
+                    ? 'in_progress'
+                    : state.ecr.diagnosis.status,
+                publishedToLearner: true,
+                publishedAt: todayIso(),
+                diagnosedAt: todayIso(),
+                diagnosticSummary:
+                  state.ecr.diagnosis.diagnosticSummary || result.diagnosticSummary,
+                reports: nextReports,
+              },
+              a2aTaskHistory: [
+                result.rootTask,
+                ...(state.ecr.a2aTaskHistory ?? []),
+              ].slice(0, 25),
+            };
+            const synced = syncDynamicProgression(
+              updatedEcr,
+              state.rewards,
+              state.role
+            );
+            return {
+              aiDoctorSyncing: false,
+              aiDoctorStatusMessage: null,
+              lastSavedAt: new Date().toISOString(),
+              ecr: synced.ecr,
+              rewards: synced.rewards,
+            };
+          });
+        } catch {
+          set({ aiDoctorSyncing: false, aiDoctorStatusMessage: null });
+        }
+      },
+
+      syncPathPlanWithAiDoctor: async (selectedCareerIds) => {
+        const snapshot = get();
+        const ids =
+          selectedCareerIds ?? snapshot.ecr.curriculum.selectedCareerIds;
+        set({
+          aiDoctorSyncing: true,
+          aiDoctorStatusMessage:
+            'Dr. Hoot · AI Career Doctor is tailoring your Skill Academy plan...',
+        });
+        try {
+          const result = await runPathSelectionA2APlan(
+            snapshot.ecr,
+            ids,
+            snapshot.ecr.evidenceLedger ?? []
+          );
+          set((state) => {
+            const updatedEcr: ElectronicCareerRecord = {
+              ...state.ecr,
+              curriculum: {
+                ...state.ecr.curriculum,
+                status:
+                  state.ecr.curriculum.status === 'not_started'
+                    ? 'in_progress'
+                    : state.ecr.curriculum.status,
+                planSubtitle: result.planSubtitle,
+                subjectRecommendations:
+                  result.subjectRecommendations.length > 0
+                    ? result.subjectRecommendations
+                    : state.ecr.curriculum.subjectRecommendations,
+              },
+              a2aTaskHistory: [
+                result.task,
+                ...(state.ecr.a2aTaskHistory ?? []),
+              ].slice(0, 25),
+            };
+            const synced = syncDynamicProgression(
+              updatedEcr,
+              state.rewards,
+              state.role
+            );
+            return {
+              aiDoctorSyncing: false,
+              aiDoctorStatusMessage: null,
+              lastSavedAt: new Date().toISOString(),
+              ecr: synced.ecr,
+              rewards: synced.rewards,
+            };
+          });
+        } catch {
+          set({ aiDoctorSyncing: false, aiDoctorStatusMessage: null });
+        }
+      },
+
+      syncPulseWithAiDoctor: async (pulse) => {
+        const snapshot = get();
+        set({
+          aiDoctorSyncing: true,
+          aiDoctorStatusMessage:
+            'Dr. Hoot · AI Career Doctor is reviewing your Mood Pulse...',
+        });
+        try {
+          const result = await runPulseCheckA2AGuidance(
+            snapshot.ecr,
+            pulse,
+            snapshot.ecr.evidenceLedger ?? []
+          );
+          set((state) => {
+            const updatedEcr: ElectronicCareerRecord = {
+              ...state.ecr,
+              discovery: {
+                ...state.ecr.discovery,
+                privateClinicalNotes: [
+                  ...result.doctorOnlyNotes,
+                  ...state.ecr.discovery.privateClinicalNotes,
+                ].slice(0, 40),
+              },
+              checkins: {
+                ...state.ecr.checkins,
+                status:
+                  state.ecr.checkins.status === 'not_started'
+                    ? 'in_progress'
+                    : state.ecr.checkins.status,
+                aiCheckinGuidance: result.learnerGuidance,
+              },
+              a2aTaskHistory: [
+                result.task,
+                ...(state.ecr.a2aTaskHistory ?? []),
+              ].slice(0, 25),
+            };
+            const synced = syncDynamicProgression(
+              updatedEcr,
+              state.rewards,
+              state.role
+            );
+            return {
+              aiDoctorSyncing: false,
+              aiDoctorStatusMessage: null,
+              lastSavedAt: new Date().toISOString(),
+              ecr: synced.ecr,
+              rewards: synced.rewards,
+            };
+          });
+        } catch {
+          set({ aiDoctorSyncing: false, aiDoctorStatusMessage: null });
+        }
+      },
+
+      syncToolkitWithAiDoctor: async () => {
+        const snapshot = get();
+        try {
+          const result = await runToolkitA2ASynthesis(
+            snapshot.ecr,
+            snapshot.ecr.evidenceLedger ?? []
+          );
+          if (!result.cvPreview) return;
+          set((state) => ({
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              graduation: {
+                ...state.ecr.graduation,
+                careerToolkit: {
+                  ...state.ecr.graduation.careerToolkit,
+                  cvPreview: result.cvPreview ?? state.ecr.graduation.careerToolkit.cvPreview,
+                },
+              },
+              a2aTaskHistory: [
+                result.task,
+                ...(state.ecr.a2aTaskHistory ?? []),
+              ].slice(0, 25),
+            },
+          }));
+        } catch {
+          // Non-blocking toolkit refresh
+        }
+      },
+
       awardMomentumTask: (taskId, points, sourceLabel) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          rewards: applyMomentumPoints(state.rewards, taskId, points, sourceLabel),
-        })),
+        set((state) => {
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            taskId,
+            points,
+            sourceLabel
+          );
+          const synced = syncDynamicProgression(state.ecr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: synced.ecr,
+            rewards: synced.rewards,
+          };
+        }),
 
       dismissRewardCelebration: () =>
         set((state) => ({
@@ -632,25 +928,34 @@ export const useMockStore = create<MockEcrStoreState>()(
           const prevLevel = getLevelFromXp(state.rewards.totalPoints);
           const nextTotal = state.rewards.totalPoints + target.rewardXp;
           const nextLevel = getLevelFromXp(nextTotal);
+          const rankEval = evaluateRankAndBadges(state.rewards, nextTotal);
+
           soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+          const nextRewards: CareerMomentumState = {
+            ...state.rewards,
+            totalPoints: nextTotal,
+            level: nextLevel,
+            currentRank: rankEval.currentRank,
+            starsEarned: rankEval.starsEarned,
+            unlockedBadges: rankEval.unlockedBadges,
+            careerCoins: (state.rewards.careerCoins ?? 0) + target.rewardCoins,
+            quests: quests.map((q) =>
+              q.id === questId ? { ...q, claimed: true } : q
+            ),
+            lastCelebration: {
+              id: `quest-${Date.now()}`,
+              pointsAdded: target.rewardXp,
+              coinsAdded: target.rewardCoins,
+              leveledUpTo: nextLevel > prevLevel ? nextLevel : undefined,
+              newlyUnlockedBadge: rankEval.newlyUnlockedBadge,
+              sourceLabel: `Quest Claimed: ${target.title}`,
+            },
+          };
+          const synced = syncDynamicProgression(state.ecr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            rewards: {
-              ...state.rewards,
-              totalPoints: nextTotal,
-              level: nextLevel,
-              careerCoins: (state.rewards.careerCoins ?? 0) + target.rewardCoins,
-              quests: quests.map((q) =>
-                q.id === questId ? { ...q, claimed: true } : q
-              ),
-              lastCelebration: {
-                id: `quest-${Date.now()}`,
-                pointsAdded: target.rewardXp,
-                coinsAdded: target.rewardCoins,
-                leveledUpTo: nextLevel > prevLevel ? nextLevel : undefined,
-                sourceLabel: `Quest Claimed: ${target.title}`,
-              },
-            },
+            ecr: synced.ecr,
+            rewards: synced.rewards,
           };
         }),
 
@@ -823,34 +1128,126 @@ export const useMockStore = create<MockEcrStoreState>()(
           },
         })),
 
-      saveDiscoveryFirstContact: ({ intake, emotionalMapping }) =>
-        set((state) => ({
-          lastSavedAt: new Date().toISOString(),
-          rewards: applyMomentumPoints(
+      saveDiscoveryFirstContact: ({ intake, emotionalMapping }) => {
+        set((state) => {
+          const nextRewards = applyMomentumPoints(
             state.rewards,
             'discovery-first-contact',
             DISCOVERY_FIRST_CONTACT_POINTS,
-            'First Contact Baseline Profile'
-          ),
-          ecr: {
+            'Zone 1 · Origin Story Complete'
+          );
+          const mergedIntake = {
+            ...state.ecr.discovery.intake,
+            ...intake,
+            intakeCompletedDate: todayIso(),
+          };
+          const mergedEm = {
+            ...state.ecr.discovery.emotionalMapping,
+            ...emotionalMapping,
+            lastUpdated: todayIso(),
+          };
+          const nowIso = new Date().toISOString();
+          const newEvidence: LearnerEvidenceEntry[] = [];
+          if (mergedIntake.hobbies.length > 0) {
+            newEvidence.push({
+              id: `ev-hobbies-${Date.now()}`,
+              stageId: 'discovery',
+              promptId: 'discovery:hobbies',
+              promptLabel: 'Hobbies & Energizers',
+              rawText: mergedIntake.hobbies.join(', '),
+              tags: mergedIntake.hobbies,
+              voiceTranscripts: (mergedIntake.voiceNotes?.hobbies ?? [])
+                .map((c) => c.transcript || '')
+                .filter(Boolean),
+              capturedAt: nowIso,
+            });
+          }
+          if (
+            mergedIntake.favoriteSubjects.length > 0 ||
+            mergedIntake.challengingSubjects.length > 0
+          ) {
+            newEvidence.push({
+              id: `ev-subj-${Date.now() + 1}`,
+              stageId: 'discovery',
+              promptId: 'discovery:subjects',
+              promptLabel: 'Loved vs. Draining Subjects',
+              rawText: `Love: ${mergedIntake.favoriteSubjects.join(', ') || 'none'} | Drain: ${mergedIntake.challengingSubjects.join(', ') || 'none'}`,
+              tags: mergedIntake.favoriteSubjects,
+              voiceTranscripts: (mergedIntake.voiceNotes?.subjects ?? [])
+                .map((c) => c.transcript || '')
+                .filter(Boolean),
+              capturedAt: nowIso,
+            });
+          }
+          if (mergedIntake.farFetchedDreams.trim()) {
+            newEvidence.push({
+              id: `ev-dream-${Date.now() + 2}`,
+              stageId: 'discovery',
+              promptId: 'discovery:dreams',
+              promptLabel: 'Far-Fetched Dream',
+              rawText: mergedIntake.farFetchedDreams.trim(),
+              voiceTranscripts: (mergedIntake.voiceNotes?.dreams ?? [])
+                .map((c) => c.transcript || '')
+                .filter(Boolean),
+              capturedAt: nowIso,
+            });
+          }
+          if (
+            mergedEm.selectedMood.trim() ||
+            mergedEm.recordedFears.length > 0 ||
+            mergedEm.recordedHopes.length > 0 ||
+            mergedEm.learnerCheckinQuote.trim()
+          ) {
+            newEvidence.push({
+              id: `ev-em-${Date.now() + 3}`,
+              stageId: 'discovery',
+              promptId: 'discovery:emotional-mapping',
+              promptLabel: 'Emotional Mapping Snapshot',
+              rawText: [
+                mergedEm.selectedMood ? `Mood: ${mergedEm.selectedMood}` : '',
+                mergedEm.recordedFears.length
+                  ? `Fears: ${mergedEm.recordedFears.join('; ')}`
+                  : '',
+                mergedEm.recordedHopes.length
+                  ? `Hopes: ${mergedEm.recordedHopes.join('; ')}`
+                  : '',
+                mergedEm.learnerCheckinQuote.trim(),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              voiceTranscripts: [
+                ...(mergedEm.voiceNotes?.fears ?? []),
+                ...(mergedEm.voiceNotes?.hopes ?? []),
+              ]
+                .map((c) => c.transcript || '')
+                .filter(Boolean),
+              capturedAt: nowIso,
+            });
+          }
+
+          const updatedEcr: ElectronicCareerRecord = {
             ...state.ecr,
             discovery: {
               ...state.ecr.discovery,
               status: 'completed',
               firstContactCompleted: true,
-              intake: {
-                ...state.ecr.discovery.intake,
-                ...intake,
-                intakeCompletedDate: todayIso(),
-              },
-              emotionalMapping: {
-                ...state.ecr.discovery.emotionalMapping,
-                ...emotionalMapping,
-                lastUpdated: todayIso(),
-              },
+              intake: mergedIntake,
+              emotionalMapping: mergedEm,
             },
-          },
-        })),
+            evidenceLedger: [
+              ...newEvidence,
+              ...(state.ecr.evidenceLedger ?? []),
+            ].slice(0, 120),
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: nowIso,
+            ecr: synced.ecr,
+            rewards: synced.rewards,
+          };
+        });
+        void get().syncDiscoveryWithAiDoctor();
+      },
 
       addDiscoveryClinicalNote: ({ category, riskTag, content }) => {
         const trimmed = content.trim();
@@ -1049,33 +1446,54 @@ export const useMockStore = create<MockEcrStoreState>()(
               )
             : state.rewards;
 
+          const cleanReflection = reflection.trim();
+          const newEv: LearnerEvidenceEntry[] =
+            cleanReflection && targetTask
+              ? [
+                  {
+                    id: `ev-mt-${Date.now()}`,
+                    stageId: 'diagnosis',
+                    promptId: `microtask:${taskId}`,
+                    promptLabel: `Mini-Quest Reflection · ${targetTask.title}`,
+                    rawText: cleanReflection,
+                    capturedAt: new Date().toISOString(),
+                  },
+                ]
+              : [];
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            evidenceLedger: [...newEv, ...(state.ecr.evidenceLedger ?? [])].slice(
+              0,
+              120
+            ),
+            diagnosis: {
+              ...state.ecr.diagnosis,
+              reports: state.ecr.diagnosis.reports.map((report) =>
+                report.id !== reportId
+                  ? report
+                  : {
+                      ...report,
+                      assignedExplorationMicroTasks:
+                        report.assignedExplorationMicroTasks.map((task) =>
+                          task.id === taskId
+                            ? {
+                                ...task,
+                                status: 'completed',
+                                learnerReflection: cleanReflection || undefined,
+                                completedAt: todayIso(),
+                              }
+                            : task
+                        ),
+                    }
+              ),
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            rewards: nextRewards,
-            ecr: {
-              ...state.ecr,
-              diagnosis: {
-                ...state.ecr.diagnosis,
-                reports: state.ecr.diagnosis.reports.map((report) =>
-                  report.id !== reportId
-                    ? report
-                    : {
-                        ...report,
-                        assignedExplorationMicroTasks:
-                          report.assignedExplorationMicroTasks.map((task) =>
-                            task.id === taskId
-                              ? {
-                                  ...task,
-                                  status: 'completed',
-                                  learnerReflection: reflection.trim(),
-                                  completedAt: todayIso(),
-                                }
-                              : task
-                          ),
-                      }
-                ),
-              },
-            },
+            rewards: synced.rewards,
+            ecr: synced.ecr,
           };
         }),
 
@@ -1138,20 +1556,23 @@ export const useMockStore = create<MockEcrStoreState>()(
                   .join(' + ')}`
               : 'Select 1 or 2 Primary Paths in Diagnosis to personalize this plan';
 
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            diagnosis: {
+              ...state.ecr.diagnosis,
+              reports: updatedReports,
+            },
+            curriculum: {
+              ...state.ecr.curriculum,
+              selectedCareerIds: selectedIds,
+              planSubtitle: subtitle,
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, state.rewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            ecr: {
-              ...state.ecr,
-              diagnosis: {
-                ...state.ecr.diagnosis,
-                reports: updatedReports,
-              },
-              curriculum: {
-                ...state.ecr.curriculum,
-                selectedCareerIds: selectedIds,
-                planSubtitle: subtitle,
-              },
-            },
+            ecr: synced.ecr,
+            rewards: synced.rewards,
           };
         }),
 
@@ -1237,27 +1658,49 @@ export const useMockStore = create<MockEcrStoreState>()(
               )
             : state.rewards;
 
+          const cleanReflection = payload.submittedReflection?.trim();
+          const newEv: LearnerEvidenceEntry[] =
+            cleanReflection && targetMod
+              ? [
+                  {
+                    id: `ev-mod-${Date.now()}`,
+                    stageId: 'curriculum',
+                    promptId: `module:${moduleId}`,
+                    promptLabel: `Learning Plan Reflection · ${targetMod.title}`,
+                    rawText: cleanReflection,
+                    capturedAt: new Date().toISOString(),
+                  },
+                ]
+              : [];
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            evidenceLedger: [...newEv, ...(state.ecr.evidenceLedger ?? [])].slice(
+              0,
+              120
+            ),
+            curriculum: {
+              ...state.ecr.curriculum,
+              growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
+                mod.id === moduleId
+                  ? {
+                      ...mod,
+                      status: 'completed',
+                      ...payload,
+                      submittedReflection: cleanReflection || undefined,
+                    }
+                  : mod
+              ),
+              roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
+                ms.linkedModuleId === moduleId ? { ...ms, completed: true } : ms
+              ),
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            rewards: nextRewards,
-            ecr: {
-              ...state.ecr,
-              curriculum: {
-                ...state.ecr.curriculum,
-                growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
-                  mod.id === moduleId
-                    ? {
-                        ...mod,
-                        status: 'completed',
-                        ...payload,
-                      }
-                    : mod
-                ),
-                roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
-                  ms.linkedModuleId === moduleId ? { ...ms, completed: true } : ms
-                ),
-              },
-            },
+            rewards: synced.rewards,
+            ecr: synced.ecr,
           };
         }),
 
@@ -1331,7 +1774,9 @@ export const useMockStore = create<MockEcrStoreState>()(
                   monthNumber,
                   track,
                   title: trimmed,
-                  detail: detail?.trim() || 'Personal mini-goal added by Alex',
+                  detail:
+                    detail?.trim() ||
+                    `Personal mini-goal added by ${state.ecr.learner.preferredName}`,
                   completed: false,
                   isPersonalGoal: true,
                 },
@@ -1381,55 +1826,83 @@ export const useMockStore = create<MockEcrStoreState>()(
           },
         })),
 
-      submitPulseCheck: ({ moodLabel, anxiety, confidence, note }) =>
+      submitPulseCheck: ({ moodLabel, anxiety, confidence, note }) => {
+        const today = todayIso();
+        const pulseRecord: PulseCheckRecord = {
+          moodLabel: moodLabel.trim() || 'Checked In',
+          anxiety,
+          confidence,
+          note: note.trim(),
+          submittedAt: today,
+        };
         set((state) => {
-          const today = todayIso();
           const currentTrend = state.ecr.checkins.trendHistory;
+          const monthLabel = new Date().toLocaleString('en-US', { month: 'short' });
           const nextPoint = {
-            month: 'Dec',
+            month: monthLabel,
             anxiety,
             confidence,
-            moodLabel,
+            moodLabel: pulseRecord.moodLabel,
             milestone: 'Pre-Session Pulse Check',
           };
-          const updatedTrend = currentTrend.some((p) => p.month === 'Dec')
-            ? currentTrend.map((p) => (p.month === 'Dec' ? nextPoint : p))
+          const updatedTrend = currentTrend.some((p) => p.month === monthLabel)
+            ? currentTrend.map((p) => (p.month === monthLabel ? nextPoint : p))
             : [...currentTrend, nextPoint];
 
-          return {
-            lastSavedAt: new Date().toISOString(),
-            rewards: applyMomentumPoints(
-              state.rewards,
-              'pulse-check:pre-session',
-              PULSE_CHECK_POINTS,
-              'Pre-Session Pulse Check'
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            'pulse-check:pre-session',
+            PULSE_CHECK_POINTS,
+            'Pre-Session Pulse Check'
+          );
+
+          const newEv: LearnerEvidenceEntry = {
+            id: `ev-pulse-${Date.now()}`,
+            stageId: 'checkins',
+            promptId: 'checkins:pulse',
+            promptLabel: 'Mood Pulse Check-In',
+            rawText: [
+              `Mood: ${pulseRecord.moodLabel}`,
+              `Anxiety: ${anxiety}/10`,
+              `Confidence: ${confidence}/10`,
+              pulseRecord.note,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            capturedAt: new Date().toISOString(),
+          };
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            evidenceLedger: [newEv, ...(state.ecr.evidenceLedger ?? [])].slice(
+              0,
+              120
             ),
-            ecr: {
-              ...state.ecr,
-              discovery: {
-                ...state.ecr.discovery,
-                emotionalMapping: {
-                  ...state.ecr.discovery.emotionalMapping,
-                  anxietyLevel: anxiety,
-                  confidenceLevel: confidence,
-                  selectedMood: moodLabel,
-                  lastUpdated: today,
-                },
-              },
-              checkins: {
-                ...state.ecr.checkins,
-                latestPulseCheck: {
-                  moodLabel,
-                  anxiety,
-                  confidence,
-                  note: note.trim(),
-                  submittedAt: today,
-                },
-                trendHistory: updatedTrend,
+            discovery: {
+              ...state.ecr.discovery,
+              emotionalMapping: {
+                ...state.ecr.discovery.emotionalMapping,
+                anxietyLevel: anxiety,
+                confidenceLevel: confidence,
+                selectedMood: pulseRecord.moodLabel,
+                lastUpdated: today,
               },
             },
+            checkins: {
+              ...state.ecr.checkins,
+              latestPulseCheck: pulseRecord,
+              trendHistory: updatedTrend,
+            },
           };
-        }),
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        });
+        void get().syncPulseWithAiDoctor(pulseRecord);
+      },
 
       courseCorrectRoadmap: ({
         title,
@@ -1476,7 +1949,7 @@ export const useMockStore = create<MockEcrStoreState>()(
                     replacementCareerTag?.trim() ||
                     activeCareerTitles[0] ||
                     mod.careerTag,
-                  description: `Course-corrected by Dr. Sarah: ${reason.trim()}`,
+                  description: `Course-corrected by ${state.ecr.learner.mentorName}: ${reason.trim()}`,
                   status: 'in_progress' as const,
                 };
               }
@@ -1624,7 +2097,7 @@ export const useMockStore = create<MockEcrStoreState>()(
     }),
     {
       name: ECR_STORAGE_KEY,
-      version: 7,
+      version: 8,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         role: state.role,
@@ -1836,10 +2309,19 @@ export const useMockStore = create<MockEcrStoreState>()(
             curriculum: {
               ...seed.curriculum,
               ...persistedEcr.curriculum,
+              growthPlanModules: (
+                persistedEcr.curriculum?.growthPlanModules ??
+                seed.curriculum.growthPlanModules
+              ).map((m) => ({
+                ...m,
+                xpReward: getUnifiedModuleXp(m.type),
+              })),
               roadmapMilestones:
                 persistedEcr.curriculum?.roadmapMilestones ??
                 seed.curriculum.roadmapMilestones,
             },
+            evidenceLedger: persistedEcr.evidenceLedger ?? [],
+            a2aTaskHistory: persistedEcr.a2aTaskHistory ?? [],
             checkins: {
               ...seed.checkins,
               ...persistedEcr.checkins,
@@ -1883,7 +2365,7 @@ export function computeEcrMetrics(ecr: ElectronicCareerRecord) {
 
   const earnedXp = modules
     .filter((m) => m.status === 'completed')
-    .reduce((sum, m) => sum + m.xpReward, 0);
+    .reduce((sum, m) => sum + getUnifiedModuleXp(m.type), 0);
 
   const unlockedBadges = ecr.graduation.achievements.filter((a) => a.unlocked).length;
 

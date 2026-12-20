@@ -25,29 +25,29 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
   if (variant === 'compact') {
     return (
       <div
-        className="hidden items-center gap-2.5 rounded-xl border border-teal-200/90 bg-[#ecfdf5] px-3 py-1.5 text-xs xl:flex"
+        className="hidden items-center gap-2.5 rounded-xl border border-teal-200/90 bg-teal-50 px-3 py-1.5 text-xs dark:border-teal-500/35 dark:bg-teal-500/15 xl:flex"
         title={`Career Momentum · ${progress.activeRankDisplay} (${progress.rankPoints}/${progress.rankCapacity} pts)`}
       >
-        <div className="flex items-center gap-1 font-bold text-[#0f766e]">
-          <Trophy className="h-3.5 w-3.5 text-amber-600" />
+        <div className="flex items-center gap-1 font-bold text-teal-700 dark:text-teal-300">
+          <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
           <span>{progress.activeRankLabel}</span>
         </div>
 
         <div className="w-20">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-teal-200/80">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-teal-200/80 dark:bg-slate-700">
             <div
-              className="h-full rounded-full bg-[#0f766e] transition-all duration-500"
+              className="h-full rounded-full bg-teal-600 transition-all duration-500"
               style={{ width: `${progress.rankPercent}%` }}
             />
           </div>
         </div>
 
-        <span className="font-semibold text-[#0f766e]">
+        <span className="font-semibold text-teal-700 dark:text-teal-300">
           {progress.rankPoints} / {progress.rankCapacity} pts
         </span>
 
-        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-          <Star className="h-3 w-3 fill-amber-500 text-amber-600" />
+        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+          <Star className="h-3 w-3 fill-amber-500 text-amber-600 dark:text-amber-400" />
           {progress.starsEarned}
         </span>
       </div>
@@ -55,19 +55,19 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
   }
 
   return (
-    <section className="rounded-2xl border border-teal-200/90 bg-white p-5 shadow-xs">
+    <section className="rounded-2xl border border-teal-200/90 bg-white p-5 shadow-xs dark:border-teal-500/30">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         {/* Left: Active Rank & Progress Bar */}
         <div className="flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-3 py-1 text-xs font-bold text-[#0f766e] ring-1 ring-[#0f766e]/20">
-              <Trophy className="h-3.5 w-3.5 text-amber-600" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 ring-1 ring-teal-500/25 dark:bg-teal-500/15 dark:text-teal-300">
+              <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
               Career Momentum · {progress.activeRankDisplay}
             </span>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
               {progress.totalPoints} total pts
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/35">
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
               {progress.starsEarned} {progress.starsEarned === 1 ? 'Star' : 'Stars'} Earned
             </span>
@@ -81,7 +81,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
                     progress.isExplorerUnlocked ? 'Challenger' : 'Explorer'
                   } Badge`}
             </p>
-            <span className="font-display text-sm font-bold text-[#0f766e]">
+            <span className="font-display text-sm font-bold text-teal-700 dark:text-teal-300">
               {progress.rankPercent}%
             </span>
           </div>
@@ -90,7 +90,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 progress.activeRankId === 'challenger'
-                  ? 'bg-gradient-to-r from-indigo-600 to-teal-600'
+                  ? 'bg-gradient-to-r from-teal-600 to-cyan-500'
                   : 'bg-gradient-to-r from-teal-600 to-emerald-500'
               }`}
               style={{ width: `${progress.rankPercent}%` }}
@@ -98,7 +98,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
           </div>
 
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            <span className="inline-flex items-center gap-1 font-medium text-[#0f766e]">
+            <span className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-300">
               <Sparkles className="h-3 w-3" />
               Growth Milestones:
             </span>
@@ -117,8 +117,8 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
           <div
             className={`rounded-2xl border p-3.5 transition ${
               progress.isExplorerUnlocked
-                ? 'border-emerald-300 bg-emerald-50/70'
-                : 'border-teal-200 bg-[#ecfdf5]/50'
+                ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/35 dark:bg-emerald-500/15'
+                : 'border-teal-200 bg-teal-50/50 dark:border-teal-500/30 dark:bg-teal-500/10'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -126,7 +126,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
                 className={`flex h-8 w-8 items-center justify-center rounded-xl ${
                   progress.isExplorerUnlocked
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-teal-100 text-[#0f766e]'
+                    : 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300'
                 }`}
               >
                 {progress.isExplorerUnlocked ? (

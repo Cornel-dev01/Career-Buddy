@@ -136,7 +136,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           '15-minute clinical studio walkthrough showing how engineers observe hospital workflows before touching CAD.',
         estimatedMinutes: 20,
-        xpReward: 100,
+        xpReward: 15,
         status: 'completed',
         dueLabel: 'Month 1 · Done',
       },
@@ -150,7 +150,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           '10-question diagnostic quiz separating real university entry rules from high school rumors.',
         estimatedMinutes: 15,
-        xpReward: 120,
+        xpReward: 18,
         status: 'completed',
         dueLabel: 'Month 2 · Done',
       },
@@ -164,7 +164,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Guided journal prompt unpacking your first micro-tasks and tracking changes in decision anxiety.',
         estimatedMinutes: 20,
-        xpReward: 110,
+        xpReward: 18,
         status: 'completed',
         dueLabel: 'Month 3 · Done',
       },
@@ -178,7 +178,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Learn the 5-Why interview technique and how clinical empathy improves medical and consumer apps.',
         estimatedMinutes: 22,
-        xpReward: 120,
+        xpReward: 15,
         status: 'completed',
         dueLabel: 'Month 4 · Done',
       },
@@ -192,7 +192,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Interview one person with hand strain or sports soreness and sculpt/3D-design an adaptive grip.',
         estimatedMinutes: 90,
-        xpReward: 250,
+        xpReward: 25,
         status: 'completed',
         dueLabel: 'Month 5 · Done',
       },
@@ -206,7 +206,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Compare energy levels during hardware prototyping vs. user interviewing.',
         estimatedMinutes: 25,
-        xpReward: 130,
+        xpReward: 18,
         status: 'completed',
         dueLabel: 'Month 6 · Done',
       },
@@ -220,7 +220,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Understand noise filtering and simple Arduino optical pulse readings in plain language.',
         estimatedMinutes: 28,
-        xpReward: 140,
+        xpReward: 15,
         status: 'in_progress',
         dueLabel: 'Month 7 · Active',
       },
@@ -234,7 +234,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Spot leading questions and small-sample pitfalls in 8 real-world student scenarios.',
         estimatedMinutes: 18,
-        xpReward: 130,
+        xpReward: 18,
         status: 'in_progress',
         dueLabel: 'Month 8 · Active',
       },
@@ -248,7 +248,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Create a 4-screen Figma/paper prototype helping teen athletes track recovery without stress.',
         estimatedMinutes: 75,
-        xpReward: 240,
+        xpReward: 25,
         status: 'not_started',
         dueLabel: 'Month 9 · Upcoming',
       },
@@ -262,7 +262,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Verify academic comfort across Math, Physical Sciences, Life Sciences, and Design.',
         estimatedMinutes: 20,
-        xpReward: 120,
+        xpReward: 18,
         status: 'not_started',
         dueLabel: 'Month 10 · Upcoming',
       },
@@ -276,7 +276,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Package your assistive grip + health UI case study into a clean PDF & Career Toolkit card.',
         estimatedMinutes: 80,
-        xpReward: 260,
+        xpReward: 25,
         status: 'not_started',
         dueLabel: 'Month 11 · Upcoming',
       },
@@ -290,7 +290,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         description:
           'Final check of CV narrative, subject alignment, and early Grade 11 bursary timelines.',
         estimatedMinutes: 20,
-        xpReward: 150,
+        xpReward: 18,
         status: 'not_started',
         dueLabel: 'Month 12 · Upcoming',
       },

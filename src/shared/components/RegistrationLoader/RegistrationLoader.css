@@ -167,7 +167,7 @@ MIT License, Copyright (c) Admin12121 (Admin12121)
 
   .cd-reg-loader-status {
     max-width: calc(100vw - 32px);
-    color: #475569;
+    color: var(--cb-text, #0f172a);
     font-size: 0.9rem;
   }
 }

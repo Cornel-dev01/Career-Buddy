@@ -237,7 +237,7 @@ html.dark .hud-panel {
   animation: welcomeBannerSweep 7s linear forwards;
 }
 
-/* Light theme surface harmonization for non-ocean palettes (classic, rose, forest, sunset, aurora) */
+/* Light theme surface & typography harmonization for non-ocean palettes (classic, rose, forest, sunset, aurora) */
 html[data-theme]:not([data-theme="ocean"]):not(.dark) .min-h-screen,
 html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-[#F8FAFC]"],
 html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-[#f8fafc]"],
@@ -252,7 +252,58 @@ html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white/90"] {
   background-color: var(--cb-surface) !important;
 }
 
-html[data-theme]:not([data-theme="ocean"]):not(.dark) [class*="border-slate-200"] {
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-50"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-50/70"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-50/90"] {
+  background-color: var(--cb-surface-alt) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-100"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-100/80"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-200"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-200/70"] {
+  background-color: var(--cb-surface-muted) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class*="border-slate-100"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class*="border-slate-200"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class*="border-slate-300"] {
+  border-color: var(--cb-border) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="text-slate-900"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="text-slate-800"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="text-slate-700"] {
+  color: var(--cb-text) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="text-slate-600"],
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="text-slate-500"] {
+  color: var(--cb-text-muted) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="text-slate-400"] {
+  color: color-mix(in srgb, var(--cb-text-muted) 84%, transparent) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:bg-white"]:hover,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="focus:bg-white"]:focus {
+  background-color: var(--cb-surface) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:bg-slate-50"]:hover {
+  background-color: var(--cb-surface-alt) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:bg-slate-100"]:hover,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .group:hover [class~="group-hover:bg-slate-200"] {
+  background-color: var(--cb-surface-muted) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:border-slate-200"]:hover,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:border-slate-200/70"]:hover,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:border-slate-200/80"]:hover,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="hover:border-slate-300"]:hover {
   border-color: var(--cb-border) !important;
 }
 
@@ -285,14 +336,42 @@ html.dark [class~="dark-mode-switch-thumb"] {
   background-color: #ffffff !important;
 }
 
-html.dark [class*="bg-"][class*="-50 "],
-html.dark [class*="bg-"][class$="-50"],
-html.dark [class*="bg-"][class*="-50/"] {
+/* Safe exact-token pastel surface mapping (never collides with colored buttons carrying /50 borders) */
+html.dark [class~="bg-slate-50"],
+html.dark [class~="bg-slate-50/70"],
+html.dark [class~="bg-slate-50/90"],
+html.dark [class~="bg-teal-50"],
+html.dark [class~="bg-teal-50/40"],
+html.dark [class~="bg-teal-50/50"],
+html.dark [class~="bg-teal-50/60"],
+html.dark [class~="bg-teal-50/70"],
+html.dark [class~="bg-teal-50/80"],
+html.dark [class~="bg-emerald-50"],
+html.dark [class~="bg-emerald-50/40"],
+html.dark [class~="bg-emerald-50/60"],
+html.dark [class~="bg-emerald-50/90"],
+html.dark [class~="bg-amber-50"],
+html.dark [class~="bg-amber-50/40"],
+html.dark [class~="bg-amber-50/60"],
+html.dark [class~="bg-amber-50/70"],
+html.dark [class~="bg-indigo-50"],
+html.dark [class~="bg-indigo-50/40"],
+html.dark [class~="bg-indigo-50/60"],
+html.dark [class~="bg-indigo-50/70"],
+html.dark [class~="bg-indigo-50/80"],
+html.dark [class~="bg-cyan-50"] {
   background-color: var(--cb-surface-alt) !important;
 }
 
-html.dark [class*="bg-"][class*="-100"],
-html.dark [class*="bg-"][class*="-200"] {
+html.dark [class~="bg-slate-100"],
+html.dark [class~="bg-slate-100/80"],
+html.dark [class~="bg-slate-200"],
+html.dark [class~="bg-slate-200/60"],
+html.dark [class~="bg-slate-200/70"],
+html.dark [class~="bg-teal-100"],
+html.dark [class~="bg-emerald-100"],
+html.dark [class~="bg-amber-100"],
+html.dark [class~="bg-indigo-100"] {
   background-color: var(--cb-surface-muted) !important;
 }
 
@@ -301,56 +380,171 @@ html.dark [class*="divide-slate-"] {
   border-color: var(--cb-border) !important;
 }
 
+html.dark [class~="border-amber-200"]:not([class*="dark:border-"]),
+html.dark [class~="border-amber-200/80"]:not([class*="dark:border-"]) {
+  border-color: rgba(251, 191, 36, 0.32) !important;
+}
+
+html.dark [class~="border-emerald-200"]:not([class*="dark:border-"]),
+html.dark [class~="border-emerald-200/80"]:not([class*="dark:border-"]) {
+  border-color: rgba(52, 211, 153, 0.32) !important;
+}
+
+html.dark [class~="border-indigo-200"]:not([class*="dark:border-"]),
+html.dark [class~="border-indigo-200/80"]:not([class*="dark:border-"]) {
+  border-color: rgba(129, 140, 248, 0.35) !important;
+}
+
+html.dark [class~="border-rose-200"]:not([class*="dark:border-"]),
+html.dark [class~="border-rose-200/80"]:not([class*="dark:border-"]) {
+  border-color: rgba(251, 113, 133, 0.32) !important;
+}
+
 /* Exact class-token dark typography rules (prevents cross-matching bg-*-500 with text-slate-950 or stripping neon accents) */
 html.dark [class~="text-slate-900"],
 html.dark [class~="text-slate-800"],
 html.dark [class~="text-slate-700"],
-html.dark [class~="text-slate-600"] {
+html.dark [class~="text-slate-600"],
+html.dark [class*="text-slate-900/"],
+html.dark [class*="text-slate-800/"],
+html.dark [class*="text-slate-700/"],
+html.dark [class*="text-slate-600/"] {
   color: var(--cb-text) !important;
 }
 
-html.dark [class~="text-slate-500"] {
+html.dark [class~="text-slate-500"],
+html.dark [class*="text-slate-500/"] {
   color: var(--cb-text-muted) !important;
 }
 
-/* Remap dark-shade semantic text (meant for light pastel badges) to bright readable dark-mode tones */
+/* Remap dark-shade & opacity-modified semantic text (meant for light pastel badges) to bright readable dark-mode tones */
+html.dark [class~="text-teal-600"]:not([class*="dark:text-"]),
 html.dark [class~="text-teal-700"],
 html.dark [class~="text-teal-800"],
 html.dark [class~="text-teal-900"],
-html.dark [class~="text-teal-950"] {
+html.dark [class~="text-teal-950"],
+html.dark [class*="text-teal-700/"],
+html.dark [class*="text-teal-800/"],
+html.dark [class*="text-teal-900/"],
+html.dark [class*="text-teal-950/"] {
   color: var(--cb-primary-text) !important;
+}
+
+html.dark [class~="text-cyan-700"]:not([class*="dark:text-"]),
+html.dark [class~="text-cyan-800"]:not([class*="dark:text-"]),
+html.dark [class~="text-cyan-900"],
+html.dark [class*="text-cyan-800/"],
+html.dark [class*="text-cyan-900/"] {
+  color: #67e8f9 !important;
 }
 
 html.dark [class~="text-emerald-700"],
 html.dark [class~="text-emerald-800"],
-html.dark [class~="text-emerald-900"] {
+html.dark [class~="text-emerald-900"],
+html.dark [class*="text-emerald-700/"],
+html.dark [class*="text-emerald-800/"],
+html.dark [class*="text-emerald-900/"] {
   color: #6ee7b7 !important;
 }
 
 html.dark [class~="text-amber-700"],
 html.dark [class~="text-amber-800"],
 html.dark [class~="text-amber-900"],
-html.dark [class~="text-amber-950"] {
+html.dark [class~="text-amber-950"],
+html.dark [class*="text-amber-700/"],
+html.dark [class*="text-amber-800/"],
+html.dark [class*="text-amber-900/"],
+html.dark [class*="text-amber-950/"] {
   color: #fcd34d !important;
 }
 
+html.dark [class~="text-indigo-600"]:not([class*="dark:text-"]),
 html.dark [class~="text-indigo-700"],
 html.dark [class~="text-indigo-800"],
 html.dark [class~="text-indigo-900"],
-html.dark [class~="text-indigo-950"] {
+html.dark [class~="text-indigo-950"],
+html.dark [class*="text-indigo-700/"],
+html.dark [class*="text-indigo-800/"],
+html.dark [class*="text-indigo-900/"],
+html.dark [class*="text-indigo-950/"] {
   color: #a5b4fc !important;
+}
+
+html.dark [class~="text-violet-700"]:not([class*="dark:text-"]),
+html.dark [class~="text-violet-800"]:not([class*="dark:text-"]),
+html.dark [class~="text-violet-900"] {
+  color: #c4b5fd !important;
 }
 
 html.dark [class~="text-rose-700"],
 html.dark [class~="text-rose-800"],
-html.dark [class~="text-rose-900"] {
+html.dark [class~="text-rose-900"],
+html.dark [class*="text-rose-800/"],
+html.dark [class*="text-rose-900/"] {
   color: #fda4af !important;
 }
 
 html.dark [class~="text-sky-700"],
 html.dark [class~="text-sky-800"],
-html.dark [class~="text-sky-900"] {
+html.dark [class~="text-sky-900"],
+html.dark [class*="text-sky-800/"],
+html.dark [class*="text-sky-900/"] {
   color: #7dd3fc !important;
+}
+
+/* Dark-mode hover text contrast safeguards */
+html.dark [class~="hover:text-slate-900"]:not([class*="dark:hover:text-"]):hover,
+html.dark [class~="hover:text-slate-800"]:not([class*="dark:hover:text-"]):hover,
+html.dark [class~="hover:text-slate-700"]:not([class*="dark:hover:text-"]):hover {
+  color: var(--cb-text) !important;
+}
+
+html.dark [class~="hover:text-teal-700"]:not([class*="dark:hover:text-"]):hover,
+html.dark [class~="hover:text-teal-800"]:not([class*="dark:hover:text-"]):hover,
+html.dark .group:hover [class~="group-hover:text-teal-700"]:not([class*="dark:group-hover:text-"]) {
+  color: var(--cb-primary-text) !important;
+}
+
+html.dark [class~="hover:text-indigo-800"]:not([class*="dark:hover:text-"]):hover {
+  color: #c7d2fe !important;
+}
+
+/* Dark-mode hover & focus background safeguards (preserves translucent hover:bg-white/15 & /25 on colored headers) */
+html.dark [class~="hover:bg-white"]:not([class*="dark:hover:bg-"]):hover,
+html.dark [class~="hover:bg-white/60"]:not([class*="dark:hover:bg-"]):hover,
+html.dark [class~="focus:bg-white"]:not([class*="dark:focus:bg-"]):focus {
+  background-color: var(--cb-surface) !important;
+}
+
+html.dark [class~="hover:bg-slate-50"]:not([class*="dark:hover:bg-"]):hover,
+html.dark [class~="hover:bg-slate-100"]:not([class*="dark:hover:bg-"]):hover,
+html.dark .group:hover [class~="group-hover:bg-slate-200"]:not([class*="dark:group-hover:bg-"]) {
+  background-color: var(--cb-surface-muted) !important;
+}
+
+html.dark [class~="hover:bg-teal-50"]:not([class*="dark:hover:bg-"]):hover,
+html.dark [class~="hover:bg-teal-100"]:not([class*="dark:hover:bg-"]):hover {
+  background-color: color-mix(in srgb, var(--cb-primary) 18%, var(--cb-surface)) !important;
+}
+
+html.dark [class~="hover:bg-indigo-50"]:not([class*="dark:hover:bg-"]):hover,
+html.dark [class~="hover:bg-indigo-100"]:not([class*="dark:hover:bg-"]):hover {
+  background-color: rgba(99, 102, 241, 0.20) !important;
+}
+
+html.dark [class~="hover:bg-emerald-50"]:not([class*="dark:hover:bg-"]):hover {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+}
+
+html.dark [class~="hover:bg-amber-50/70"]:not([class*="dark:hover:bg-"]):hover {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+
+html.dark [class~="hover:border-slate-200"]:not([class*="dark:hover:border-"]):hover,
+html.dark [class~="hover:border-slate-200/70"]:not([class*="dark:hover:border-"]):hover,
+html.dark [class~="hover:border-slate-200/80"]:not([class*="dark:hover:border-"]):hover,
+html.dark [class~="hover:border-slate-300"]:not([class*="dark:hover:border-"]):hover {
+  border-color: color-mix(in srgb, var(--cb-primary) 38%, var(--cb-border)) !important;
 }
 
 /* Preserve crisp dark ink on bright CTA buttons/pills and crisp white ink on primary buttons */

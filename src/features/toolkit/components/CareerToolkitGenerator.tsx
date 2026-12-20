@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<OpportunityCategory, string> = {
 };
 
 export const CareerToolkitGenerator: React.FC = () => {
-  const { ecr, toggleBursarySaved } = useMockStore();
+  const { ecr, toggleBursarySaved, syncToolkitWithAiDoctor } = useMockStore();
   const { learner, graduation, curriculum, diagnosis, discovery } = ecr;
   const { cvPreview, bursaryMatches } = graduation.careerToolkit;
 
@@ -120,14 +120,24 @@ export const CareerToolkitGenerator: React.FC = () => {
               <strong>{completedSideProjects.length}</strong> completed LMS side projects, and{' '}
               <strong>{graduation.portfolioItems.length}</strong> portfolio artifacts.
             </span>
-            <button
-              type="button"
-              onClick={handlePrintPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-700"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Print / Export PDF</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void syncToolkitWithAiDoctor()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-white px-3.5 py-2 text-xs font-semibold text-teal-800 shadow-2xs transition hover:bg-teal-50 dark:border-teal-500/40 dark:bg-teal-950/40 dark:text-teal-200"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Refresh via AI Doctor</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-700"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print / Export PDF</span>
+              </button>
+            </div>
           </div>
 
           {/* Printable CV Sheet (theme-aware on screen, crisp white paper on print) */}
@@ -158,9 +168,11 @@ export const CareerToolkitGenerator: React.FC = () => {
                     Academic Track
                   </h4>
                   <p className="mt-2 text-xs font-bold text-slate-900 dark:text-slate-100">
-                    {cvPreview.education.school}
+                    {learner.school || cvPreview.education.school || 'School not set yet'}
                   </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{cvPreview.education.grade}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {learner.grade || cvPreview.education.grade}
+                  </p>
                   <ul className="mt-2 space-y-1 text-xs text-slate-700 dark:text-slate-300">
                     {dynamicSubjects.map((s) => (
                       <li key={s} className="flex items-start gap-1.5">

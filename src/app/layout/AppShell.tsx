@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Lock, Sparkles, X } from 'lucide-react';
 import { useMockStore } from '../../shared/store/mockStore';
+import { computeStageUnlocks } from '../../shared/game/progressionEngine';
+import type { ECRStageId } from '../../shared/types/ecr';
 import { buildAppPath, parseAppPath } from '../router';
 import { TopHeader } from './TopHeader';
 import { SidebarNav } from './SidebarNav';
@@ -13,16 +15,34 @@ import { CheckinsView } from '../../features/checkins';
 import { GraduationView } from '../../features/toolkit';
 import { ProfileView } from '../../features/profile';
 
+const STAGE_IDS = new Set<string>([
+  'discovery',
+  'diagnosis',
+  'curriculum',
+  'checkins',
+  'graduation',
+]);
+
 export const AppShell: React.FC = () => {
-  const { activeSection, role, appearance, setRole, setActiveSection } =
-    useMockStore();
+  const {
+    activeSection,
+    role,
+    ecr,
+    rewards,
+    authSession,
+    appearance,
+    setRole,
+    setActiveSection,
+  } = useMockStore();
   const previousSection = useRef(activeSection);
+  const navigatingFromPopstate = useRef(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [sidebarActivityTick, setSidebarActivityTick] = useState(0);
   const [routeReady, setRouteReady] = useState(false);
 
   const autoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
+  const unlocks = computeStageUnlocks(ecr, rewards, role);
 
   useEffect(() => {
     if (!desktopSidebarOpen || autoCloseMinutes <= 0) return;
@@ -47,34 +67,98 @@ export const AppShell: React.FC = () => {
 
   // Hydrate role & section from URL on load and browser history navigation
   useEffect(() => {
-    const applyLocation = () => {
+    const applyLocation = (fromPop: boolean) => {
+      navigatingFromPopstate.current = fromPop;
       const parsed = parseAppPath(window.location.pathname);
       if (parsed.role) setRole(parsed.role);
       if (parsed.section) setActiveSection(parsed.section);
     };
 
-    applyLocation();
+    applyLocation(false);
     setRouteReady(true);
 
-    window.addEventListener('popstate', applyLocation);
-    return () => window.removeEventListener('popstate', applyLocation);
+    const onPop = () => applyLocation(true);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, [setRole, setActiveSection]);
 
-  // Keep browser URL synced with active role + section
+  // Keep browser URL synced with active role + section (preserving Back/Forward history)
   useEffect(() => {
     if (!routeReady) return;
     const targetPath = buildAppPath(role, activeSection);
     if (window.location.pathname !== targetPath) {
-      window.history.replaceState(null, '', targetPath);
+      if (navigatingFromPopstate.current) {
+        navigatingFromPopstate.current = false;
+        window.history.replaceState(null, '', targetPath);
+      } else {
+        window.history.pushState(null, '', targetPath);
+      }
+    } else {
+      navigatingFromPopstate.current = false;
     }
   }, [role, activeSection, routeReady]);
 
-  // Official Home Landing Page renders directly at scroll root (no overflow ancestor for OrbitalCards)
-  if (activeSection === 'home') {
+  // Auth Guard: unauthenticated deep-links land cleanly on Home / Character Creation
+  if (activeSection === 'home' || !authSession.isAuthenticated) {
     return <HomePage />;
   }
 
+  const renderLockedZoneGate = (stageId: ECRStageId) => {
+    const gate = unlocks.stages[stageId];
+    const targetStage =
+      gate.unlockTargetSection !== 'overview' &&
+      STAGE_IDS.has(gate.unlockTargetSection)
+        ? unlocks.stages[gate.unlockTargetSection as ECRStageId]
+        : null;
+
+    return (
+      <section className="mx-auto max-w-2xl rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-8 text-center shadow-sm">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-teal-300/60 bg-teal-50 text-teal-700 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-300">
+          <Lock className="h-8 w-8" />
+        </div>
+        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-800 dark:bg-teal-500/15 dark:text-teal-200">
+          <Sparkles className="h-3.5 w-3.5" />
+          {gate.zoneName} · Coming Up Next
+        </span>
+        <h1 className="mt-3 font-display text-2xl font-bold text-slate-900">
+          Unlock {gate.shortLabel} on Your Quest!
+        </h1>
+        <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-600">
+          {gate.reason}
+        </p>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveSection(gate.unlockTargetSection)}
+            className="inline-flex items-center gap-2 rounded-2xl bg-teal-600 px-5 py-3 font-game text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-teal-700"
+          >
+            <span>
+              Go to {targetStage ? targetStage.shortLabel : 'My Active Quest'}
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('overview')}
+            className="inline-flex items-center gap-2 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-4 py-3 font-game text-xs font-bold uppercase tracking-wider text-slate-700 transition hover:bg-[var(--cb-surface)]"
+          >
+            Back to World Map
+          </button>
+        </div>
+      </section>
+    );
+  };
+
   const renderSection = () => {
+    if (
+      role === 'learner' &&
+      STAGE_IDS.has(activeSection) &&
+      !unlocks.stages[activeSection as ECRStageId].unlocked
+    ) {
+      return renderLockedZoneGate(activeSection as ECRStageId);
+    }
+
     switch (activeSection) {
       case 'overview':
         return <OverviewView />;

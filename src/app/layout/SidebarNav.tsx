@@ -11,11 +11,11 @@ import {
   UserCog,
 } from 'lucide-react';
 import {
-  computeEcrMetrics,
   computeMomentumProgress,
   getLevelProgress,
   useMockStore,
 } from '../../shared/store/mockStore';
+import { computeStageUnlocks } from '../../shared/game/progressionEngine';
 import { ECRStageId, NavSectionId } from '../../shared/types/ecr';
 
 const OwlEvolution3D = React.lazy(() =>
@@ -80,9 +80,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   collapsed = false,
 }) => {
   const { activeSection, setActiveSection, ecr, rewards, role } = useMockStore();
-  const metrics = computeEcrMetrics(ecr);
   const momentum = computeMomentumProgress(rewards);
   const levelInfo = getLevelProgress(rewards.totalPoints);
+  const unlocks = computeStageUnlocks(ecr, rewards, role);
   const { emotionalMapping } = ecr.discovery;
 
   const handleSelect = (id: NavSectionId) => {
@@ -91,18 +91,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   };
 
   const getStageBadge = (stageId: ECRStageId): string => {
-    switch (stageId) {
-      case 'discovery':
-        return 'Done';
-      case 'diagnosis':
-        return `${metrics.completedMicroTasks}/${metrics.totalMicroTasks} tasks`;
-      case 'curriculum':
-        return `${metrics.curriculumPercent}%`;
-      case 'checkins':
-        return `${ecr.checkins.consultations.length} logs`;
-      case 'graduation':
-        return `${metrics.unlockedBadges}/${metrics.totalBadges} badges`;
-    }
+    return unlocks.stages[stageId].badgeText;
   };
 
   const isDoctor = role === 'doctor';
@@ -165,18 +154,27 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             {STAGE_ITEMS.map((stage) => {
               const Icon = stage.icon;
               const isActive = activeSection === stage.id;
+              const unlocked = unlocks.stages[stage.id].unlocked;
               return (
                 <button
                   key={stage.id}
                   type="button"
                   onClick={() => handleSelect(stage.id)}
-                  title={`${stage.step}. ${stage.label} (${getStageBadge(stage.id)})`}
+                  title={
+                    unlocked
+                      ? `${stage.step}. ${stage.label} (${getStageBadge(stage.id)})`
+                      : `${stage.step}. ${stage.label} — Locked: ${unlocks.stages[stage.id].reason}`
+                  }
                   aria-label={`${stage.step}. ${stage.label}`}
                   className={`relative flex h-11 w-11 items-center justify-center rounded-xl border transition ${
-                    isActive ? activeRailBtn : idleRailBtn
+                    isActive
+                      ? activeRailBtn
+                      : !unlocked
+                      ? 'border-transparent text-[var(--cb-text-muted)] opacity-55 hover:opacity-80'
+                      : idleRailBtn
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
+                  {unlocked ? <Icon className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
                   <span
                     className={`absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full font-game text-[9px] font-bold shadow-2xs ${
                       isActive
@@ -235,7 +233,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         {/* Player / Companion 3D Card */}
         <div className="hud-panel overflow-hidden p-4 shadow-xs">
           {!isDoctor && (
-            <div className="mb-3 overflow-hidden rounded-xl border border-emerald-500/25 bg-[#dbe8df] dark:bg-[#1b2621]">
+            <div className="mb-3 overflow-hidden rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)]">
               <Suspense
                 fallback={
                   <div className="flex h-32 items-center justify-center text-xs text-teal-700 dark:text-teal-300">
@@ -246,6 +244,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <OwlEvolution3D
                   mode="card"
                   level={levelInfo.level}
+                  cosmeticId={rewards.equippedCosmetic}
                   reducedMotion={rewards.reducedMotion3D}
                   className={rewards.reducedMotion3D ? 'w-full' : 'h-32 w-full'}
                 />
@@ -277,15 +276,21 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
           {!isDoctor && (
             <div className="mt-3 space-y-1">
-              <div className="flex items-center justify-between font-game text-[10px] font-semibold text-slate-400">
-                <span>XP TO LV {levelInfo.level + 1}</span>
-                <span className="text-cyan-400">
-                  {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp}
+              <div className="flex items-center justify-between font-game text-[10px] font-semibold text-slate-500">
+                <span>
+                  {levelInfo.isMaxLevel
+                    ? 'LV 20 · MAX LEVEL'
+                    : `XP TO LV ${levelInfo.level + 1}`}
+                </span>
+                <span className="text-teal-600 dark:text-cyan-400">
+                  {levelInfo.isMaxLevel
+                    ? 'MAX'
+                    : `${levelInfo.currentLevelXp}/${levelInfo.nextLevelXp}`}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--cb-surface-muted)]">
                 <div
-                  className="xp-bar-glow h-full rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 transition-all duration-500"
+                  className="xp-bar-glow h-full rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 transition-all duration-500"
                   style={{ width: `${levelInfo.percent}%` }}
                 />
               </div>
@@ -323,7 +328,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
               activeSection === 'overview'
                 ? activeNavClasses
-                : 'border-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+                : 'border-transparent text-slate-600 hover:border-[var(--cb-border)] hover:bg-[var(--cb-surface)] hover:text-slate-900 dark:hover:bg-[var(--cb-surface-muted)] dark:hover:text-white'
             }`}
           >
             <span className="flex items-center gap-2.5">
@@ -348,25 +353,31 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             {STAGE_ITEMS.map((stage) => {
               const Icon = stage.icon;
               const isActive = activeSection === stage.id;
+              const unlocked = unlocks.stages[stage.id].unlocked;
               return (
                 <button
                   key={stage.id}
                   type="button"
                   onClick={() => handleSelect(stage.id)}
+                  title={unlocked ? stage.subtitle : unlocks.stages[stage.id].reason}
                   className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${
                     isActive
                       ? activeNavClasses
-                      : 'border-transparent text-slate-600 hover:border-slate-200/80 hover:bg-white hover:text-slate-900'
+                      : !unlocked
+                      ? 'border-transparent text-slate-500 opacity-65 hover:border-[var(--cb-border)] hover:bg-[var(--cb-surface)]/70 dark:hover:bg-[var(--cb-surface-muted)]/70'
+                      : 'border-transparent text-slate-600 hover:border-[var(--cb-border)] hover:bg-[var(--cb-surface)] hover:text-slate-900 dark:hover:bg-[var(--cb-surface-muted)] dark:hover:text-white'
                   }`}
                 >
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition ${
                       isActive
                         ? activeStepClasses
-                        : 'bg-slate-200/70 text-slate-600 group-hover:bg-slate-200'
+                        : !unlocked
+                        ? 'bg-slate-200/60 text-slate-500 dark:bg-slate-800/70'
+                        : 'bg-slate-200/70 text-slate-600 group-hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-slate-700'
                     }`}
                   >
-                    {stage.step}
+                    {unlocked ? stage.step : <Lock className="h-3.5 w-3.5" />}
                   </span>
 
                   <div className="min-w-0 flex-1">
@@ -374,7 +385,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                       <span className="truncate text-sm font-semibold">
                         {stage.label}
                       </span>
-                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-65" />
+                      {unlocked ? (
+                        <Icon className="h-3.5 w-3.5 shrink-0 opacity-65" />
+                      ) : (
+                        <Lock className="h-3 w-3 shrink-0 opacity-60" />
+                      )}
                     </div>
                     <div className="mt-0.5 flex items-center justify-between gap-1">
                       <span className="truncate text-[11px] text-slate-500">
@@ -402,7 +417,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
               activeSection === 'profile'
                 ? activeNavClasses
-                : 'border-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+                : 'border-transparent text-slate-600 hover:border-[var(--cb-border)] hover:bg-[var(--cb-surface)] hover:text-slate-900 dark:hover:bg-[var(--cb-surface-muted)] dark:hover:text-white'
             }`}
           >
             <span className="flex items-center gap-2.5">
@@ -420,31 +435,32 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       <div
         className={`rounded-2xl border p-3.5 text-xs ${
           isDoctor
-            ? 'border-indigo-200 bg-indigo-50/70 text-indigo-950'
-            : 'border-teal-200/80 bg-teal-50/60 text-teal-950'
+            ? 'border-indigo-200 bg-indigo-50/70 text-indigo-950 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-100'
+            : 'border-teal-200/80 bg-teal-50/60 text-teal-950 dark:border-teal-500/35 dark:bg-teal-500/10 dark:text-teal-100'
         }`}
       >
         <div className="flex items-center gap-2 font-semibold">
           {isDoctor ? (
             <>
-              <Lock className="h-3.5 w-3.5 text-indigo-700" />
+              <Lock className="h-3.5 w-3.5 text-indigo-700 dark:text-indigo-300" />
               <span>Doctor Confidentiality Active</span>
             </>
           ) : (
             <>
-              <Sparkles className="h-3.5 w-3.5 text-teal-700" />
+              <Sparkles className="h-3.5 w-3.5 text-teal-700 dark:text-teal-300" />
               <span>Next Mentor Check-In</span>
             </>
           )}
         </div>
         {isDoctor ? (
-          <p className="mt-1.5 leading-relaxed text-indigo-800/90">
-            Confidential clinical notes in Discovery &amp; Check-ins are strictly hidden from Alex&apos;s Learner View.
+          <p className="mt-1.5 leading-relaxed text-indigo-800 dark:text-indigo-200">
+            Confidential clinical notes &amp; A2A doctor-only alerts are strictly hidden from {ecr.learner.preferredName}&apos;s Learner View.
           </p>
         ) : (
-          <p className="mt-1.5 leading-relaxed text-teal-900/85">
-            {ecr.checkins.nextScheduledSession.date} ·{' '}
-            {ecr.checkins.nextScheduledSession.time} with {ecr.learner.mentorName}.
+          <p className="mt-1.5 leading-relaxed text-teal-900 dark:text-teal-200">
+            {ecr.checkins.nextScheduledSession.date
+              ? `${ecr.checkins.nextScheduledSession.date} · ${ecr.checkins.nextScheduledSession.time} with ${ecr.learner.mentorName}.`
+              : `Guided anytime by ${ecr.learner.mentorName}.`}
           </p>
         )}
       </div>

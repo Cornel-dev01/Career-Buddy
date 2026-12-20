@@ -3,22 +3,26 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Sparkles } from 'lucide-react';
+import { readThemePalette } from '../../theme/readThemePalette';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
 import { OWL_GROWTH_PHASES, getOwlGrowthPhase } from './owlGrowthPhases';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 import {
   AnimatedOwlHandle,
   OWL_3D_PLACEMENTS,
+  attachCosmeticToOwl,
   buildNormalMapFromImage,
   createOwlRigLibrary,
   updateOwlAnimations,
 } from './owlCharacterBuilders';
+import type { CompanionCosmeticId } from '../../types/ecr';
 
 export { OWL_GROWTH_PHASES, getOwlGrowthPhase } from './owlGrowthPhases';
 export type { OwlGrowthPhase } from './owlGrowthPhases';
 
 interface OwlEvolution3DProps {
   level: number;
+  cosmeticId?: CompanionCosmeticId;
   mode?: 'card' | 'timeline';
   reducedMotion?: boolean;
   showBadge?: boolean;
@@ -252,6 +256,7 @@ function buildArchingFernGeo(width: number, length: number): THREE.BufferGeometr
 
 export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
   level,
+  cosmeticId = 'default',
   mode = 'timeline',
   reducedMotion = false,
   showBadge = true,
@@ -298,9 +303,10 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         return checkDark() ? ('dark' as const) : ('light' as const);
       };
       const getSceneBg = (tm: 'light' | 'dark' | 'halloween') => {
+        const pal = readThemePalette();
         if (tm === 'halloween') return new THREE.Color(0x1d1629);
-        if (tm === 'dark') return new THREE.Color(0x16221c);
-        return new THREE.Color(0xbac9b4);
+        if (tm === 'dark') return pal.bgColor.clone().lerp(new THREE.Color(0x16221c), 0.55);
+        return new THREE.Color(0xbac9b4).lerp(pal.bgColor, 0.22);
       };
 
       let themeMode = getThemeMode();
@@ -1064,11 +1070,16 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
 
       const owlHandles: AnimatedOwlHandle[] = [];
       const raycastMeshes: THREE.Object3D[] = [];
+      const cosmeticDisposers: (() => void)[] = [];
 
       OWL_3D_PLACEMENTS.forEach((p, idx) => {
         if (isolatedIndex >= 0 && idx !== isolatedIndex) return;
         const handle = owlRigLib.buildStage(idx);
         handle.root.position.set(p.x, p.y, p.z);
+        if (idx === currentPhase.index && cosmeticId && cosmeticId !== 'default') {
+          const disposeCosmetic = attachCosmeticToOwl(handle, cosmeticId);
+          if (disposeCosmetic) cosmeticDisposers.push(disposeCosmetic);
+        }
         world.add(handle.root);
         owlHandles.push(handle);
 
@@ -1308,6 +1319,18 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
             smoothLookX,
             smoothLookY,
           });
+
+          // Animate equipped Buddy Shop cosmetics (halo / nebula aura)
+          owlHandles.forEach((h) => {
+            const cos = h.root.getObjectByName('cb-owl-cosmetic');
+            if (!cos) return;
+            if (cos.userData.spinRole === 'aura') {
+              cos.rotation.y = t * 0.7;
+            } else if (cos.userData.spinRole === 'halo') {
+              cos.rotation.y = t * 0.9;
+              cos.position.y += Math.sin(t * 2.4) * 0.0007;
+            }
+          });
         }
 
         renderer.render(scene, camera);
@@ -1336,13 +1359,23 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
           window.removeEventListener('pointermove', onWindowPointerMove);
           document.removeEventListener('pointerleave', onWindowPointerLeave);
         }
+        cosmeticDisposers.forEach((fn) => fn());
         owlRigLib.dispose();
         disposableTextures.forEach((tex) => tex.dispose());
         envRT.dispose();
         controls.dispose();
       };
     },
-    [mode, selectPhase, reducedMotion, followCursor, isolatedIndex, zoomFactor]
+    [
+      cosmeticId,
+      currentPhase.index,
+      mode,
+      selectPhase,
+      reducedMotion,
+      followCursor,
+      isolatedIndex,
+      zoomFactor,
+    ]
   );
 
   if (mode === 'card') {
@@ -1377,7 +1410,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
     }
 
     return (
-      <div className={`relative overflow-hidden rounded-xl bg-[#bac9b4] dark:bg-[#16221c] ${className}`}>
+      <div className={`relative overflow-hidden rounded-xl bg-[var(--cb-surface-alt)] ${className}`}>
         <ThreeCanvasBase onMountScene={handleMount} reducedMotion={reducedMotion} className="h-full w-full" />
         {showBadge && (
           <div className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)]/92 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shadow-xs backdrop-blur-xs dark:text-slate-200">
@@ -1427,7 +1460,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
 
   return (
     <div
-      className={`relative h-[400px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[#bac9b4] shadow-sm sm:h-[460px] dark:bg-[#16221c] ${className}`}
+      className={`relative h-[400px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-sm sm:h-[460px] ${className}`}
     >
       <ThreeCanvasBase onMountScene={handleMount} reducedMotion={reducedMotion} className="h-full w-full" />
 

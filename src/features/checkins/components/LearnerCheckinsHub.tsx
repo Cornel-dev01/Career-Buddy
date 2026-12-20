@@ -16,6 +16,7 @@ import {
   PULSE_CHECK_POINTS,
   useMockStore,
 } from '../../../shared/store/mockStore';
+import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
@@ -38,11 +39,14 @@ export const LearnerCheckinsHub: React.FC = () => {
   const {
     ecr,
     rewards,
+    role,
+    aiDoctorSyncing,
     bookNextCheckin,
     submitPulseCheck,
     toggleConsultationActionItem,
   } = useMockStore();
   const { checkins, learner } = ecr;
+  const unlocks = computeStageUnlocks(ecr, rewards, role);
 
   // Booking widget state
   const [selectedDate, setSelectedDate] = useState(
@@ -120,8 +124,9 @@ export const LearnerCheckinsHub: React.FC = () => {
               Confirmed Slot
             </p>
             <p className="mt-1 font-display text-sm font-bold text-slate-900">
-              {checkins.nextScheduledSession.date} ·{' '}
-              {checkins.nextScheduledSession.time}
+              {checkins.nextScheduledSession.date
+                ? `${checkins.nextScheduledSession.date} · ${checkins.nextScheduledSession.time}`
+                : 'No session booked yet'}
             </p>
             <p className="mt-0.5 text-teal-900">
               {checkins.nextScheduledSession.mode}
@@ -253,7 +258,7 @@ export const LearnerCheckinsHub: React.FC = () => {
             </div>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Updates your mood, anxiety, and confidence before your chat so Dr. Sarah prepares the right agenda.
+            Share how you feel in your own words so {learner.companionName || 'Dr. Hoot'} · your AI Career Doctor can pace your quests gently.
           </p>
 
           <form onSubmit={handlePulseSubmit} className="mt-4 space-y-4">
@@ -275,6 +280,13 @@ export const LearnerCheckinsHub: React.FC = () => {
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                value={pulseMood}
+                onChange={(e) => setPulseMood(e.target.value)}
+                placeholder="Or describe your mood in your own words..."
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
+              />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -329,7 +341,7 @@ export const LearnerCheckinsHub: React.FC = () => {
               {pulseSaved ? (
                 <>
                   <Check className="h-4 w-4" />
-                  <span>Pulse Check Sent to Dr. Sarah!</span>
+                  <span>Pulse Check Saved &amp; Sent to AI Career Doctor!</span>
                 </>
               ) : (
                 <>
@@ -339,62 +351,95 @@ export const LearnerCheckinsHub: React.FC = () => {
               )}
             </button>
           </form>
+
+          {(aiDoctorSyncing || checkins.aiCheckinGuidance) && (
+            <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 text-xs">
+              <p className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                {learner.companionName || 'Dr. Hoot'} · AI Career Doctor Note
+              </p>
+              {aiDoctorSyncing ? (
+                <p className="mt-1 text-slate-600">Listening to your Pulse Check...</p>
+              ) : (
+                <>
+                  <p className="mt-1 font-bold text-slate-900">
+                    {checkins.aiCheckinGuidance?.headline}
+                  </p>
+                  <p className="mt-0.5 leading-relaxed text-slate-700">
+                    {checkins.aiCheckinGuidance?.message}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </section>
       </div>
 
-      {/* Roadmap Evolution Timeline (Version 1.0 -> Version 1.2+) */}
+      {/* Roadmap Evolution Timeline (activates once Zone 3 Skill Academy unlocks) */}
       <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <GitBranch className="h-5 w-5 text-teal-700" />
             <h2 className="font-display text-lg font-bold text-slate-900">
-              How Your Roadmap Evolved (
-              {checkins.roadmapVersions[0]?.version ?? 'v1.0'} →{' '}
-              {checkins.roadmapVersions[checkins.roadmapVersions.length - 1]?.version ??
-                'v1.2'}
-              )
+              How Your Roadmap Evolved
+              {checkins.roadmapVersions.length > 0
+                ? ` (${checkins.roadmapVersions[0]?.version} → ${
+                    checkins.roadmapVersions[checkins.roadmapVersions.length - 1]?.version
+                  })`
+                : ''}
             </h2>
           </div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            {checkins.roadmapVersions.length} Living Versions
+            {unlocks.roadmapEvolutionUnlocked
+              ? `${checkins.roadmapVersions.length} Living Versions`
+              : 'Unlocks at Zone 3 · Skill Academy'}
           </span>
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {checkins.roadmapVersions.map((ver) => (
-            <div
-              key={ver.version}
-              className={`rounded-2xl border p-4 text-xs ${
-                ver.changeType === 'course_correction'
-                  ? 'border-teal-300 bg-teal-50/50 dark:border-teal-500/40 dark:bg-teal-500/15'
-                  : ver.changeType === 'refinement'
-                  ? 'border-teal-200 bg-teal-50/40'
-                  : 'border-slate-200 bg-slate-50/70'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-teal-600 px-2.5 py-0.5 font-display text-[11px] font-bold text-white">
-                  Version {ver.version.replace('v', '')}
-                </span>
-                <span className="text-[11px] text-slate-500">{ver.date}</span>
-              </div>
-              <h3 className="mt-2.5 font-display text-sm font-bold text-slate-900">
-                {ver.title}
-              </h3>
-              <p className="mt-1 leading-relaxed text-slate-600">{ver.summary}</p>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {ver.activeCareerTitles.map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200"
-                  >
-                    {t}
+        {!unlocks.roadmapEvolutionUnlocked ? (
+          <p className="mt-3 rounded-xl border border-teal-200/70 bg-teal-50/50 p-4 text-xs text-slate-700">
+            Mood Pulse &amp; Mentor Booking are unlocked early so support is always open to you! Roadmap Evolution Quests activate once you pick your first career path in Zone 2 and enter Skill Academy.
+          </p>
+        ) : checkins.roadmapVersions.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600">
+            Your Roadmap Evolution timeline will record every course-correction and milestone refinement as you progress through Skill Academy.
+          </p>
+        ) : (
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {checkins.roadmapVersions.map((ver) => (
+              <div
+                key={ver.version}
+                className={`rounded-2xl border p-4 text-xs ${
+                  ver.changeType === 'course_correction'
+                    ? 'border-teal-300 bg-teal-50/50 dark:border-teal-500/40 dark:bg-teal-500/15'
+                    : ver.changeType === 'refinement'
+                    ? 'border-teal-200 bg-teal-50/40'
+                    : 'border-slate-200 bg-slate-50/70'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-teal-600 px-2.5 py-0.5 font-display text-[11px] font-bold text-white">
+                    Version {ver.version.replace('v', '')}
                   </span>
-                ))}
+                  <span className="text-[11px] text-slate-500">{ver.date}</span>
+                </div>
+                <h3 className="mt-2.5 font-display text-sm font-bold text-slate-900">
+                  {ver.title}
+                </h3>
+                <p className="mt-1 leading-relaxed text-slate-600">{ver.summary}</p>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {ver.activeCareerTitles.map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Past Check-Ins History (Learner View — Private Doctor Notes Strictly Hidden) */}
