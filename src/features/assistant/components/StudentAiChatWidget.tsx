@@ -33,6 +33,7 @@ export const StudentAiChatWidget: React.FC = () => {
     [activeSection]
   );
 
+  const widgetContainerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -53,7 +54,7 @@ export const StudentAiChatWidget: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [isOpen]);
 
-  // Close cleanly on Escape
+  // Close cleanly on Escape or clicking/tapping outside the chat widget
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,8 +62,20 @@ export const StudentAiChatWidget: React.FC = () => {
         setIsOpen(false);
       }
     };
+    const onPointerDownOutside = (e: PointerEvent) => {
+      if (
+        widgetContainerRef.current &&
+        !widgetContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDownOutside, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDownOutside, true);
+    };
   }, [isOpen]);
 
   // Strictly hide in Career Doctor clinical view
@@ -119,13 +132,16 @@ export const StudentAiChatWidget: React.FC = () => {
   };
 
   return (
-    <div className="no-print fixed bottom-4 right-4 z-40 flex flex-col items-end sm:bottom-5 sm:right-5">
+    <div
+      ref={widgetContainerRef}
+      className="no-print pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end sm:bottom-5 sm:right-5"
+    >
       {/* Compact Theme-Synced Student Chat Popover */}
       {isOpen && (
         <section
           role="dialog"
           aria-label="Dr. Hoot AI student assistant"
-          className="mb-3 flex h-[min(520px,calc(100vh-7rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-2xl transition-all sm:w-[385px]"
+          className="pointer-events-auto mb-3 flex h-[min(520px,calc(100vh-7rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-2xl transition-all sm:w-[385px]"
         >
           {/* Header */}
           <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-gradient-to-r from-teal-600 to-cyan-600 px-4 py-3 text-white">
@@ -282,20 +298,14 @@ export const StudentAiChatWidget: React.FC = () => {
       )}
 
       {/* Floating Bottom-Right Cyber-Owl Launcher Button */}
-      <div className="group flex items-center gap-2.5">
-        {!isOpen && (
-          <span className="pointer-events-none hidden rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)]/95 px-3 py-1.5 text-xs font-semibold text-slate-700 opacity-0 shadow-md backdrop-blur-xs transition duration-200 group-hover:opacity-100 sm:inline-flex dark:text-slate-100">
-            Ask Dr. Hoot AI
-          </span>
-        )}
-
+      <div className="relative">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Close Dr. Hoot AI chat' : 'Open Dr. Hoot AI chat'}
           title={isOpen ? 'Close Dr. Hoot AI' : 'Ask Dr. Hoot AI'}
-          className="relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-teal-400/80 bg-white p-1.5 shadow-lg shadow-teal-900/20 transition duration-200 hover:scale-105 hover:border-teal-300 hover:shadow-xl active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-400/40 sm:h-16 sm:w-16 dark:bg-slate-900 dark:shadow-black/50"
+          className="peer pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-teal-400/80 bg-white p-1.5 shadow-lg shadow-teal-900/20 transition duration-200 hover:scale-105 hover:border-teal-300 hover:shadow-xl active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-400/40 sm:h-16 sm:w-16 dark:bg-slate-900 dark:shadow-black/50"
         >
           <img
             src={AI_ICON_SRC}
@@ -310,6 +320,12 @@ export const StudentAiChatWidget: React.FC = () => {
             )}
           </span>
         </button>
+
+        {!isOpen && (
+          <span className="pointer-events-none absolute bottom-full right-0 mb-2 hidden whitespace-nowrap rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)]/95 px-3 py-1.5 text-xs font-semibold text-slate-700 opacity-0 shadow-md backdrop-blur-xs transition duration-200 peer-hover:opacity-100 sm:inline-flex dark:text-slate-100">
+            Ask Dr. Hoot AI
+          </span>
+        )}
       </div>
     </div>
   );

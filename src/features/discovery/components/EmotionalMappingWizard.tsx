@@ -2,9 +2,9 @@ import React, { Suspense, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  CloudFog,
   CloudRain,
   Compass,
-  HelpCircle,
   Plus,
   Sparkles,
   Stars,
@@ -32,32 +32,82 @@ const MOOD_CARDS = [
   {
     id: 'Quietly Hopeful',
     title: 'Quietly Hopeful',
+    weatherLabel: 'Golden Sunrise',
     subtitle: 'Still figuring things out, excited to see options.',
     icon: Sun,
+    activeCard:
+      'border-amber-500 bg-amber-50/90 ring-2 ring-amber-400/30 dark:border-amber-400 dark:bg-amber-500/15',
+    hoverCard: 'hover:border-amber-400/70',
+    iconActive: 'bg-amber-500 text-white shadow-sm',
+    iconIdle:
+      'bg-amber-100/90 text-amber-600 ring-1 ring-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/30',
+    badgeClass:
+      'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+    pillDot: 'bg-amber-400',
   },
   {
     id: 'Curious but Overwhelmed',
     title: 'Curious & Busy',
+    weatherLabel: 'Breezy Swirl',
     subtitle: 'Lots of ideas, just need help narrowing down.',
     icon: Wind,
+    activeCard:
+      'border-cyan-500 bg-cyan-50/90 ring-2 ring-cyan-400/30 dark:border-cyan-400 dark:bg-cyan-500/15',
+    hoverCard: 'hover:border-cyan-400/70',
+    iconActive: 'bg-cyan-500 text-white shadow-sm',
+    iconIdle:
+      'bg-cyan-100/90 text-cyan-700 ring-1 ring-cyan-200 dark:bg-cyan-500/20 dark:text-cyan-300 dark:ring-cyan-500/30',
+    badgeClass:
+      'bg-cyan-100 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-200',
+    pillDot: 'bg-cyan-400',
   },
   {
     id: 'Stressed by Comparison',
     title: 'Feeling Pressure',
+    weatherLabel: 'Storm Front',
     subtitle: 'Everyone else seems decided and it feels heavy.',
     icon: CloudRain,
+    activeCard:
+      'border-indigo-500 bg-indigo-50/90 ring-2 ring-indigo-400/30 dark:border-indigo-400 dark:bg-indigo-500/15',
+    hoverCard: 'hover:border-indigo-400/70',
+    iconActive: 'bg-indigo-500 text-white shadow-sm',
+    iconIdle:
+      'bg-indigo-100/90 text-indigo-600 ring-1 ring-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:ring-indigo-500/30',
+    badgeClass:
+      'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200',
+    pillDot: 'bg-indigo-400',
   },
   {
     id: 'Foggy & Uncertain',
     title: 'Foggy & Unsure',
+    weatherLabel: 'Misty Fog',
     subtitle: 'Not sure where my strengths fit yet.',
-    icon: HelpCircle,
+    icon: CloudFog,
+    activeCard:
+      'border-violet-500 bg-violet-50/90 ring-2 ring-violet-400/30 dark:border-violet-400 dark:bg-violet-500/15',
+    hoverCard: 'hover:border-violet-400/70',
+    iconActive: 'bg-violet-500 text-white shadow-sm',
+    iconIdle:
+      'bg-violet-100/90 text-violet-600 ring-1 ring-violet-200 dark:bg-violet-500/20 dark:text-violet-300 dark:ring-violet-500/30',
+    badgeClass:
+      'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200',
+    pillDot: 'bg-violet-400',
   },
   {
     id: 'Calm & Ready',
     title: 'Calm & Ready',
+    weatherLabel: 'Clear Aurora',
     subtitle: 'Steady and open to testing possibilities.',
     icon: Stars,
+    activeCard:
+      'border-emerald-500 bg-emerald-50/90 ring-2 ring-emerald-400/30 dark:border-emerald-400 dark:bg-emerald-500/15',
+    hoverCard: 'hover:border-emerald-400/70',
+    iconActive: 'bg-emerald-500 text-white shadow-sm',
+    iconIdle:
+      'bg-emerald-100/90 text-emerald-600 ring-1 ring-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/30',
+    badgeClass:
+      'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
+    pillDot: 'bg-emerald-400',
   },
 ];
 
@@ -149,6 +199,9 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
     setHopeInput('');
   };
 
+  const activeMoodCard =
+    MOOD_CARDS.find((m) => m.id === selectedMood) ?? null;
+
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg">
       {/* Mindscape Island (3D) or Adaptive 2D Tree */}
@@ -186,12 +239,20 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
               );
             })}
           </div>
-          {!rewards.reducedMotion3D && (
-            <span className="rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-              Drag to orbit island
-            </span>
-          )}
         </div>
+
+        {/* Live Weather Pill (Bottom-Left) + Orbit Hint Pill (Bottom-Right, matching Step 1) */}
+        {!rewards.reducedMotion3D && activeMoodCard && (
+          <span className="pointer-events-none absolute bottom-3 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-slate-900/60 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/95 backdrop-blur-xs">
+            <span className={`h-2 w-2 rounded-full ${activeMoodCard.pillDot}`} />
+            {activeMoodCard.weatherLabel} · {activeMoodCard.title}
+          </span>
+        )}
+        {!rewards.reducedMotion3D && (
+          <span className="pointer-events-none absolute bottom-3 right-4 z-10 rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
+            Drag to orbit island
+          </span>
+        )}
 
         <Suspense
           fallback={
@@ -268,23 +329,28 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                     }}
                     className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
                       active
-                        ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/20 dark:border-teal-400 dark:bg-teal-500/15'
-                        : 'border-slate-200 bg-slate-50/70 hover:border-teal-400 hover:bg-white'
+                        ? mood.activeCard
+                        : `border-[var(--cb-border)] bg-[var(--cb-surface-alt)] ${mood.hoverCard} hover:bg-[var(--cb-surface)]`
                     }`}
                   >
-                    <div
-                      className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                        active
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-white text-slate-600 ring-1 ring-slate-200'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
+                    <div className="flex w-full items-center justify-between gap-1.5">
+                      <div
+                        className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                          active ? mood.iconActive : mood.iconIdle
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${mood.badgeClass}`}
+                      >
+                        {mood.weatherLabel}
+                      </span>
                     </div>
-                    <p className="mt-2 font-display text-xs font-bold text-slate-900">
+                    <p className="mt-2.5 font-display text-xs font-bold text-slate-900 dark:text-white">
                       {mood.title}
                     </p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                    <p className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
                       {mood.subtitle}
                     </p>
                   </button>
