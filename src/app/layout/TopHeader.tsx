@@ -202,26 +202,28 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <span className="hidden sm:inline">Home</span>
           </button>
 
-          <div ref={settingsContainerRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setSettingsOpen((open) => !open)}
-              aria-label="Settings"
-              aria-expanded={settingsOpen}
-              aria-controls="workspace-settings"
-              title="Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
-            >
-              <SettingsIcon className="h-4 w-4" />
-            </button>
-
-            {settingsOpen && (
-              <div
-                id="workspace-settings"
-                role="dialog"
+          {/* Right-Aligned Settings + Profile Avatar Cluster */}
+          <div className="ml-auto flex items-center gap-1.5 sm:ml-0 sm:gap-2">
+            <div ref={settingsContainerRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((open) => !open)}
                 aria-label="Settings"
-                className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl"
+                aria-expanded={settingsOpen}
+                aria-controls="workspace-settings"
+                title="Settings"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
               >
+                <SettingsIcon className="h-4 w-4" />
+              </button>
+
+              {settingsOpen && (
+                <div
+                  id="workspace-settings"
+                  role="dialog"
+                  aria-label="Settings"
+                  className="absolute -right-10 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl sm:right-0"
+                >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-sm font-bold text-slate-900">
@@ -279,7 +281,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     role="switch"
                     aria-label="3D Reduced Motion"
                     aria-checked={reducedMotion3D}
-                    onClick={toggleReducedMotion3D}
+                    onClick={() => {
+                      if (reducedMotion3D) {
+                        setSettingsOpen(false);
+                      }
+                      toggleReducedMotion3D();
+                    }}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                       reducedMotion3D ? 'bg-teal-700' : 'bg-slate-300'
                     }`}
@@ -366,30 +373,31 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </div>
 
           {/* Far Top-Right Profile Avatar */}
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsOpen(false);
-              setActiveSection('profile');
-            }}
-            aria-label="Open Profile and Settings"
-            title={`${ecr.learner.name} · Profile & Settings`}
-            className={`relative ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white shadow-xs transition sm:ml-0 ${
-              activeSection === 'profile'
-                ? 'ring-2 ring-teal-500 ring-offset-2 ring-offset-[var(--cb-surface)]'
-                : 'ring-2 ring-teal-500/35 hover:ring-teal-500'
-            }`}
-          >
-            {ecr.learner.avatarDataUrl ? (
-              <img
-                src={ecr.learner.avatarDataUrl}
-                alt={ecr.learner.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              ecr.learner.avatarInitials
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsOpen(false);
+                setActiveSection('profile');
+              }}
+              aria-label="Open Profile and Settings"
+              title={`${ecr.learner.name} · Profile & Settings`}
+              className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white shadow-xs transition ${
+                activeSection === 'profile'
+                  ? 'ring-2 ring-teal-500 ring-offset-2 ring-offset-[var(--cb-surface)]'
+                  : 'ring-2 ring-teal-500/35 hover:ring-teal-500'
+              }`}
+            >
+              {ecr.learner.avatarDataUrl ? (
+                <img
+                  src={ecr.learner.avatarDataUrl}
+                  alt={ecr.learner.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                ecr.learner.avatarInitials
+              )}
+            </button>
+          </div>
         </div>
       </div>
 

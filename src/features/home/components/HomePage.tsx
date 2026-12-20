@@ -132,7 +132,7 @@ export const HomePage: React.FC = () => {
                 into.
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                Explore interactive {reducedMotion3D ? '2D' : '3D'} worlds, earn XP and Career Coins,
+                Explore interactive 3D worlds, earn XP and Career Coins,
                 complete daily quests, and follow a living learning roadmap with
                 your companion Dr. Hoot.
               </p>
@@ -151,7 +151,7 @@ export const HomePage: React.FC = () => {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-cyan-500" />
-                  {reducedMotion3D ? 'Interactive 2D Quests' : 'Interactive 3D Worlds'}
+                  Interactive 3D &amp; 2D Worlds
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Award className="h-4 w-4 text-amber-500" />
@@ -232,7 +232,6 @@ export const HomePage: React.FC = () => {
             eyebrow="The Career Buddy Method"
             headline="Turning career uncertainty into a clear, living learning quest."
             cardCount={6}
-            simple2D={reducedMotion3D}
           />
         </section>
 
