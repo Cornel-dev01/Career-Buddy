@@ -412,6 +412,7 @@ export interface CareerMomentumState {
   equippedCosmetic: CompanionCosmeticId;
   soundEnabled: boolean;
   reducedMotion3D: boolean;
+  userExplicit3DChoice?: boolean;
 }
 
 export interface AuthSession {

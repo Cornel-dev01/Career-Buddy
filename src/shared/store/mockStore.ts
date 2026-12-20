@@ -197,6 +197,11 @@ export const createInitialQuests = (): GameQuest[] => [
   },
 ];
 
+const isMobileViewport = (): boolean =>
+  typeof window !== 'undefined' &&
+  (window.innerWidth < 768 ||
+    Boolean(window.matchMedia?.('(max-width: 767px)').matches));
+
 export const createInitialMomentumState = (): CareerMomentumState => ({
   totalPoints: 0,
   currentRank: 'Explorer',
@@ -215,7 +220,8 @@ export const createInitialMomentumState = (): CareerMomentumState => ({
   unlockedCosmetics: ['default'],
   equippedCosmetic: 'default',
   soundEnabled: true,
-  reducedMotion3D: false,
+  reducedMotion3D: isMobileViewport(),
+  userExplicit3DChoice: false,
 });
 
 const createInitialAuthSession = (): AuthSession => ({
@@ -380,6 +386,9 @@ interface MockEcrStoreState {
   equipCosmetic: (cosmeticId: CompanionCosmeticId) => void;
   toggleSound: () => void;
   toggleReducedMotion3D: () => void;
+  switchingTo3D: boolean;
+  commitSwitchTo3D: () => void;
+  finishSwitchTo3D: () => void;
   setColorTheme: (colorTheme: ColorThemeId) => void;
   toggleDarkTheme: () => void;
   setFallingEffect: (fallingEffect: FallingEffectId) => void;
@@ -512,6 +521,7 @@ export const useMockStore = create<MockEcrStoreState>()(
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
       welcomeBannerId: null,
+      switchingTo3D: false,
 
       setRole: (role) => set({ role }),
 
@@ -684,12 +694,31 @@ export const useMockStore = create<MockEcrStoreState>()(
         })),
 
       toggleReducedMotion3D: () =>
+        set((state) => {
+          const currently2D = state.rewards.reducedMotion3D ?? false;
+          if (currently2D) {
+            // Defer heavy WebGL 3D mount behind the animated RegistrationLoader
+            return { switchingTo3D: true };
+          }
+          return {
+            rewards: {
+              ...state.rewards,
+              reducedMotion3D: true,
+              userExplicit3DChoice: true,
+            },
+          };
+        }),
+
+      commitSwitchTo3D: () =>
         set((state) => ({
           rewards: {
             ...state.rewards,
-            reducedMotion3D: !(state.rewards.reducedMotion3D ?? false),
+            reducedMotion3D: false,
+            userExplicit3DChoice: true,
           },
         })),
+
+      finishSwitchTo3D: () => set({ switchingTo3D: false }),
 
       setColorTheme: (colorTheme) =>
         set((state) => {
@@ -1744,6 +1773,10 @@ export const useMockStore = create<MockEcrStoreState>()(
           rewards: {
             ...seedRewards,
             ...persisted.rewards,
+            reducedMotion3D: persisted.rewards?.userExplicit3DChoice
+              ? Boolean(persisted.rewards.reducedMotion3D)
+              : isMobileViewport(),
+            userExplicit3DChoice: Boolean(persisted.rewards?.userExplicit3DChoice),
             unlockedBadges:
               persisted.rewards?.unlockedBadges ?? seedRewards.unlockedBadges,
             rewardedTaskIds:

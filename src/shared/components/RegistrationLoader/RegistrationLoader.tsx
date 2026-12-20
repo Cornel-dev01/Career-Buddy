@@ -1,39 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './RegistrationLoader.css';
 
-const STATUS_STEPS = [
+const DEFAULT_STATUS_STEPS = [
   'Please wait as we create your Account',
   'Almost ready',
   "All done, You're good to go",
 ] as const;
 
-const STEP_DURATION_MS = 1100;
+const DEFAULT_STEP_DURATION_MS = 1100;
 
 interface RegistrationLoaderProps {
   onComplete: () => void;
+  onMidpoint?: () => void;
+  steps?: readonly string[];
+  stepDurationMs?: number;
 }
 
-export function RegistrationLoader({ onComplete }: RegistrationLoaderProps) {
+export function RegistrationLoader({
+  onComplete,
+  onMidpoint,
+  steps = DEFAULT_STATUS_STEPS,
+  stepDurationMs = DEFAULT_STEP_DURATION_MS,
+}: RegistrationLoaderProps) {
   const [step, setStep] = useState(0);
+  const onCompleteRef = useRef(onComplete);
+  const onMidpointRef = useRef(onMidpoint);
+  onCompleteRef.current = onComplete;
+  onMidpointRef.current = onMidpoint;
 
   useEffect(() => {
     let currentStep = 0;
     let timer = 0;
+    let midpointFired = false;
 
     const advance = () => {
       currentStep += 1;
-      if (currentStep === STATUS_STEPS.length) {
-        onComplete();
+      if (currentStep === 1 && !midpointFired && onMidpointRef.current) {
+        midpointFired = true;
+        // Let the browser paint step 1 before running any heavy 3D mount work
+        requestAnimationFrame(() => {
+          onMidpointRef.current?.();
+        });
+      }
+      if (currentStep >= steps.length) {
+        onCompleteRef.current();
         return;
       }
 
       setStep(currentStep);
-      timer = window.setTimeout(advance, STEP_DURATION_MS);
+      timer = window.setTimeout(advance, stepDurationMs);
     };
 
-    timer = window.setTimeout(advance, STEP_DURATION_MS);
+    timer = window.setTimeout(advance, stepDurationMs);
     return () => window.clearTimeout(timer);
-  }, [onComplete]);
+  }, [steps, stepDurationMs]);
 
   return (
     <div className="cd-reg-loader-overlay">
@@ -54,7 +74,7 @@ export function RegistrationLoader({ onComplete }: RegistrationLoaderProps) {
         aria-live="polite"
         aria-atomic="true"
       >
-        {STATUS_STEPS[step]}
+        {steps[Math.min(step, steps.length - 1)]}
       </p>
     </div>
   );
