@@ -285,6 +285,15 @@ export interface PulseCheckRecord {
   submittedAt: string;
 }
 
+export interface LearnerSideQuest {
+  id: string;
+  title: string;
+  done: boolean;
+  createdAt: string;
+}
+
+export type StoryPacingId = 'calm' | 'balanced' | 'explorer_boost';
+
 export interface RoadmapVersionEntry {
   version: string;
   date: string;
@@ -292,11 +301,13 @@ export interface RoadmapVersionEntry {
   title: string;
   summary: string;
   activeCareerTitles: string[];
-  changeType: 'baseline' | 'refinement' | 'course_correction';
+  changeType: 'baseline' | 'refinement' | 'course_correction' | 'learner_pivot';
 }
 
 export interface CheckinsStageData {
   status: TaskStatus;
+  pacingPreference?: StoryPacingId;
+  learnerSideQuests?: LearnerSideQuest[];
   nextScheduledSession: {
     date: string;
     time: string;
@@ -370,6 +381,7 @@ export interface CareerToolkit {
 export interface GraduationStageData {
   status: TaskStatus;
   readinessScore: number;
+  featuredAchievementId?: string;
   achievements: AchievementBadge[];
   portfolioItems: PortfolioProjectItem[];
   careerToolkit: CareerToolkit;

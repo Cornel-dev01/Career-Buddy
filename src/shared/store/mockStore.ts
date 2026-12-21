@@ -521,9 +521,36 @@ interface MockEcrStoreState {
     consultationId: string,
     updates: Partial<ConsultationSession['clinicalNotes']>
   ) => void;
+  steerLearnerStory: (payload: {
+    title: string;
+    reason: string;
+    pacingPreference?: 'calm' | 'balanced' | 'explorer_boost';
+    pivotCareerId?: string;
+    addAsSecondary?: boolean;
+    swapModuleId?: string;
+    replacementTitle?: string;
+  }) => void;
+  addLearnerSideQuest: (title: string) => void;
+  toggleLearnerSideQuest: (questId: string) => void;
+  deleteLearnerSideQuest: (questId: string) => void;
 
   // Stage 5: Graduation
   toggleBursarySaved: (bursaryId: string) => void;
+  setFeaturedAchievement: (achievementId: string) => void;
+  addPortfolioItem: (payload: {
+    title: string;
+    careerPath: string;
+    artifactType: string;
+    summary: string;
+    skillsDemonstrated: string[];
+  }) => void;
+  deletePortfolioItem: (itemId: string) => void;
+  updateCareerToolkitStory: (payload: {
+    headline?: string;
+    personalStatement?: string;
+    heroMotto?: string;
+    activitiesAndAwards?: string[];
+  }) => void;
 
   // Demo Reset
   resetDemoData: () => void;
@@ -2339,10 +2366,235 @@ export const useMockStore = create<MockEcrStoreState>()(
           },
         })),
 
-      toggleBursarySaved: (bursaryId) =>
+      steerLearnerStory: ({
+        title,
+        reason,
+        pacingPreference,
+        pivotCareerId,
+        addAsSecondary,
+        swapModuleId,
+        replacementTitle,
+      }) =>
+        set((state) => {
+          const today = todayIso();
+          let updatedReports = structuredClone(state.ecr.diagnosis.reports);
+
+          if (pivotCareerId) {
+            const existsInReports = updatedReports.some(
+              (r) => r.id === pivotCareerId
+            );
+            if (!existsInReports) {
+              const fromDb = CURATED_CAREER_DATABASE.find(
+                (c) => c.id === pivotCareerId
+              );
+              if (fromDb) {
+                updatedReports = [...updatedReports, structuredClone(fromDb)];
+              }
+            }
+
+            if (addAsSecondary) {
+              const currentSelected = updatedReports.filter((r) => r.isSelectedPath);
+              const alreadySelected = currentSelected.some((r) => r.id === pivotCareerId);
+              if (!alreadySelected) {
+                let droppedOne = currentSelected.length < 2;
+                updatedReports = updatedReports.map((r) => {
+                  if (r.id === pivotCareerId) {
+                    return { ...r, isSelectedPath: true, isShortlisted: true };
+                  }
+                  if (!droppedOne && r.isSelectedPath) {
+                    droppedOne = true;
+                    return { ...r, isSelectedPath: false };
+                  }
+                  return r;
+                });
+              }
+            } else {
+              updatedReports = updatedReports.map((r) => ({
+                ...r,
+                isSelectedPath: r.id === pivotCareerId,
+                isShortlisted: r.id === pivotCareerId ? true : r.isShortlisted,
+              }));
+            }
+          }
+
+          const selectedReports = updatedReports.filter((r) => r.isSelectedPath);
+          const selectedCareerIds = selectedReports.map((r) => r.id);
+          const activeCareerTitles = selectedReports.map((r) => r.title);
+
+          const updatedModules = state.ecr.curriculum.growthPlanModules.map(
+            (mod) => {
+              if (
+                swapModuleId &&
+                mod.id === swapModuleId &&
+                mod.status !== 'completed' &&
+                replacementTitle?.trim()
+              ) {
+                return {
+                  ...mod,
+                  title: replacementTitle.trim(),
+                  description: `Remixed by ${state.ecr.learner.preferredName}: ${reason.trim() || 'Tailored to my current curiosity.'}`,
+                  status: 'in_progress' as const,
+                };
+              }
+              return mod;
+            }
+          );
+
+          const existingVersions = state.ecr.checkins.roadmapVersions;
+          const nextVersionLabel = `v1.${existingVersions.length}`;
+          const nextVersionEntry = {
+            version: nextVersionLabel,
+            date: today,
+            author: state.ecr.learner.preferredName,
+            title: title.trim() || 'My Story Chapter Update',
+            summary:
+              reason.trim() ||
+              `Updated my quest direction (${activeCareerTitles.join(' + ') || 'exploring'}).`,
+            activeCareerTitles,
+            changeType: 'learner_pivot' as const,
+          };
+
+          const subtitle =
+            activeCareerTitles.length > 0
+              ? `Player Choice (${nextVersionLabel}): ${activeCareerTitles.join(' + ')}`
+              : state.ecr.curriculum.planSubtitle;
+
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            'story-chapter:first',
+            10,
+            'Steered My Own Career Story'
+          );
+          soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            diagnosis: {
+              ...state.ecr.diagnosis,
+              reports: updatedReports,
+            },
+            curriculum: {
+              ...state.ecr.curriculum,
+              selectedCareerIds,
+              planSubtitle: subtitle,
+              growthPlanModules: updatedModules,
+            },
+            checkins: {
+              ...state.ecr.checkins,
+              pacingPreference:
+                pacingPreference ?? state.ecr.checkins.pacingPreference ?? 'balanced',
+              roadmapVersions: [...existingVersions, nextVersionEntry],
+            },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
+      addLearnerSideQuest: (title) => {
+        const clean = title.trim();
+        if (!clean) return;
+        set((state) => {
+          const existing = state.ecr.checkins.learnerSideQuests ?? [];
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              checkins: {
+                ...state.ecr.checkins,
+                learnerSideQuests: [
+                  {
+                    id: `lsq-${Date.now()}`,
+                    title: clean,
+                    done: false,
+                    createdAt: todayIso(),
+                  },
+                  ...existing,
+                ],
+              },
+            },
+          };
+        });
+      },
+
+      toggleLearnerSideQuest: (questId) =>
+        set((state) => {
+          const list = state.ecr.checkins.learnerSideQuests ?? [];
+          const target = list.find((q) => q.id === questId);
+          if (!target) return state;
+          const willDone = !target.done;
+          const nextRewards = willDone
+            ? applyMomentumPoints(
+                state.rewards,
+                `sidequest:${questId}`,
+                CONSULTATION_ACTION_POINTS,
+                `Side Quest: ${target.title}`
+              )
+            : state.rewards;
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            checkins: {
+              ...state.ecr.checkins,
+              learnerSideQuests: list.map((q) =>
+                q.id === questId ? { ...q, done: willDone } : q
+              ),
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
+      deleteLearnerSideQuest: (questId) =>
         set((state) => ({
           lastSavedAt: new Date().toISOString(),
           ecr: {
+            ...state.ecr,
+            checkins: {
+              ...state.ecr.checkins,
+              learnerSideQuests: (state.ecr.checkins.learnerSideQuests ?? []).filter(
+                (q) => q.id !== questId
+              ),
+            },
+          },
+        })),
+
+      toggleBursarySaved: (bursaryId) =>
+        set((state) => {
+          const target = state.ecr.graduation.careerToolkit.bursaryMatches.find(
+            (b) => b.id === bursaryId
+          );
+          const willSave = target ? !target.saved : false;
+          const firstSaveKey = 'opportunity:first-save-coins';
+          const grantFirstBonus =
+            willSave && !state.rewards.rewardedTaskIds.includes(firstSaveKey);
+
+          let nextRewards = state.rewards;
+          if (grantFirstBonus) {
+            soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+            nextRewards = {
+              ...state.rewards,
+              careerCoins: (state.rewards.careerCoins ?? 0) + 10,
+              rewardedTaskIds: [...state.rewards.rewardedTaskIds, firstSaveKey],
+              lastCelebration: {
+                id: `opp-${Date.now()}`,
+                pointsAdded: 0,
+                coinsAdded: 10,
+                sourceLabel: 'First Opportunity Saved!',
+              },
+            };
+          }
+
+          const updatedEcr: ElectronicCareerRecord = {
             ...state.ecr,
             graduation: {
               ...state.ecr.graduation,
@@ -2354,8 +2606,140 @@ export const useMockStore = create<MockEcrStoreState>()(
                   ),
               },
             },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
+      setFeaturedAchievement: (achievementId) =>
+        set((state) => {
+          const ach = state.ecr.graduation.achievements.find(
+            (a) => a.id === achievementId && a.unlocked
+          );
+          if (!ach) return state;
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              graduation: {
+                ...state.ecr.graduation,
+                featuredAchievementId: achievementId,
+              },
+            },
+          };
+        }),
+
+      addPortfolioItem: ({
+        title,
+        careerPath,
+        artifactType,
+        summary,
+        skillsDemonstrated,
+      }) => {
+        const cleanTitle = title.trim();
+        const cleanSummary = summary.trim();
+        if (!cleanTitle || !cleanSummary) return;
+
+        set((state) => {
+          const id = `port-${Date.now()}`;
+          const newItem = {
+            id,
+            title: cleanTitle,
+            careerPath: careerPath.trim() || 'Personal Exploration',
+            artifactType: artifactType.trim() || 'Personal Build',
+            completedDate: todayIso(),
+            summary: cleanSummary,
+            skillsDemonstrated:
+              skillsDemonstrated.length > 0
+                ? skillsDemonstrated
+                : ['Creativity', 'Initiative'],
+            mentorFeedback: `Created by ${state.ecr.learner.preferredName} — ready to showcase on your Career CV!`,
+          };
+
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            `portfolio:first-build`,
+            12,
+            `Added Portfolio Build: ${cleanTitle}`
+          );
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            graduation: {
+              ...state.ecr.graduation,
+              portfolioItems: [newItem, ...state.ecr.graduation.portfolioItems],
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        });
+      },
+
+      deletePortfolioItem: (itemId) =>
+        set((state) => ({
+          lastSavedAt: new Date().toISOString(),
+          ecr: {
+            ...state.ecr,
+            graduation: {
+              ...state.ecr.graduation,
+              portfolioItems: state.ecr.graduation.portfolioItems.filter(
+                (p) => p.id !== itemId
+              ),
+            },
           },
         })),
+
+      updateCareerToolkitStory: ({
+        headline,
+        personalStatement,
+        heroMotto,
+        activitiesAndAwards,
+      }) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              learner: {
+                ...state.ecr.learner,
+                heroMotto:
+                  heroMotto !== undefined ? heroMotto.trim() : state.ecr.learner.heroMotto,
+              },
+              graduation: {
+                ...state.ecr.graduation,
+                careerToolkit: {
+                  ...state.ecr.graduation.careerToolkit,
+                  cvPreview: {
+                    ...state.ecr.graduation.careerToolkit.cvPreview,
+                    headline:
+                      headline !== undefined
+                        ? headline.trim()
+                        : state.ecr.graduation.careerToolkit.cvPreview.headline,
+                    personalStatement:
+                      personalStatement !== undefined
+                        ? personalStatement.trim()
+                        : state.ecr.graduation.careerToolkit.cvPreview.personalStatement,
+                    activitiesAndAwards:
+                      activitiesAndAwards !== undefined
+                        ? activitiesAndAwards
+                        : state.ecr.graduation.careerToolkit.cvPreview.activitiesAndAwards,
+                  },
+                },
+              },
+            },
+          };
+        }),
 
       resetDemoData: () => {
         try {
