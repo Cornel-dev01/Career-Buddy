@@ -2209,3 +2209,769 @@ export function updateOwlAnimations(
     }
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Stylized Azure-Cyan-Gold Hero Aero-Owl Flying Rig (4 Textures)      */
+/* ------------------------------------------------------------------ */
+
+export interface FlyingOwlRig extends AnimatedOwlHandle {
+  bodyPivot: THREE.Group;
+  wingLeftOuter: THREE.Group;
+  wingRightOuter: THREE.Group;
+  tailGroup: THREE.Group;
+  legsGroup: THREE.Group;
+  updateFlightPose: (params: {
+    t: number;
+    flightBlend: number; // 0 = perched, 1 = airborne
+    flapIntensity: number; // 0 = glide, 1 = active wingbeats
+    flapPhase: number;
+    bankAngle: number; // radians, roll into turns
+    pitchAngle: number; // radians, climb (+) or descend (-)
+    isGliding?: boolean; // SPACE glide boost flattens wings sleekly
+    isHovering?: boolean; // Mid-air hovering idle posture
+  }) => void;
+  getWingTipWorldPositions: (leftOut: THREE.Vector3, rightOut: THREE.Vector3) => void;
+  setAccentColor: (primaryHex: string, accentHex: string) => void;
+  setThemeLighting: (mode: 'light' | 'dark' | 'halloween') => void;
+  dispose: () => void;
+}
+
+function createAeroOwlChestTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#f8fafc');
+  grad.addColorStop(0.55, '#fef3c7');
+  grad.addColorStop(1, '#dbeafe');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Stylized cobalt shoulder trim & gold chest scallops
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(0, 0, 42, 256);
+  ctx.fillRect(214, 0, 42, 256);
+
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+  ctx.lineWidth = 3;
+  for (let row = 0; row < 7; row++) {
+    for (let col = 0; col < 5; col++) {
+      const cx = 64 + col * 32 + (row % 2) * 14;
+      const cy = 44 + row * 28;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createAeroOwlWingTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, '#1e3a8a');
+  grad.addColorStop(0.45, '#0284c7');
+  grad.addColorStop(0.82, '#22d3ee');
+  grad.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Scalloped turquoise & gold feather layering
+  for (let row = 0; row < 8; row++) {
+    const y = 20 + row * 30;
+    const isGoldRow = row >= 6;
+    for (let col = 0; col < 8; col++) {
+      const x = col * 36 + (row % 2) * 18;
+      ctx.fillStyle = isGoldRow
+        ? 'rgba(251, 191, 36, 0.85)'
+        : row >= 3
+        ? 'rgba(56, 189, 248, 0.72)'
+        : 'rgba(30, 64, 175, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 16, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isGoldRow ? 'rgba(180, 83, 9, 0.5)' : 'rgba(224, 242, 254, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createAeroOwlFaceTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 256, 256);
+
+  // Twin luminous cream-gold & azure-rimmed facial discs
+  const drawDisc = (cx: number, cy: number) => {
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 62);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.68, '#fef3c7');
+    g.addColorStop(0.88, '#38bdf8');
+    g.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawDisc(86, 134);
+  drawDisc(170, 134);
+
+  // Golden crown forehead chevron
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.moveTo(128, 128);
+  ctx.lineTo(78, 72);
+  ctx.lineTo(128, 92);
+  ctx.lineTo(178, 72);
+  ctx.closePath();
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Creates the stylized Azure-Cyan-Gold Hero Aero-Owl rig with explorer backpack,
+ * aviator brow crest, fanned golden-tipped wings, and wingtip trail anchors.
+ * 100% compatible with `attachCosmeticToOwl`.
+ */
+export function createFlyingOwlRig(
+  maxAniso: number,
+  phaseIndex: number
+): FlyingOwlRig {
+  const clampedPhase = Math.max(0, Math.min(5, Math.floor(phaseIndex)));
+
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+  const texs: THREE.Texture[] = [];
+  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+    geos.push(g);
+    return g;
+  };
+  const trackMat = <T extends THREE.Material>(m: T): T => {
+    mats.push(m);
+    return m;
+  };
+  const trackTex = <T extends THREE.Texture>(t: T): T => {
+    t.anisotropy = Math.min(maxAniso, 4);
+    texs.push(t);
+    return t;
+  };
+
+  // Paint ONLY 4 lightweight Hero Aero-Owl textures
+  const bellyTex = trackTex(createAeroOwlChestTexture());
+  const wingTex = trackTex(createAeroOwlWingTexture());
+  const faceTex = trackTex(createAeroOwlFaceTexture());
+  const irisTex = trackTex(createPixarOwlIrisTexture('gold'));
+
+  const matBelly = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: bellyTex,
+      roughness: 0.58,
+      metalness: 0.08,
+    })
+  );
+  const matWing = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: wingTex,
+      roughness: 0.52,
+      metalness: 0.14,
+      side: THREE.DoubleSide,
+    })
+  );
+  const matCobalt = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8,
+      roughness: 0.48,
+      metalness: 0.18,
+      side: THREE.DoubleSide,
+    })
+  );
+  const matCyanFeather = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: new THREE.Color(0x0891b2),
+      emissiveIntensity: 0.22,
+      roughness: 0.42,
+      metalness: 0.16,
+      side: THREE.DoubleSide,
+    })
+  );
+  const matGoldFeather = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: new THREE.Color(0xd97706),
+      emissiveIntensity: 0.24,
+      roughness: 0.36,
+      metalness: 0.32,
+      side: THREE.DoubleSide,
+    })
+  );
+  const matFace = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: faceTex,
+      roughness: 0.62,
+      emissive: new THREE.Color(0x1e3a8a),
+      emissiveIntensity: 0.08,
+      alphaTest: 0.28,
+    })
+  );
+  const matIris = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: irisTex,
+      emissive: new THREE.Color(0xd97706),
+      emissiveIntensity: 0.45,
+      roughness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    })
+  );
+  const matPackShell = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.38,
+      metalness: 0.52,
+    })
+  );
+  const matPackTrim = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.34,
+      metalness: 0.6,
+    })
+  );
+  const matCoreGlow = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: new THREE.Color(0x22d3ee),
+      emissiveIntensity: 1.15,
+      roughness: 0.15,
+      metalness: 0.1,
+    })
+  );
+  const matWhite = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.64,
+      side: THREE.DoubleSide,
+    })
+  );
+  const matRim = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.5,
+      metalness: 0.3,
+    })
+  );
+  const matBeak = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.28,
+      metalness: 0.22,
+    })
+  );
+  const matFoot = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.45,
+      metalness: 0.18,
+    })
+  );
+  const matGlint = trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const matLid = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1e40af,
+      roughness: 0.6,
+    })
+  );
+
+  // Hero scale & sweeping majestic wingspan (scales gently with level phase 0..5)
+  const rigScale = 1.08 + clampedPhase * 0.045;
+  const wingSpanScale = 1.24 + clampedPhase * 0.045;
+  const tuftLen = 0.42 + clampedPhase * 0.05;
+  const tuftSpread = 0.38 + clampedPhase * 0.02;
+
+  const root = new THREE.Group();
+  root.scale.setScalar(rigScale);
+
+  const bodyPivot = new THREE.Group();
+  bodyPivot.position.set(0, 0.32, 0);
+  root.add(bodyPivot);
+
+  const bodyGroup = new THREE.Group();
+  bodyPivot.add(bodyGroup);
+
+  // Sculpted aerodynamic torso
+  const torso = new THREE.Mesh(trackGeo(buildOwlTorsoGeo(0.96, 1.02, 0.94)), matBelly);
+  torso.rotation.y = Math.PI;
+  bodyGroup.add(torso);
+
+  // Deep cobalt aerodynamic mantle across back & shoulders
+  const backMantle = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.64, 20, 14)),
+    matCobalt
+  );
+  backMantle.scale.set(0.94, 1.15, 0.56);
+  backMantle.position.set(0, 0.84, -0.34);
+  bodyGroup.add(backMantle);
+
+  // Golden chest collar chevron (heroic armor trim)
+  const chestTrim = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.46, 0.055, 8, 20, Math.PI)),
+    matGoldFeather
+  );
+  chestTrim.position.set(0, 1.16, 0.24);
+  chestTrim.rotation.set(0.32, 0, Math.PI);
+  bodyGroup.add(chestTrim);
+
+  // Sleek Explorer Tech-Backpack on back (inspired by reference image!)
+  const packGroup = new THREE.Group();
+  packGroup.position.set(0, 0.86, -0.68);
+  bodyGroup.add(packGroup);
+
+  const packBody = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.62, 0.68, 0.28)),
+    matPackShell
+  );
+  packGroup.add(packBody);
+
+  const packFrame = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.66, 0.14, 0.31)),
+    matPackTrim
+  );
+  packFrame.position.set(0, 0.26, 0);
+  packGroup.add(packFrame);
+
+  const packCoreRing = new THREE.Mesh(
+    trackGeo(new THREE.TorusGeometry(0.16, 0.032, 8, 18)),
+    matPackTrim
+  );
+  packCoreRing.position.set(0, -0.02, -0.15);
+  packGroup.add(packCoreRing);
+
+  const packCore = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 16)),
+    matCoreGlow
+  );
+  packCore.rotation.x = Math.PI * 0.5;
+  packCore.position.set(0, -0.02, -0.15);
+  packGroup.add(packCore);
+
+  // Harness straps wrapping gently over shoulders
+  [-0.24, 0.24].forEach((sx) => {
+    const strap = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.08, 0.44, 0.58)),
+      matGoldFeather
+    );
+    strap.position.set(sx, 0.18, 0.26);
+    packGroup.add(strap);
+  });
+
+  // Cute dangling explorer pouch charm swinging subtly beneath tail/pack
+  const pouchPivot = new THREE.Group();
+  pouchPivot.position.set(0.12, -0.34, -0.06);
+  packGroup.add(pouchPivot);
+  const pouchCord = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6)),
+    matGoldFeather
+  );
+  pouchCord.position.set(0, -0.1, 0);
+  pouchPivot.add(pouchCord);
+  const pouchBag = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.24, 0.22, 0.12)),
+    matCyanFeather
+  );
+  pouchBag.position.set(0, -0.26, 0);
+  pouchPivot.add(pouchBag);
+
+  // Feathered legs & golden talons
+  const legsGroup = new THREE.Group();
+  legsGroup.position.set(0, 0.18, 0.04);
+  bodyGroup.add(legsGroup);
+  const legGeo = trackGeo(new THREE.CylinderGeometry(0.15, 0.1, 0.34, 10));
+  const toeGeo = trackGeo(new THREE.CapsuleGeometry(0.036, 0.14, 4, 6));
+  [-0.22, 0.22].forEach((lx) => {
+    const leg = new THREE.Mesh(legGeo, matWhite);
+    leg.position.set(lx, -0.1, 0);
+    legsGroup.add(leg);
+    [-0.35, 0, 0.35].forEach((ang) => {
+      const toe = new THREE.Mesh(toeGeo, matFoot);
+      toe.rotation.x = Math.PI * 0.45;
+      toe.rotation.z = -ang;
+      toe.position.set(lx + Math.sin(ang) * 0.08, -0.26, 0.09);
+      legsGroup.add(toe);
+    });
+  });
+
+  // Sweeping Multi-Layered Azure, Turquoise & Gold-Tipped Hero Wings
+  const buildFlyingWing = (side: -1 | 1) => {
+    const innerPivot = new THREE.Group();
+    innerPivot.position.set(side * 0.46, 1.14, -0.04);
+    bodyGroup.add(innerPivot);
+
+    const innerSpan = 1.15 * wingSpanScale;
+    const innerMesh = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.54, 18, 12)),
+      matWing
+    );
+    innerMesh.scale.set(innerSpan, 0.14, 0.82);
+    innerMesh.position.set(side * innerSpan * 0.48, 0, -0.14);
+    innerPivot.add(innerMesh);
+
+    // Leading-edge azure-gold shoulder crest
+    const shoulderEdge = new THREE.Mesh(
+      trackGeo(new THREE.CapsuleGeometry(0.07, innerSpan * 0.82, 4, 8)),
+      matCobalt
+    );
+    shoulderEdge.rotation.z = Math.PI * 0.5;
+    shoulderEdge.position.set(side * innerSpan * 0.48, 0.05, 0.2);
+    innerPivot.add(shoulderEdge);
+
+    // Secondary trailing flight feathers alternating electric cyan & cobalt
+    const secGeo = trackGeo(buildCurvedFeatherGeo(0.84, 0.27, 0.055, 0));
+    for (let i = 0; i < 5; i++) {
+      const sec = new THREE.Mesh(
+        secGeo,
+        i % 2 === 0 ? matCyanFeather : matCobalt
+      );
+      sec.position.set(side * (0.22 + i * 0.22 * wingSpanScale), -0.02, -0.22);
+      sec.rotation.set(-Math.PI * 0.52, side * 0.08, side * -0.08);
+      innerPivot.add(sec);
+    }
+
+    // Outer primary pinion pivot
+    const outerPivot = new THREE.Group();
+    outerPivot.position.set(side * innerSpan * 0.9, 0.01, -0.04);
+    innerPivot.add(outerPivot);
+
+    const outerSpan = 1.22 * wingSpanScale;
+    const outerCovert = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.44, 16, 10)),
+      matWing
+    );
+    outerCovert.scale.set(outerSpan * 0.92, 0.11, 0.6);
+    outerCovert.position.set(side * outerSpan * 0.36, 0, -0.12);
+    outerPivot.add(outerCovert);
+
+    // 6 fanned primary flight feathers with glowing golden tips & turquoise/cobalt vanes
+    for (let p = 0; p < 6; p++) {
+      const featherLen = (1.06 + (5 - p) * 0.11) * wingSpanScale;
+      const primGeo = trackGeo(
+        buildCurvedFeatherGeo(featherLen, 0.24, 0.055, side * 0.03)
+      );
+      const primMat =
+        p === 0 || p === 2 || p === 4
+          ? matGoldFeather
+          : p === 1 || p === 3
+          ? matCyanFeather
+          : matCobalt;
+      const prim = new THREE.Mesh(primGeo, primMat);
+      prim.position.set(
+        side * (0.14 + (5 - p) * 0.12 * wingSpanScale),
+        0.01,
+        -0.05 - p * 0.085
+      );
+      prim.rotation.set(
+        -Math.PI * 0.5 + 0.04,
+        0,
+        side * (-Math.PI * 0.5 + 0.1 + p * 0.13)
+      );
+      outerPivot.add(prim);
+    }
+
+    // Wingtip slipstream ribbon anchor
+    const tipAnchor = new THREE.Object3D();
+    tipAnchor.position.set(side * outerSpan * 1.18, 0.02, -0.12);
+    outerPivot.add(tipAnchor);
+
+    return { innerPivot, outerPivot, tipAnchor };
+  };
+
+  const leftWing = buildFlyingWing(-1);
+  const rightWing = buildFlyingWing(1);
+
+  // Broad fanned sapphire-cyan-gold tail
+  const tailGroup = new THREE.Group();
+  tailGroup.position.set(0, 0.12, -0.4);
+  tailGroup.rotation.x = 0.36;
+  bodyGroup.add(tailGroup);
+  const tailFeatherGeo = trackGeo(buildCurvedFeatherGeo(0.96, 0.25, 0.05, 0));
+  for (let i = -2; i <= 2; i++) {
+    const tfMat =
+      i === 0
+        ? matCyanFeather
+        : Math.abs(i) === 2
+        ? matGoldFeather
+        : matCobalt;
+    const tf = new THREE.Mesh(tailFeatherGeo, tfMat);
+    tf.position.set(i * 0.11, 0.04, -Math.abs(i) * 0.025);
+    tf.rotation.set(Math.PI, 0, i * 0.14);
+    tailGroup.add(tf);
+  }
+
+  // Expressive Stylized Hero Aero-Owl Head (100% compatible with attachCosmeticToOwl)
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.48, 0.14);
+  headGroup.scale.setScalar(1.12);
+  bodyGroup.add(headGroup);
+
+  const skull = new THREE.Mesh(trackGeo(buildOwlHeadGeo(1.14, 0.94, 0.96)), matCobalt);
+  headGroup.add(skull);
+
+  const faceShield = new THREE.Mesh(trackGeo(buildFacialDiscGeo(1.12, 0.94)), matFace);
+  headGroup.add(faceShield);
+
+  // Luminous golden V-brow crest
+  ([-1, 1] as const).forEach((side) => {
+    const browCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.02, 0.58),
+      new THREE.Vector3(side * 0.12, 0.15, 0.596),
+      new THREE.Vector3(side * 0.27, 0.22, 0.568),
+      new THREE.Vector3(side * 0.4, 0.33, 0.38),
+    ]);
+    headGroup.add(
+      new THREE.Mesh(
+        trackGeo(new THREE.TubeGeometry(browCurve, 12, 0.042, 6, false)),
+        matGoldFeather
+      )
+    );
+  });
+
+  // Sleek Aviator Ear-Cup Headset Trim (subtle reference nod!)
+  const cupGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 14));
+  const cupRingGeo = trackGeo(new THREE.TorusGeometry(0.11, 0.022, 8, 16));
+  ([-1, 1] as const).forEach((side) => {
+    const cup = new THREE.Mesh(cupGeo, matPackShell);
+    cup.rotation.z = Math.PI * 0.5;
+    cup.position.set(side * 0.56, 0.04, 0.14);
+    headGroup.add(cup);
+
+    const glowRing = new THREE.Mesh(cupRingGeo, matCoreGlow);
+    glowRing.rotation.y = Math.PI * 0.5;
+    glowRing.position.set(side * 0.605, 0.04, 0.14);
+    headGroup.add(glowRing);
+  });
+
+  // Swept-back azure & gold hero ear tufts
+  const makeTuft = (side: -1 | 1) => {
+    const tg = new THREE.Group();
+    tg.position.set(side * 0.36, 0.35, 0.22);
+    tg.rotation.set(-0.18, side * 0.16, side * -tuftSpread);
+    tg.add(
+      new THREE.Mesh(
+        trackGeo(buildCurvedFeatherGeo(tuftLen, 0.22, 0.1, side * 0.06)),
+        matCobalt
+      )
+    );
+    const mid = new THREE.Mesh(
+      trackGeo(buildCurvedFeatherGeo(tuftLen * 0.84, 0.15, 0.06, side * 0.04)),
+      matGoldFeather
+    );
+    mid.position.set(-side * 0.03, -0.02, 0.035);
+    tg.add(mid);
+    headGroup.add(tg);
+    return tg;
+  };
+  const tuftLeft = makeTuft(-1);
+  const tuftRight = makeTuft(1);
+
+  // Expressive golden eyes with catchlights & eyelids
+  const eyelids: THREE.Object3D[] = [];
+  const eyeGeo = trackGeo(new THREE.SphereGeometry(0.144, 18, 14));
+  eyeGeo.rotateY(-Math.PI * 0.5);
+  const rimGeo = trackGeo(new THREE.TorusGeometry(0.148, 0.02, 8, 18));
+  const glintGeo = trackGeo(new THREE.SphereGeometry(0.032, 8, 6));
+  const lidGeo = trackGeo(
+    new THREE.SphereGeometry(0.156, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56)
+  );
+
+  ([-1, 1] as const).forEach((side) => {
+    const ex = side * 0.215;
+    const rim = new THREE.Mesh(rimGeo, matRim);
+    rim.position.set(ex, 0.035, 0.578);
+    rim.rotation.y = side * 0.14;
+    headGroup.add(rim);
+
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(ex, 0.035, 0.538);
+    eyeGroup.add(new THREE.Mesh(eyeGeo, matIris));
+    const gl = new THREE.Mesh(glintGeo, matGlint);
+    gl.position.set(-0.04, 0.04, 0.138);
+    eyeGroup.add(gl);
+
+    const lid = new THREE.Mesh(lidGeo, matLid);
+    lid.rotation.x = -Math.PI * 0.06;
+    lid.scale.y = 0.04;
+    eyeGroup.add(lid);
+    eyelids.push(lid);
+    headGroup.add(eyeGroup);
+  });
+
+  // Golden-amber hooked beak
+  const beak = new THREE.Mesh(trackGeo(buildHookedBeakGeo(1.0)), matBeak);
+  beak.position.set(0, -0.008, 0.562);
+  headGroup.add(beak);
+
+  const updateFlightPose: FlyingOwlRig['updateFlightPose'] = ({
+    t,
+    flightBlend,
+    flapIntensity,
+    flapPhase,
+    bankAngle,
+    pitchAngle,
+    isGliding = false,
+    isHovering = false,
+  }) => {
+    const fb = Math.max(0, Math.min(1, flightBlend));
+
+    // Pitch body smoothly: upright perched (0.08) ↔ buoyant mid-air hover (0.58) ↔ forward soar (1.06+)
+    const glideBonus = isGliding ? 0.12 : 0;
+    const airPitch = isHovering ? 0.58 : 1.06 + glideBonus;
+    const basePitch = 0.08 * (1 - fb) + (airPitch - pitchAngle * 0.65) * fb;
+    bodyPivot.rotation.x = basePitch;
+    bodyPivot.rotation.z = bankAngle;
+
+    // Head counter-pitches & scans curiously when perched OR hovering mid-air
+    const idleLookY = isHovering
+      ? Math.sin(t * 1.15) * 0.24
+      : (1 - fb) * Math.sin(t * 0.85) * 0.24;
+    const idleTiltZ = isHovering
+      ? Math.sin(t * 0.9) * 0.07
+      : (1 - fb) * Math.sin(t * 0.65) * 0.08;
+    headGroup.rotation.x = -basePitch * 0.85 + Math.sin(t * 1.4) * 0.02;
+    headGroup.rotation.y = idleLookY - bankAngle * 0.35;
+    headGroup.rotation.z = idleTiltZ - bankAngle * 0.45;
+
+    // Breathing / flight lift bob
+    const breath = Math.sin(t * 2.2) * 0.018 * (1 - fb);
+    const effFlap = isGliding ? 0.08 : flapIntensity;
+    const flapLift = Math.sin(flapPhase - 0.4) * 0.09 * effFlap * fb;
+    bodyPivot.position.y = 0.32 + flapLift;
+    bodyGroup.scale.set(1 + breath, 1 + breath, 1 + breath);
+
+    // Dangling satchel charm sways in slipstream
+    pouchPivot.rotation.x = fb * 0.55 + Math.sin(t * 6.5) * 0.12 * fb;
+    pouchPivot.rotation.z = -bankAngle * 0.6;
+
+    // Articulated wing motion
+    const flapWave = Math.sin(flapPhase);
+    const outerLag = Math.sin(flapPhase - 0.72);
+
+    const perchedInnerZ = 1.24;
+    const perchedOuterZ = 0.25;
+    const perchedInnerY = 0.58;
+
+    const glideSweep = isGliding ? 0.16 : 0;
+    const flyInnerZ = -0.06 + flapWave * 0.6 * effFlap + (1 - effFlap) * -0.04;
+    const flyOuterZ = -0.03 + outerLag * 0.5 * effFlap;
+    const flyInnerY = 0.08 + glideSweep - flapWave * 0.14 * effFlap;
+
+    const innerZ = perchedInnerZ * (1 - fb) + flyInnerZ * fb;
+    const outerZ = perchedOuterZ * (1 - fb) + flyOuterZ * fb;
+    const innerY = perchedInnerY * (1 - fb) + flyInnerY * fb;
+
+    leftWing.innerPivot.rotation.set(0.08 * fb, -innerY, innerZ);
+    leftWing.outerPivot.rotation.set(0, 0.08 * fb, outerZ);
+
+    rightWing.innerPivot.rotation.set(0.08 * fb, innerY, -innerZ);
+    rightWing.outerPivot.rotation.set(0, -0.08 * fb, -outerZ);
+
+    // Tail flares aerodynamically while soaring
+    tailGroup.rotation.x = 0.38 * (1 - fb) + (0.14 + pitchAngle * 0.25) * fb;
+    tailGroup.scale.x = 1 + fb * (isGliding ? 0.34 : 0.24);
+
+    // Legs tuck smoothly during flight
+    legsGroup.rotation.x = -1.15 * fb;
+    legsGroup.position.y = 0.18 + fb * 0.08;
+
+    // Ear tufts sweep sleekly in wind
+    const windSweep = fb * (isGliding ? 0.3 : 0.18);
+    tuftLeft.rotation.x = -0.18 - windSweep;
+    tuftRight.rotation.x = -0.18 - windSweep;
+
+    // Energy core pulse intensifies during glide boost
+    matCoreGlow.emissiveIntensity =
+      (isGliding ? 1.85 : 1.05) + Math.sin(t * 4.5) * 0.2;
+
+    // Natural blinking
+    const blinkCycle = t % 4.1;
+    const lidScale =
+      blinkCycle < 0.15
+        ? 0.04 + Math.sin((blinkCycle / 0.15) * Math.PI) * 1.05
+        : 0.04;
+    for (let i = 0; i < eyelids.length; i++) {
+      eyelids[i].scale.y = lidScale;
+    }
+  };
+
+  const getWingTipWorldPositions: FlyingOwlRig['getWingTipWorldPositions'] = (
+    leftOut,
+    rightOut
+  ) => {
+    leftWing.tipAnchor.getWorldPosition(leftOut);
+    rightWing.tipAnchor.getWorldPosition(rightOut);
+  };
+
+  const setAccentColor: FlyingOwlRig['setAccentColor'] = (
+    primaryHex,
+    accentHex
+  ) => {
+    matCoreGlow.color.set(accentHex);
+    matCoreGlow.emissive.set(primaryHex);
+  };
+
+  const setThemeLighting: FlyingOwlRig['setThemeLighting'] = (mode) => {
+    const isDark = mode !== 'light';
+    matIris.emissiveIntensity = isDark ? 0.65 : 0.45;
+    matCyanFeather.emissiveIntensity = isDark ? 0.36 : 0.2;
+    matGoldFeather.emissiveIntensity = isDark ? 0.36 : 0.22;
+  };
+
+  const dispose = () => {
+    texs.forEach((t) => t.dispose());
+    geos.forEach((g) => g.dispose());
+    mats.forEach((m) => m.dispose());
+  };
+
+  return {
+    root,
+    phaseIndex: clampedPhase,
+    animType: 'perched',
+    baseRotY: 0,
+    bodyGroup,
+    headGroup,
+    wingLeft: leftWing.innerPivot,
+    wingRight: rightWing.innerPivot,
+    tuftLeft,
+    tuftRight,
+    eyelids,
+    greetTimer: 0,
+    bodyPivot,
+    wingLeftOuter: leftWing.outerPivot,
+    wingRightOuter: rightWing.outerPivot,
+    tailGroup,
+    legsGroup,
+    updateFlightPose,
+    getWingTipWorldPositions,
+    setAccentColor,
+    setThemeLighting,
+    dispose,
+  };
+}

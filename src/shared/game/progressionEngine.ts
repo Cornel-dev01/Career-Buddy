@@ -587,6 +587,11 @@ export function createFreshLearnerEcr(params: {
       submittedReflection: undefined,
       submittedProjectUrl: undefined,
       quizScore: undefined,
+      questPhase: undefined,
+      completedPhases: undefined,
+      planChoiceIndex: undefined,
+      practiceScore: undefined,
+      diyVerified: undefined,
     })
   );
 
@@ -673,6 +678,7 @@ export function createFreshLearnerEcr(params: {
       subjectRecommendations: [],
       growthPlanModules: cleanModules,
       roadmapMilestones: cleanMilestones,
+      lastIslandId: 'mod-m1',
     },
     checkins: {
       status: 'not_started',
