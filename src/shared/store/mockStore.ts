@@ -14,10 +14,12 @@ import {
   EmotionalMapping,
   GameQuest,
   IntakeResponses,
+  LearningModule,
   LearningModuleType,
   NavSectionId,
   PrivateClinicalNote,
   PulseCheckRecord,
+  QuestPhaseId,
   RoadmapTrack,
   SidebarAutoCloseMinutes,
   TaskStatus,
@@ -76,6 +78,7 @@ export const PULSE_CHECK_POINTS = UNIFIED_PULSE_CHECK_XP;
 export const BOOKING_POINTS = UNIFIED_BOOKING_XP;
 export const CONSULTATION_ACTION_POINTS = UNIFIED_CONSULTATION_ACTION_XP;
 export const DISCOVERY_CARD_POINTS = UNIFIED_DISCOVERY_CARD_XP;
+export const QUEST_PHASE_CHECKPOINT_COINS = 5;
 
 export const getMicroTaskPoints = getUnifiedMicroTaskXp;
 export const getCareerPathTotalPoints = getUnifiedCareerTotalXp;
@@ -268,6 +271,27 @@ function applyMomentumPoints(
   };
 }
 
+function deriveCurriculumStatus(modules: LearningModule[]): TaskStatus {
+  if (modules.length === 0) return 'not_started';
+  const completedCount = modules.filter((m) => m.status === 'completed').length;
+  if (completedCount >= modules.length) return 'completed';
+  const hasProgress = modules.some(
+    (m) =>
+      m.status === 'completed' ||
+      m.status === 'in_progress' ||
+      (m.completedPhases && m.completedPhases.length > 0)
+  );
+  return hasProgress ? 'in_progress' : 'not_started';
+}
+
+const QUEST_PHASE_ORDER: QuestPhaseId[] = ['learn', 'plan', 'practice', 'diy'];
+
+function getNextQuestPhase(phase: QuestPhaseId): QuestPhaseId {
+  const idx = QUEST_PHASE_ORDER.indexOf(phase);
+  if (idx < 0 || idx >= QUEST_PHASE_ORDER.length - 1) return 'diy';
+  return QUEST_PHASE_ORDER[idx + 1];
+}
+
 function syncDynamicProgression(
   ecr: ElectronicCareerRecord,
   rewards: CareerMomentumState,
@@ -442,6 +466,17 @@ interface MockEcrStoreState {
   }) => void;
 
   // Stage 3: Curriculum
+  setActiveIsland: (moduleId: string) => void;
+  completeQuestPhase: (
+    moduleId: string,
+    phase: QuestPhaseId,
+    payload?: {
+      planChoiceIndex?: number;
+      practiceScore?: number;
+      submittedReflection?: string;
+      submittedProjectUrl?: string;
+    }
+  ) => void;
   setModuleStatus: (moduleId: string, status: TaskStatus) => void;
   completeModuleSubmission: (
     moduleId: string,
@@ -1609,13 +1644,186 @@ export const useMockStore = create<MockEcrStoreState>()(
           };
         }),
 
+      setActiveIsland: (moduleId) =>
+        set((state) => {
+          const exists = state.ecr.curriculum.growthPlanModules.some(
+            (m) => m.id === moduleId
+          );
+          if (!exists) return state;
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              curriculum: {
+                ...state.ecr.curriculum,
+                lastIslandId: moduleId,
+              },
+            },
+          };
+        }),
+
+      completeQuestPhase: (moduleId, phase, payload) =>
+        set((state) => {
+          const targetMod = state.ecr.curriculum.growthPlanModules.find(
+            (m) => m.id === moduleId
+          );
+          if (!targetMod) return state;
+
+          // Enforce quarter locks for learners (Career Doctor has unrestricted access)
+          if (state.role === 'learner') {
+            const unlocks = computeStageUnlocks(state.ecr, state.rewards, state.role);
+            if (!unlocks.quarterUnlocks[targetMod.quarter]?.unlocked) {
+              return state;
+            }
+          }
+
+          const existingPhases = targetMod.completedPhases ?? [];
+          const nextCompletedPhases = existingPhases.includes(phase)
+            ? existingPhases
+            : [...existingPhases, phase];
+
+          const isDiyCompletion = phase === 'diy';
+          const nextStatus: TaskStatus =
+            isDiyCompletion || targetMod.status === 'completed'
+              ? 'completed'
+              : 'in_progress';
+
+          const cleanReflection = payload?.submittedReflection?.trim();
+          const cleanProjectUrl = payload?.submittedProjectUrl?.trim();
+
+          let nextRewards = state.rewards;
+          if (isDiyCompletion) {
+            nextRewards = applyMomentumPoints(
+              state.rewards,
+              `module:${moduleId}`,
+              MODULE_TYPE_POINTS[targetMod.type],
+              targetMod.title
+            );
+          } else if (targetMod.status !== 'completed') {
+            const checkpointKey = `quest-phase:${moduleId}:${phase}`;
+            if (!state.rewards.rewardedTaskIds.includes(checkpointKey)) {
+              soundEngine.phaseClear(state.rewards.soundEnabled ?? true);
+              nextRewards = {
+                ...state.rewards,
+                careerCoins:
+                  (state.rewards.careerCoins ?? 0) + QUEST_PHASE_CHECKPOINT_COINS,
+                rewardedTaskIds: [...state.rewards.rewardedTaskIds, checkpointKey],
+              };
+            }
+          }
+
+          const newEv: LearnerEvidenceEntry[] =
+            isDiyCompletion && cleanReflection
+              ? [
+                  {
+                    id: `ev-quest-${Date.now()}`,
+                    stageId: 'curriculum',
+                    promptId: `module:${moduleId}`,
+                    promptLabel: `Skill Academy DIY Mission · ${targetMod.title}`,
+                    rawText: cleanReflection,
+                    capturedAt: new Date().toISOString(),
+                  },
+                ]
+              : [];
+
+          const nextModules = state.ecr.curriculum.growthPlanModules.map((mod) => {
+            if (mod.id !== moduleId) return mod;
+            const candidateNext: QuestPhaseId =
+              isDiyCompletion || mod.status === 'completed'
+                ? 'diy'
+                : getNextQuestPhase(phase);
+            const currentIdx = mod.questPhase
+              ? QUEST_PHASE_ORDER.indexOf(mod.questPhase)
+              : 0;
+            const candidateIdx = QUEST_PHASE_ORDER.indexOf(candidateNext);
+            const nextQuestPhase =
+              QUEST_PHASE_ORDER[Math.max(currentIdx, candidateIdx)] ?? 'diy';
+
+            return {
+              ...mod,
+              status: nextStatus,
+              questPhase: nextQuestPhase,
+              completedPhases:
+                isDiyCompletion || mod.status === 'completed'
+                  ? Array.from(
+                      new Set([
+                        ...nextCompletedPhases,
+                        'learn',
+                        'plan',
+                        'practice',
+                        'diy',
+                      ] as QuestPhaseId[])
+                    )
+                  : nextCompletedPhases,
+              planChoiceIndex:
+                payload?.planChoiceIndex !== undefined
+                  ? payload.planChoiceIndex
+                  : mod.planChoiceIndex,
+              practiceScore:
+                payload?.practiceScore !== undefined
+                  ? payload.practiceScore
+                  : mod.practiceScore,
+              quizScore:
+                payload?.practiceScore !== undefined
+                  ? payload.practiceScore
+                  : mod.quizScore,
+              diyVerified: isDiyCompletion ? true : mod.diyVerified,
+              submittedReflection:
+                cleanReflection !== undefined && cleanReflection.length > 0
+                  ? cleanReflection
+                  : mod.submittedReflection,
+              submittedProjectUrl:
+                cleanProjectUrl !== undefined && cleanProjectUrl.length > 0
+                  ? cleanProjectUrl
+                  : mod.submittedProjectUrl,
+            };
+          });
+
+          const nextMilestones = isDiyCompletion
+            ? state.ecr.curriculum.roadmapMilestones.map((ms) =>
+                ms.linkedModuleId === moduleId ? { ...ms, completed: true } : ms
+              )
+            : state.ecr.curriculum.roadmapMilestones;
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            evidenceLedger: [...newEv, ...(state.ecr.evidenceLedger ?? [])].slice(
+              0,
+              120
+            ),
+            curriculum: {
+              ...state.ecr.curriculum,
+              status: deriveCurriculumStatus(nextModules),
+              lastIslandId: moduleId,
+              growthPlanModules: nextModules,
+              roadmapMilestones: nextMilestones,
+            },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
       setModuleStatus: (moduleId, status) =>
         set((state) => {
           const targetMod = state.ecr.curriculum.growthPlanModules.find(
             (m) => m.id === moduleId
           );
+          if (!targetMod) return state;
+
+          if (state.role === 'learner') {
+            const unlocks = computeStageUnlocks(state.ecr, state.rewards, state.role);
+            if (!unlocks.quarterUnlocks[targetMod.quarter]?.unlocked) {
+              return state;
+            }
+          }
+
           const nextRewards =
-            status === 'completed' && targetMod
+            status === 'completed'
               ? applyMomentumPoints(
                   state.rewards,
                   `module:${moduleId}`,
@@ -1624,23 +1832,46 @@ export const useMockStore = create<MockEcrStoreState>()(
                 )
               : state.rewards;
 
+          const nextModules = state.ecr.curriculum.growthPlanModules.map((mod) =>
+            mod.id === moduleId
+              ? {
+                  ...mod,
+                  status,
+                  ...(status === 'completed'
+                    ? {
+                        questPhase: 'diy' as QuestPhaseId,
+                        completedPhases: [
+                          'learn',
+                          'plan',
+                          'practice',
+                          'diy',
+                        ] as QuestPhaseId[],
+                        diyVerified: true,
+                      }
+                    : {}),
+                }
+              : mod
+          );
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            curriculum: {
+              ...state.ecr.curriculum,
+              status: deriveCurriculumStatus(nextModules),
+              growthPlanModules: nextModules,
+              roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
+                ms.linkedModuleId === moduleId
+                  ? { ...ms, completed: status === 'completed' }
+                  : ms
+              ),
+            },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            rewards: nextRewards,
-            ecr: {
-              ...state.ecr,
-              curriculum: {
-                ...state.ecr.curriculum,
-                growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
-                  mod.id === moduleId ? { ...mod, status } : mod
-                ),
-                roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
-                  ms.linkedModuleId === moduleId
-                    ? { ...ms, completed: status === 'completed' }
-                    : ms
-                ),
-              },
-            },
+            rewards: synced.rewards,
+            ecr: synced.ecr,
           };
         }),
 
@@ -1649,18 +1880,25 @@ export const useMockStore = create<MockEcrStoreState>()(
           const targetMod = state.ecr.curriculum.growthPlanModules.find(
             (m) => m.id === moduleId
           );
-          const nextRewards = targetMod
-            ? applyMomentumPoints(
-                state.rewards,
-                `module:${moduleId}`,
-                MODULE_TYPE_POINTS[targetMod.type],
-                targetMod.title
-              )
-            : state.rewards;
+          if (!targetMod) return state;
+
+          if (state.role === 'learner') {
+            const unlocks = computeStageUnlocks(state.ecr, state.rewards, state.role);
+            if (!unlocks.quarterUnlocks[targetMod.quarter]?.unlocked) {
+              return state;
+            }
+          }
+
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            `module:${moduleId}`,
+            MODULE_TYPE_POINTS[targetMod.type],
+            targetMod.title
+          );
 
           const cleanReflection = payload.submittedReflection?.trim();
           const newEv: LearnerEvidenceEntry[] =
-            cleanReflection && targetMod
+            cleanReflection
               ? [
                   {
                     id: `ev-mod-${Date.now()}`,
@@ -1673,6 +1911,25 @@ export const useMockStore = create<MockEcrStoreState>()(
                 ]
               : [];
 
+          const nextModules = state.ecr.curriculum.growthPlanModules.map((mod) =>
+            mod.id === moduleId
+              ? {
+                  ...mod,
+                  status: 'completed' as TaskStatus,
+                  questPhase: 'diy' as QuestPhaseId,
+                  completedPhases: [
+                    'learn',
+                    'plan',
+                    'practice',
+                    'diy',
+                  ] as QuestPhaseId[],
+                  diyVerified: true,
+                  ...payload,
+                  submittedReflection: cleanReflection || undefined,
+                }
+              : mod
+          );
+
           const updatedEcr: ElectronicCareerRecord = {
             ...state.ecr,
             evidenceLedger: [...newEv, ...(state.ecr.evidenceLedger ?? [])].slice(
@@ -1681,16 +1938,9 @@ export const useMockStore = create<MockEcrStoreState>()(
             ),
             curriculum: {
               ...state.ecr.curriculum,
-              growthPlanModules: state.ecr.curriculum.growthPlanModules.map((mod) =>
-                mod.id === moduleId
-                  ? {
-                      ...mod,
-                      status: 'completed',
-                      ...payload,
-                      submittedReflection: cleanReflection || undefined,
-                    }
-                  : mod
-              ),
+              status: deriveCurriculumStatus(nextModules),
+              lastIslandId: moduleId,
+              growthPlanModules: nextModules,
               roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
                 ms.linkedModuleId === moduleId ? { ...ms, completed: true } : ms
               ),
@@ -1710,12 +1960,22 @@ export const useMockStore = create<MockEcrStoreState>()(
             (m) => m.id === milestoneId
           );
           if (!target) return state;
-          const nextCompleted = !target.completed;
+
           const linkedMod = target.linkedModuleId
             ? state.ecr.curriculum.growthPlanModules.find(
                 (m) => m.id === target.linkedModuleId
               )
             : undefined;
+
+          // Prevent learners from bypassing locked quarters via linked roadmap milestones
+          if (state.role === 'learner' && linkedMod) {
+            const unlocks = computeStageUnlocks(state.ecr, state.rewards, state.role);
+            if (!unlocks.quarterUnlocks[linkedMod.quarter]?.unlocked) {
+              return state;
+            }
+          }
+
+          const nextCompleted = !target.completed;
 
           const nextRewards = nextCompleted
             ? linkedMod
@@ -1733,28 +1993,46 @@ export const useMockStore = create<MockEcrStoreState>()(
                 )
             : state.rewards;
 
+          const nextModules = target.linkedModuleId
+            ? state.ecr.curriculum.growthPlanModules.map((mod) =>
+                mod.id === target.linkedModuleId
+                  ? {
+                      ...mod,
+                      status: (nextCompleted ? 'completed' : 'in_progress') as TaskStatus,
+                      ...(nextCompleted
+                        ? {
+                            questPhase: 'diy' as QuestPhaseId,
+                            completedPhases: [
+                              'learn',
+                              'plan',
+                              'practice',
+                              'diy',
+                            ] as QuestPhaseId[],
+                            diyVerified: true,
+                          }
+                        : {}),
+                    }
+                  : mod
+              )
+            : state.ecr.curriculum.growthPlanModules;
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            curriculum: {
+              ...state.ecr.curriculum,
+              status: deriveCurriculumStatus(nextModules),
+              roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
+                ms.id === milestoneId ? { ...ms, completed: nextCompleted } : ms
+              ),
+              growthPlanModules: nextModules,
+            },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            rewards: nextRewards,
-            ecr: {
-              ...state.ecr,
-              curriculum: {
-                ...state.ecr.curriculum,
-                roadmapMilestones: state.ecr.curriculum.roadmapMilestones.map((ms) =>
-                  ms.id === milestoneId ? { ...ms, completed: nextCompleted } : ms
-                ),
-                growthPlanModules: target.linkedModuleId
-                  ? state.ecr.curriculum.growthPlanModules.map((mod) =>
-                      mod.id === target.linkedModuleId
-                        ? {
-                            ...mod,
-                            status: nextCompleted ? 'completed' : 'in_progress',
-                          }
-                        : mod
-                    )
-                  : state.ecr.curriculum.growthPlanModules,
-              },
-            },
+            rewards: synced.rewards,
+            ecr: synced.ecr,
           };
         }),
 

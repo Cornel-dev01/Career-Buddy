@@ -75,4 +75,28 @@ export const soundEngine = {
       playTone(n, 0.25, i === notes.length - 1 ? 'triangle' : 'sine', 0.08, i * 0.08);
     });
   },
+
+  wingFlap(enabled = true) {
+    if (!enabled) return;
+    playTone(210, 0.11, 'sine', 0.035, 0);
+    playTone(275, 0.12, 'triangle', 0.03, 0.055);
+  },
+
+  islandLand(enabled = true) {
+    if (!enabled) return;
+    playTone(440, 0.12, 'sine', 0.05, 0);
+    playTone(659.25, 0.18, 'triangle', 0.055, 0.06);
+  },
+
+  phaseClear(enabled = true) {
+    if (!enabled) return;
+    playTone(587.33, 0.1, 'sine', 0.055, 0);
+    playTone(880, 0.16, 'triangle', 0.06, 0.07);
+  },
+
+  gentleHint(enabled = true) {
+    if (!enabled) return;
+    playTone(349.23, 0.12, 'sine', 0.04, 0);
+    playTone(329.63, 0.14, 'sine', 0.035, 0.08);
+  },
 };

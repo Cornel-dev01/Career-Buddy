@@ -8,12 +8,14 @@ import {
   Plus,
   Trash2,
   Sparkles,
+  Lock,
 } from 'lucide-react';
 import {
   MILESTONE_POINTS,
   MODULE_TYPE_POINTS,
   useMockStore,
 } from '../../../shared/store/mockStore';
+import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { RoadmapTrack } from '../../../shared/types/ecr';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
 
@@ -62,11 +64,13 @@ export const LivingRoadmapTimeline: React.FC = () => {
   const {
     ecr,
     rewards,
+    role,
     toggleRoadmapMilestone,
     addPersonalRoadmapGoal,
     deletePersonalRoadmapGoal,
   } = useMockStore();
   const milestones = ecr.curriculum.roadmapMilestones;
+  const unlocks = computeStageUnlocks(ecr, rewards, role);
 
   const [goalTitle, setGoalTitle] = useState('');
   const [goalDetail, setGoalDetail] = useState('');
@@ -249,11 +253,29 @@ export const LivingRoadmapTimeline: React.FC = () => {
                             Open slot
                           </span>
                         ) : (
-                          cellMilestones.map((ms) => (
+                          cellMilestones.map((ms) => {
+                            const linkedMod = ms.linkedModuleId
+                              ? ecr.curriculum.growthPlanModules.find(
+                                  (m) => m.id === ms.linkedModuleId
+                                )
+                              : undefined;
+                            const quarterGate = linkedMod
+                              ? unlocks.quarterUnlocks[linkedMod.quarter]
+                              : undefined;
+                            const isQuarterLocked = Boolean(
+                              role === 'learner' &&
+                                linkedMod &&
+                                quarterGate &&
+                                !quarterGate.unlocked
+                            );
+
+                            return (
                             <div
                               key={ms.id}
                               className={`rounded-xl border p-2.5 text-xs transition ${
-                                ms.completed
+                                isQuarterLocked
+                                  ? 'border-slate-200 bg-slate-100/75 opacity-70'
+                                  : ms.completed
                                   ? 'border-emerald-200 bg-emerald-50/70'
                                   : track.borderClass
                               }`}
@@ -261,10 +283,18 @@ export const LivingRoadmapTimeline: React.FC = () => {
                               <div className="flex items-start justify-between gap-1.5">
                                 <button
                                   type="button"
+                                  disabled={isQuarterLocked}
+                                  title={
+                                    isQuarterLocked
+                                      ? quarterGate?.reason
+                                      : undefined
+                                  }
                                   onClick={() => toggleRoadmapMilestone(ms.id)}
-                                  className="flex flex-1 items-start gap-1.5 text-left"
+                                  className="flex flex-1 items-start gap-1.5 text-left disabled:cursor-not-allowed"
                                 >
-                                  {ms.completed ? (
+                                  {isQuarterLocked ? (
+                                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                                  ) : ms.completed ? (
                                     <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                                   ) : (
                                     <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
@@ -272,7 +302,11 @@ export const LivingRoadmapTimeline: React.FC = () => {
                                   <div>
                                     <span className="text-[10px] font-bold uppercase text-slate-500">
                                       Month {ms.monthNumber}
-                                      {ms.isPersonalGoal ? ' · Personal' : ''}
+                                      {ms.isPersonalGoal
+                                        ? ' · Personal'
+                                        : isQuarterLocked
+                                        ? ' · Locked Quarter'
+                                        : ''}
                                     </span>
                                     <p
                                       className={`font-semibold leading-snug ${
@@ -299,15 +333,10 @@ export const LivingRoadmapTimeline: React.FC = () => {
                               </div>
 
                               <p className="mt-1 pl-5 text-[10px] text-slate-500">
-                                {ms.detail}
+                                {isQuarterLocked ? quarterGate?.reason : ms.detail}
                               </p>
                               <div className="mt-2 pl-5">
                                 {(() => {
-                                  const linkedMod = ms.linkedModuleId
-                                    ? ecr.curriculum.growthPlanModules.find(
-                                        (m) => m.id === ms.linkedModuleId
-                                      )
-                                    : undefined;
                                   const pts = linkedMod
                                     ? MODULE_TYPE_POINTS[linkedMod.type]
                                     : MILESTONE_POINTS;
@@ -324,7 +353,8 @@ export const LivingRoadmapTimeline: React.FC = () => {
                                 })()}
                               </div>
                             </div>
-                          ))
+                          );
+                          })
                         )}
                       </div>
                     );

@@ -25,6 +25,8 @@ export type LearningModuleType =
   | 'reflection_log'
   | 'side_project';
 
+export type QuestPhaseId = 'learn' | 'plan' | 'practice' | 'diy';
+
 export type HeroPlaystyleId = 'builder' | 'explorer' | 'creator' | 'helper';
 
 export type HeroAvatarEmblemId =
@@ -211,6 +213,12 @@ export interface LearningModule {
   submittedReflection?: string;
   submittedProjectUrl?: string;
   quizScore?: number;
+  /** Optional RPG 4-step quest progression fields (backwards-compatible) */
+  questPhase?: QuestPhaseId;
+  completedPhases?: QuestPhaseId[];
+  planChoiceIndex?: number;
+  practiceScore?: number;
+  diyVerified?: boolean;
 }
 
 export type RoadmapTrack = 'academic' | 'skills' | 'experiences';
@@ -234,6 +242,8 @@ export interface CurriculumStageData {
   subjectRecommendations: SubjectRecommendation[];
   growthPlanModules: LearningModule[];
   roadmapMilestones: RoadmapMilestone[];
+  /** Last visited Skill Academy sky island module ID */
+  lastIslandId?: string;
 }
 
 export interface ConsultationSession {

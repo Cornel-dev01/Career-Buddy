@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Video,
   HelpCircle,
@@ -77,11 +77,29 @@ export const MoodleCourseWorkspace: React.FC = () => {
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<Record<string, boolean>>({});
+  const [quizRetryHint, setQuizRetryHint] = useState<string | null>(null);
   const [reflectionDrafts, setReflectionDrafts] = useState<Record<string, string>>({});
   const [projectLinkDrafts, setProjectLinkDrafts] = useState<Record<string, string>>({});
 
   const activeModule: LearningModule =
     modules.find((m) => m.id === selectedModuleId) ?? modules[0];
+
+  // If the currently selected quarter becomes locked (e.g. Doctor -> Learner switch), snap to an unlocked module
+  useEffect(() => {
+    const gate = unlocks.quarterUnlocks[activeModule.quarter];
+    if (gate && !gate.unlocked) {
+      const safe =
+        modules.find(
+          (m) => unlocks.quarterUnlocks[m.quarter]?.unlocked && m.status !== 'completed'
+        ) ??
+        modules.find((m) => unlocks.quarterUnlocks[m.quarter]?.unlocked) ??
+        modules[0];
+      if (safe && safe.id !== selectedModuleId) {
+        setSelectedModuleId(safe.id);
+        setQuizRetryHint(null);
+      }
+    }
+  }, [activeModule.quarter, modules, selectedModuleId, unlocks.quarterUnlocks]);
   const richContent = MODULE_RICH_CONTENT[activeModule.id] ?? {
     studyGuide: [activeModule.description],
   };
@@ -92,6 +110,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
     setSelectedModuleId(id);
     setIsPlayingVideo(false);
     setActiveChapterIdx(0);
+    setQuizRetryHint(null);
   };
 
   const handleSubmitQuiz = () => {
@@ -102,6 +121,16 @@ export const MoodleCourseWorkspace: React.FC = () => {
     ).length;
     const scorePct = Math.round((correctCount / questions.length) * 100);
     setQuizSubmitted((prev) => ({ ...prev, [activeModule.id]: true }));
+    if (scorePct < 50) {
+      setQuizRetryHint(
+        `Dr. Hoot tip: you got ${correctCount}/${questions.length} right. Read the Mentor Notes above and adjust your picks to complete this check!`
+      );
+      if (activeModule.status === 'not_started') {
+        setModuleStatus(activeModule.id, 'in_progress');
+      }
+      return;
+    }
+    setQuizRetryHint(null);
     completeModuleSubmission(activeModule.id, { quizScore: scorePct });
   };
 
@@ -405,6 +434,12 @@ export const MoodleCourseWorkspace: React.FC = () => {
                   </div>
                 );
               })}
+
+              {quizRetryHint && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+                  {quizRetryHint}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 {activeModule.quizScore !== undefined && (
