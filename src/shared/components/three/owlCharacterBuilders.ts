@@ -2228,6 +2228,7 @@ export interface FlyingOwlRig extends AnimatedOwlHandle {
     bankAngle: number; // radians, roll into turns
     pitchAngle: number; // radians, climb (+) or descend (-)
     isGliding?: boolean; // SPACE glide boost flattens wings sleekly
+    isHovering?: boolean; // Mid-air hovering idle posture
   }) => void;
   getWingTipWorldPositions: (leftOut: THREE.Vector3, rightOut: THREE.Vector3) => void;
   setAccentColor: (primaryHex: string, accentHex: string) => void;
@@ -2836,18 +2837,24 @@ export function createFlyingOwlRig(
     bankAngle,
     pitchAngle,
     isGliding = false,
+    isHovering = false,
   }) => {
     const fb = Math.max(0, Math.min(1, flightBlend));
 
-    // Pitch body smoothly forward into sleek soaring posture (+Z is forward)
+    // Pitch body smoothly: upright perched (0.08) ↔ buoyant mid-air hover (0.58) ↔ forward soar (1.06+)
     const glideBonus = isGliding ? 0.12 : 0;
-    const basePitch = 0.08 * (1 - fb) + (1.06 + glideBonus - pitchAngle * 0.65) * fb;
+    const airPitch = isHovering ? 0.58 : 1.06 + glideBonus;
+    const basePitch = 0.08 * (1 - fb) + (airPitch - pitchAngle * 0.65) * fb;
     bodyPivot.rotation.x = basePitch;
     bodyPivot.rotation.z = bankAngle;
 
-    // Head counter-pitches so Aero-Owl always gazes eagerly ahead
-    const idleLookY = (1 - fb) * Math.sin(t * 0.85) * 0.24;
-    const idleTiltZ = (1 - fb) * Math.sin(t * 0.65) * 0.08;
+    // Head counter-pitches & scans curiously when perched OR hovering mid-air
+    const idleLookY = isHovering
+      ? Math.sin(t * 1.15) * 0.24
+      : (1 - fb) * Math.sin(t * 0.85) * 0.24;
+    const idleTiltZ = isHovering
+      ? Math.sin(t * 0.9) * 0.07
+      : (1 - fb) * Math.sin(t * 0.65) * 0.08;
     headGroup.rotation.x = -basePitch * 0.85 + Math.sin(t * 1.4) * 0.02;
     headGroup.rotation.y = idleLookY - bankAngle * 0.35;
     headGroup.rotation.z = idleTiltZ - bankAngle * 0.45;

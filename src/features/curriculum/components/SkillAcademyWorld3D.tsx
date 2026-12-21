@@ -448,9 +448,9 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         return t;
       };
 
-      // Expand camera clip plane for the wide coastal archipelago
+      // Expand camera clip plane & tighten near plane for rock-solid depth precision
       camera.fov = 46;
-      camera.near = 0.5;
+      camera.near = 1.2;
       camera.far = 540;
       camera.updateProjectionMatrix();
 
@@ -481,7 +481,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
 
       const sunLight = new THREE.DirectionalLight(
         palette.isHalloween ? 0xffb36b : palette.isDark ? 0xa5d8ff : 0xfff8e6,
-        palette.isDark ? 1.45 : 2.05
+        palette.isDark ? 1.25 : 1.4
       );
       sunLight.position.set(78, 115, 64);
       scene.add(sunLight);
@@ -503,8 +503,8 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
             ? 0x103c5e
             : 0x2c89c9,
           map: oceanTex,
-          roughness: 0.24,
-          metalness: 0.16,
+          roughness: 0.84,
+          metalness: 0.04,
           emissive: new THREE.Color(
             palette.isHalloween
               ? 0x1a0e32
@@ -512,7 +512,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
               ? 0x061b30
               : 0x0b4c78
           ),
-          emissiveIntensity: palette.isDark ? 0.42 : 0.18,
+          emissiveIntensity: palette.isDark ? 0.42 : 0.2,
         })
       );
       const oceanMesh = new THREE.Mesh(
@@ -542,6 +542,9 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         new THREE.MeshStandardMaterial({
           color: 0x475569,
           roughness: 0.84,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         })
       );
       const woodMat = trackMat(
@@ -634,6 +637,9 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           opacity: 0.42,
           side: THREE.DoubleSide,
           depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         })
       );
       const waterFeatureMat = trackMat(
@@ -805,14 +811,14 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         group.add(foamMesh);
         foamRings.push(foamMesh);
 
-        // 2. Extruded stone coastal seawall foundation
+        // 2. Extruded stone coastal seawall foundation (top strictly at deckY - 0.13)
         const wallShape = buildCoastShape(node.coastShape, r * 1.02);
         const wallGeo = trackGeo(
           new THREE.ExtrudeGeometry(wallShape, {
-            depth: deckY + 0.65,
+            depth: deckY + 0.44,
             bevelEnabled: true,
-            bevelThickness: 0.16,
-            bevelSize: 0.18,
+            bevelThickness: 0.08,
+            bevelSize: 0.16,
             bevelSegments: 2,
           })
         );
@@ -821,20 +827,20 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         wallMesh.position.y = -0.65;
         group.add(wallMesh);
 
-        // 3. Light stone coastal promenade rim
+        // 3. Light stone coastal promenade rim (top strictly at deckY + 0.04)
         const rimShape = buildCoastShape(node.coastShape, r * 0.99);
         const rimGeo = trackGeo(
           new THREE.ExtrudeGeometry(rimShape, {
-            depth: 0.24,
+            depth: 0.18,
             bevelEnabled: false,
           })
         );
         rimGeo.rotateX(-Math.PI * 0.5);
         const rimMesh = new THREE.Mesh(rimGeo, promenadeMat);
-        rimMesh.position.y = deckY - 0.16;
+        rimMesh.position.y = deckY - 0.14;
         group.add(rimMesh);
 
-        // 4. Lush green coastal grass plateau on top
+        // 4. Lush green coastal grass plateau (top strictly at deckY + 0.22 — zero z-fighting!)
         const grassMat = trackMat(
           new THREE.MeshStandardMaterial({
             color: idx % 3 === 0 ? 0x57b96b : idx % 3 === 1 ? 0x4ead68 : 0x64be70,
@@ -844,19 +850,20 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         const grassShape = buildCoastShape(node.coastShape, r * 0.92);
         const grassGeo = trackGeo(
           new THREE.ExtrudeGeometry(grassShape, {
-            depth: 0.14,
+            depth: 0.18,
             bevelEnabled: false,
           })
         );
         grassGeo.rotateX(-Math.PI * 0.5);
         const grassMesh = new THREE.Mesh(grassGeo, grassMat);
-        grassMesh.position.y = deckY + 0.02;
+        grassMesh.position.y = deckY + 0.04;
         group.add(grassMesh);
 
-        // 5. Central Quest Landing Plaza Disk (clean open pad for beacon + Aero-Owl)
+        // 5. Central Quest Landing Plaza Disk (clean open pad above grass deck)
+        const y0 = deckY + 0.22;
         const plazaBase = new THREE.Mesh(cylGeo, promenadeMat);
         plazaBase.scale.set(2.85, 0.18, 2.85);
-        plazaBase.position.set(0, deckY + 0.16, 0);
+        plazaBase.position.set(0, y0 + 0.09, 0);
         group.add(plazaBase);
 
         const roadLoop = new THREE.Mesh(
@@ -864,11 +871,10 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           roadMat
         );
         roadLoop.rotation.x = -Math.PI * 0.5;
-        roadLoop.position.y = deckY + 0.19;
+        roadLoop.position.y = y0 + 0.05;
         group.add(roadLoop);
 
         // 6. UNIQUE HANDCRAFTED ARCHITECTURE PER ISLAND (12 Distinct Vibes!)
-        const y0 = deckY + 0.16;
         switch (node.archStyle) {
           case 'cloud_nest_harbor': {
             // M1: Cloud Nest Park + Wooden Marina Piers + Solar Panels + Cozy Coastal Buildings
@@ -1280,18 +1286,21 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
             transparent: true,
             opacity: 0.85,
             side: THREE.DoubleSide,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            polygonOffsetUnits: -2,
           })
         );
         const padInnerRing = new THREE.Mesh(ringGeo, padRingMat);
         padInnerRing.rotation.x = -Math.PI * 0.5;
         padInnerRing.scale.setScalar(2.45);
-        padInnerRing.position.y = y0 + 0.14;
+        padInnerRing.position.y = y0 + 0.21;
         group.add(padInnerRing);
 
         const padOuterRing = new THREE.Mesh(ringGeo, padRingMat);
         padOuterRing.rotation.x = -Math.PI * 0.5;
         padOuterRing.scale.setScalar(3.35);
-        padOuterRing.position.y = y0 + 0.12;
+        padOuterRing.position.y = y0 + 0.19;
         group.add(padOuterRing);
 
         const beamMat = trackMat(
@@ -1593,7 +1602,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         SKY_ISLAND_MAP[liveRef.current.activeModuleId] ?? SKY_ISLANDS[0];
       const owlPos = new THREE.Vector3(
         startNode.position[0] + startNode.perchOffset[0],
-        startNode.position[1] + startNode.perchOffset[1],
+        startNode.position[1] + 0.24 + startNode.perchOffset[1],
         startNode.position[2] + startNode.perchOffset[2]
       );
       let owlHeading = Math.atan2(-startNode.position[0], -startNode.position[2]);
@@ -1662,7 +1671,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
 
         const dest = new THREE.Vector3(
           target.position[0] + target.perchOffset[0],
-          target.position[1] + target.perchOffset[1],
+          target.position[1] + 0.24 + target.perchOffset[1],
           target.position[2] + target.perchOffset[2]
         );
         const dist = owlPos.distanceTo(dest);
@@ -1699,7 +1708,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           freeFlightSpeed = 0;
           owlPos.set(
             target.position[0] + target.perchOffset[0],
-            target.position[1] + target.perchOffset[1],
+            target.position[1] + 0.24 + target.perchOffset[1],
             target.position[2] + target.perchOffset[2]
           );
           owlHeading = Math.atan2(-target.position[0], -target.position[2]);
@@ -1869,7 +1878,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         sunLight.color.setHex(
           palette.isHalloween ? 0xffb36b : palette.isDark ? 0xa5d8ff : 0xfff8e6
         );
-        sunLight.intensity = palette.isDark ? 1.45 : 2.05;
+        sunLight.intensity = palette.isDark ? 1.25 : 1.4;
         rimLight.color.set(palette.accentHex);
 
         cloudPuffMat.color.setHex(
@@ -2047,10 +2056,11 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           }
         }
 
-        // 2. Flight Physics: Autopilot OR Free Coastal Flight + [SPACE] Glide Boost
+        // 2. Flight Physics: Autopilot, Natural Nose-First Banking Flight, & Lively Mid-Air Hover Idle
         prevOwlPos.copy(owlPos);
         let isAirborne = false;
         let isGliding = false;
+        let isHovering = false;
         let targetBank = 0;
         let targetPitch = 0;
         let flapIntensity = 0.7;
@@ -2084,6 +2094,10 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         const wantGlide =
           !manualBlocked && (pressedKeys.has('Space') || virtualInput.glide);
 
+        const moveForwardAxis = (wantForward ? 1 : 0) - (wantBackward ? 1 : 0);
+        const moveRightAxis = (wantRight ? 1 : 0) - (wantLeft ? 1 : 0);
+        const hasDirectionalInput = moveForwardAxis !== 0 || moveRightAxis !== 0;
+
         if (autopilot) {
           isAirborne = true;
           autopilot.elapsed += dt;
@@ -2113,32 +2127,37 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
             soundEngine.islandLand(liveRef.current.soundEnabled);
             liveRef.current.onArriveAtIsland(arrivedId, shouldOpen);
           }
-        } else if (
-          wantForward ||
-          wantBackward ||
-          wantLeft ||
-          wantRight ||
-          wantGlide
-        ) {
+        } else if (hasDirectionalInput || wantGlide) {
           isAirborne = true;
           isGliding = wantGlide;
-          const turnRate = wantGlide ? 1.85 : 2.3;
-          if (wantLeft) {
-            owlHeading += turnRate * dt;
-            targetBank = 0.42;
-          }
-          if (wantRight) {
-            owlHeading -= turnRate * dt;
-            targetBank = -0.42;
+
+          // Camera-relative directional flight: bird ALWAYS turns & banks gracefully nose-first (never flies backwards!)
+          if (hasDirectionalInput) {
+            const camFwdX = controls.target.x - camera.position.x;
+            const camFwdZ = controls.target.z - camera.position.z;
+            const camLen = Math.hypot(camFwdX, camFwdZ) || 1;
+            const fx = camFwdX / camLen;
+            const fz = camFwdZ / camLen;
+            // Right vector = cross(camFwd, up(0,1,0)) = (-fz, fx)
+            const rx = -fz;
+            const rz = fx;
+
+            const dirX = fx * moveForwardAxis + rx * moveRightAxis;
+            const dirZ = fz * moveForwardAxis + rz * moveRightAxis;
+            const desiredHeading = Math.atan2(dirX, dirZ);
+
+            let angleDiff = desiredHeading - owlHeading;
+            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+            const maxTurnRate = wantGlide ? 4.2 : 5.6;
+            const step = Math.sign(angleDiff) * Math.min(Math.abs(angleDiff), maxTurnRate * dt);
+            owlHeading += step;
+            targetBank = Math.max(-0.56, Math.min(0.56, -angleDiff * 1.15));
           }
 
-          const targetSpeed = wantGlide
-            ? 32.0
-            : wantForward
-            ? 21.0
-            : wantBackward
-            ? -8.0
-            : 8.5;
+          // Positive forward airspeed only — slows slightly during tight U-turns for realistic arc radius
+          const targetSpeed = wantGlide ? 31.0 : 20.5;
           freeFlightSpeed += (targetSpeed - freeFlightSpeed) * Math.min(1, dt * 5.2);
 
           const nextX = owlPos.x + Math.sin(owlHeading) * freeFlightSpeed * dt;
@@ -2180,9 +2199,33 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           const dy = desiredY - owlPos.y;
           owlPos.y += dy * Math.min(1, dt * 2.8);
           targetPitch = Math.max(-0.28, Math.min(0.32, dy * 0.1));
-          flapIntensity = wantGlide ? 0.1 : wantForward ? 0.92 : 0.45;
+          flapIntensity = wantGlide ? 0.12 : 0.92;
         } else {
-          freeFlightSpeed *= Math.max(0, 1 - dt * 5);
+          // Check if the bird is actually perched on an island deck or hovering mid-air!
+          freeFlightSpeed *= Math.max(0, 1 - dt * 4.5);
+          if (freeFlightSpeed > 0.25) {
+            owlPos.x += Math.sin(owlHeading) * freeFlightSpeed * dt;
+            owlPos.z += Math.cos(owlHeading) * freeFlightSpeed * dt;
+          }
+
+          let isPerchedOnIsland = false;
+          for (let i = 0; i < SKY_ISLANDS.length; i++) {
+            const isl = SKY_ISLANDS[i];
+            const d = Math.hypot(owlPos.x - isl.position[0], owlPos.z - isl.position[2]);
+            if (d < isl.islandRadius * 0.94 && owlPos.y <= isl.position[1] + 1.1) {
+              isPerchedOnIsland = true;
+              break;
+            }
+          }
+
+          if (!isPerchedOnIsland) {
+            // Lively mid-air hovering & thermal-bobbing idle animation!
+            isAirborne = true;
+            isHovering = true;
+            flapIntensity = 0.72;
+            targetBank = Math.sin(elapsedTotal * 1.35) * 0.085;
+            targetPitch = -0.14 + Math.sin(elapsedTotal * 2.4) * 0.04;
+          }
         }
 
         // Smooth Aero-Owl pose
@@ -2190,9 +2233,10 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         flightBlend += (targetBlend - flightBlend) * Math.min(1, dt * 6.5);
         bankAngle += (targetBank - bankAngle) * Math.min(1, dt * 7);
         pitchAngle += (targetPitch - pitchAngle) * Math.min(1, dt * 6);
-        flapPhase += dt * (isAirborne ? (isGliding ? 3.2 : 9.4) : 2.0);
+        flapPhase += dt * (isAirborne ? (isGliding ? 3.2 : isHovering ? 7.6 : 9.4) : 2.0);
 
-        owlAnchor.position.copy(owlPos);
+        const hoverBobY = isHovering ? Math.sin(elapsedTotal * 3.1) * 0.24 : 0;
+        owlAnchor.position.set(owlPos.x, owlPos.y + hoverBobY, owlPos.z);
         owlAnchor.rotation.y = owlHeading;
         owlRig.updateFlightPose({
           t: elapsedTotal,
@@ -2202,6 +2246,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           bankAngle,
           pitchAngle,
           isGliding,
+          isHovering,
         });
 
         // 3. Update Luminous Dual Wingtip Slipstream Ribbons (Cyan + Gold)
