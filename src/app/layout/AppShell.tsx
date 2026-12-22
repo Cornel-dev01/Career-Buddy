@@ -33,6 +33,7 @@ export const AppShell: React.FC = () => {
     rewards,
     authSession,
     appearance,
+    tourActive,
     setRole,
     setActiveSection,
   } = useMockStore();
@@ -47,12 +48,18 @@ export const AppShell: React.FC = () => {
   const unlocks = computeStageUnlocks(ecr, rewards, role);
 
   useEffect(() => {
-    if (!desktopSidebarOpen || autoCloseMinutes <= 0) return;
+    if (!desktopSidebarOpen || autoCloseMinutes <= 0 || tourActive) return;
     const timerId = window.setTimeout(() => {
       setDesktopSidebarOpen(false);
     }, autoCloseMinutes * 60_000);
     return () => window.clearTimeout(timerId);
-  }, [desktopSidebarOpen, autoCloseMinutes, sidebarActivityTick]);
+  }, [desktopSidebarOpen, autoCloseMinutes, sidebarActivityTick, tourActive]);
+
+  useEffect(() => {
+    if (tourActive) {
+      setMobileNavOpen(false);
+    }
+  }, [tourActive]);
 
   const bumpSidebarActivity = () => {
     if (desktopSidebarOpen && autoCloseMinutes > 0) {

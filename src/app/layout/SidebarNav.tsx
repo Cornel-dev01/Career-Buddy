@@ -126,6 +126,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {/* Compact Player Level / Character Hub (learner) or Doctor Avatar (doctor) */}
           <button
             type="button"
+            data-tour="sidebar-character"
             onClick={() => handleSelect(isDoctor ? 'profile' : 'character')}
             title={
               isDoctor
@@ -176,6 +177,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {/* Quest Hub Icon */}
           <button
             type="button"
+            data-tour="sidebar-world-map"
             onClick={() => handleSelect('overview')}
             title={`My World Map · ${momentum.totalPoints} XP`}
             aria-label="My World Map"
@@ -189,7 +191,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <div className="h-px w-8 bg-[var(--cb-border)]" />
 
           {/* 5 Quest Stage Icons */}
-          <nav aria-label="ECR Stages" className="flex flex-col items-center gap-2">
+          <nav
+            aria-label="ECR Stages"
+            data-tour="sidebar-stages"
+            className="flex flex-col items-center gap-2"
+          >
             {STAGE_ITEMS.map((stage) => {
               const Icon = stage.icon;
               const isActive = activeSection === stage.id;
@@ -234,6 +240,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {!isDoctor && (
             <button
               type="button"
+              data-tour="sidebar-character-link"
               onClick={() => handleSelect('character')}
               title={`Character Hub · Lv ${levelInfo.level}`}
               aria-label="Character Hub"
@@ -248,6 +255,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {/* Account Icon */}
           <button
             type="button"
+            data-tour="sidebar-profile"
             onClick={() => handleSelect('profile')}
             title="Profile & Settings"
             aria-label="Profile and Settings"
@@ -308,6 +316,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
           <button
             type="button"
+            data-tour="sidebar-character"
             onClick={() => handleSelect(isDoctor ? 'profile' : 'character')}
             aria-label={
               isDoctor
@@ -422,6 +431,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           </p>
           <button
             type="button"
+            data-tour="sidebar-world-map"
             onClick={() => handleSelect('overview')}
             className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
               activeSection === 'overview'
@@ -447,7 +457,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             </p>
           </div>
 
-          <nav aria-label="ECR Stages" className="space-y-1.5">
+          <nav aria-label="ECR Stages" data-tour="sidebar-stages" className="space-y-1.5">
             {STAGE_ITEMS.map((stage) => {
               const Icon = stage.icon;
               const isActive = activeSection === stage.id;
@@ -512,6 +522,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {!isDoctor && (
             <button
               type="button"
+              data-tour="sidebar-character-link"
               onClick={() => handleSelect('character')}
               className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
                 activeSection === 'character'
@@ -530,6 +541,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           )}
           <button
             type="button"
+            data-tour="sidebar-profile"
             onClick={() => handleSelect('profile')}
             className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
               activeSection === 'profile'

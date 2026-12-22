@@ -25,6 +25,7 @@ import { CareerPossibilityReport } from '../../../shared/types/ecr';
 import { evaluateSubjectMatches } from '../../../shared/utils/subjectMatch';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
+import { RoomHintHotspot } from '../../onboarding';
 
 const CareerBasecamp3D = React.lazy(() =>
   import('../../../shared/components/three/CareerBasecamp3D').then((m) => ({
@@ -79,6 +80,17 @@ export const LearnerDiagnosisView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <RoomHintHotspot
+        hintId={rewards.reducedMotion3D ? 'diagnosis-2d' : 'diagnosis'}
+        badge="Unlock tip"
+        title="Unlock the next zone"
+        description={
+          rewards.reducedMotion3D
+            ? 'Tap any career card below to explore, then pick 1 career and finish 1 mini-quest to unlock My Learning Plan.'
+            : 'Drag to orbit the 3D Career Basecamp or tap a card below—pick 1 career and finish 1 mini-quest to unlock My Learning Plan.'
+        }
+      />
+
       {/* 3D Career Adventure Basecamp (No Space Theme) */}
       <Suspense
         fallback={

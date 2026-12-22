@@ -121,6 +121,25 @@ html.dark .hud-panel {
   animation: questPulse 2.4s infinite;
 }
 
+@keyframes onboardingHotspotPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.onboarding-hotspot-pulse {
+  animation: onboardingHotspotPulse 2.2s ease-out infinite;
+}
+
 @keyframes mapStageSelect {
   0% {
     transform: translateY(0);
@@ -155,6 +174,9 @@ html.dark .hud-panel {
   .map-stage-highlight {
     animation: none;
   }
+  .quest-pulse,
+  .onboarding-hotspot-pulse,
+  .onboarding-spotlight-ring,
   .welcome-banner-enter,
   .welcome-banner-exit,
   .welcome-banner-sweep,

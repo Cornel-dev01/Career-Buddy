@@ -17,12 +17,14 @@ import { VoiceNoteClip } from '../../../shared/types/ecr';
 import { EmotionalGauge } from './EmotionalGauge';
 import { StreetStoryWizard } from './StreetStoryWizard';
 import { EmotionalMappingWizard } from './EmotionalMappingWizard';
+import { RoomHintHotspot } from '../../onboarding';
 
 type WizardStep = 1 | 2 | 3;
 
 export const LearnerFirstContactWizard: React.FC = () => {
   const {
     ecr,
+    rewards,
     aiDoctorSyncing,
     aiDoctorStatusMessage,
     awardMomentumTask,
@@ -97,6 +99,17 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <RoomHintHotspot
+        hintId={rewards.reducedMotion3D ? 'discovery-2d' : 'discovery'}
+        badge="Explorer tip"
+        title="Share your story at your own pace"
+        description={
+          rewards.reducedMotion3D
+            ? 'Tap through the simple steps below to add your hobbies and feelings—nothing here locks you in.'
+            : 'Drag to orbit the 3D scene as you explore, then share your hobbies and feelings in your own words.'
+        }
+      />
+
       {/* Conversational Wizard Header */}
       <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">

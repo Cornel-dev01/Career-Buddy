@@ -25,6 +25,7 @@ import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore
 import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
+import { RoomHintHotspot } from '../../onboarding';
 import { SubjectAdvisorWidget } from './SubjectAdvisorWidget';
 import { MoodleCourseWorkspace } from './MoodleCourseWorkspace';
 import { LivingRoadmapTimeline } from './LivingRoadmapTimeline';
@@ -43,7 +44,15 @@ const SkillAcademyWorld3D = React.lazy(() => import('./SkillAcademyWorld3D'));
 type CurriculumTab = 'sky' | 'workspace' | 'roadmap' | 'advisor';
 
 export const CurriculumView: React.FC = () => {
-  const { ecr, rewards, role, resetCount, setActiveIsland, syncHeartRegen } = useMockStore();
+  const {
+    ecr,
+    rewards,
+    role,
+    resetCount,
+    tourActive,
+    setActiveIsland,
+    syncHeartRegen,
+  } = useMockStore();
   const { curriculum, diagnosis } = ecr;
   const metrics = computeEcrMetrics(ecr);
   const unlocks = computeStageUnlocks(ecr, rewards, role);
@@ -371,6 +380,22 @@ export const CurriculumView: React.FC = () => {
       {activeTab === 'sky' && (
         <section className="space-y-3">
           {rewards.reducedMotion3D ? (
+            <RoomHintHotspot
+              hintId="curriculum-2d"
+              badge="2D Map tip"
+              title="Tap an island to start a quest"
+              description="Tap any unlocked island on the map to open its quest. You have 5 Focus Hearts—each one recharges in 1 hour if you need a breather."
+            />
+          ) : (
+            <RoomHintHotspot
+              hintId="curriculum-3d"
+              badge="Flight tip"
+              title="How to fly in Skill Academy"
+              description="Use WASD or Arrow keys to fly, hold Space for a glide boost, and release mid-air to hover. Click the Sky Radar minimap to jump to islands, and remember your 5 Focus Hearts recharge every hour."
+            />
+          )}
+
+          {rewards.reducedMotion3D ? (
             <SkillAcademy2DMap
               modules={modules}
               activeModuleId={activeModuleId}
@@ -403,7 +428,7 @@ export const CurriculumView: React.FC = () => {
                   owlAppearance={ecr.learner.owlAppearance}
                   level={rewards.level}
                   soundEnabled={rewards.soundEnabled ?? true}
-                  isQuestDrawerOpen={questDrawerOpen}
+                  isQuestDrawerOpen={questDrawerOpen || tourActive}
                   controllerRef={flightControllerRef}
                   onOwlPositionFrame={handleOwlPositionFrame}
                   onArriveAtIsland={handleArriveAtIsland}

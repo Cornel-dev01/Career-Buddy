@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from './layout/AppShell';
 import { BootPreloader } from '../shared/components/BootPreloader/BootPreloader';
 import { RegistrationLoader } from '../shared/components/RegistrationLoader/RegistrationLoader';
 import { ThemeSync } from '../shared/theme/ThemeSync';
 import { FallingEffectsOverlay } from '../shared/components/FallingEffectsOverlay';
 import { StudentAiChatWidget } from '../features/assistant';
+import { OnboardingTourOverlay } from '../features/onboarding';
 import { useMockStore } from '../shared/store/mockStore';
 
 const SWITCH_TO_3D_STEPS = [
@@ -18,6 +19,11 @@ export function App() {
   const commitSwitchTo3D = useMockStore((s) => s.commitSwitchTo3D);
   const finishSwitchTo3D = useMockStore((s) => s.finishSwitchTo3D);
   const syncHeartRegen = useMockStore((s) => s.syncHeartRegen);
+  const [bootDone, setBootDone] = useState(false);
+
+  const handleBootComplete = useCallback(() => {
+    setBootDone(true);
+  }, []);
 
   useEffect(() => {
     syncHeartRegen();
@@ -31,7 +37,8 @@ export function App() {
       <FallingEffectsOverlay />
       <AppShell />
       <StudentAiChatWidget />
-      <BootPreloader />
+      <OnboardingTourOverlay bootDone={bootDone} />
+      <BootPreloader onComplete={handleBootComplete} />
       {switchingTo3D && (
         <RegistrationLoader
           steps={SWITCH_TO_3D_STEPS}

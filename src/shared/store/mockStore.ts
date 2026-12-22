@@ -17,6 +17,7 @@ import {
   LearningModule,
   LearningModuleType,
   NavSectionId,
+  OnboardingState,
   PrivateClinicalNote,
   PulseCheckRecord,
   QuestPhaseId,
@@ -280,6 +281,27 @@ const createInitialAppearance = (): AppearancePreferences => {
   };
 };
 
+export const createInitialOnboardingState = (): OnboardingState => ({
+  hasCompletedLearnerTour: false,
+  seenViewHints: [],
+  hintsEnabled: true,
+});
+
+function withOnboardingDefaults(raw?: Partial<OnboardingState>): OnboardingState {
+  const seenRaw = Array.isArray(raw?.seenViewHints) ? raw.seenViewHints : [];
+  const seenUnique: string[] = [];
+  for (const item of seenRaw) {
+    if (typeof item === 'string' && item.trim() && !seenUnique.includes(item)) {
+      seenUnique.push(item);
+    }
+  }
+  return {
+    hasCompletedLearnerTour: Boolean(raw?.hasCompletedLearnerTour),
+    seenViewHints: seenUnique,
+    hintsEnabled: typeof raw?.hintsEnabled === 'boolean' ? raw.hintsEnabled : true,
+  };
+}
+
 function applyMomentumPoints(
   momentum: CareerMomentumState,
   taskId: string,
@@ -410,11 +432,22 @@ interface MockEcrStoreState {
   rewards: CareerMomentumState;
   authSession: AuthSession;
   appearance: AppearancePreferences;
+  onboarding: OnboardingState;
+  tourActive: boolean;
   lastSavedAt: string;
   resetCount: number;
   welcomeBannerId: number | null;
   aiDoctorSyncing: boolean;
   aiDoctorStatusMessage: string | null;
+
+  // Onboarding Tour & Contextual Hotspots (learner-only)
+  startLearnerTour: () => void;
+  completeLearnerTour: () => void;
+  skipLearnerTour: () => void;
+  replayLearnerTour: () => void;
+  markViewHintSeen: (viewId: string) => void;
+  setHintsEnabled: (enabled: boolean) => void;
+  toggleHintsEnabled: () => void;
 
   // Navigation, Auth & Role
   setRole: (role: UserRole) => void;
@@ -645,6 +678,8 @@ export const useMockStore = create<MockEcrStoreState>()(
       rewards: createInitialMomentumState(),
       authSession: createInitialAuthSession(),
       appearance: createInitialAppearance(),
+      onboarding: createInitialOnboardingState(),
+      tourActive: false,
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
       welcomeBannerId: null,
@@ -652,9 +687,109 @@ export const useMockStore = create<MockEcrStoreState>()(
       aiDoctorSyncing: false,
       aiDoctorStatusMessage: null,
 
-      setRole: (role) => set({ role }),
+      setRole: (role) =>
+        set((state) => ({
+          role,
+          tourActive: role === 'doctor' ? false : state.tourActive,
+        })),
 
-      setActiveSection: (activeSection) => set({ activeSection }),
+      setActiveSection: (activeSection) =>
+        set((state) => ({
+          activeSection,
+          tourActive: activeSection === 'home' ? false : state.tourActive,
+        })),
+
+      startLearnerTour: () =>
+        set((state) => {
+          if (
+            state.role !== 'learner' ||
+            !state.authSession.isAuthenticated ||
+            state.activeSection === 'home'
+          ) {
+            return state;
+          }
+          return { tourActive: true };
+        }),
+
+      completeLearnerTour: () =>
+        set((state) => ({
+          tourActive: false,
+          onboarding: {
+            ...withOnboardingDefaults(state.onboarding),
+            hasCompletedLearnerTour: true,
+          },
+          lastSavedAt: new Date().toISOString(),
+        })),
+
+      skipLearnerTour: () =>
+        set((state) => ({
+          tourActive: false,
+          onboarding: {
+            ...withOnboardingDefaults(state.onboarding),
+            hasCompletedLearnerTour: true,
+          },
+          lastSavedAt: new Date().toISOString(),
+        })),
+
+      replayLearnerTour: () =>
+        set((state) => {
+          if (
+            state.role !== 'learner' ||
+            !state.authSession.isAuthenticated ||
+            state.activeSection === 'home'
+          ) {
+            return state;
+          }
+          return {
+            tourActive: true,
+            welcomeBannerId: null,
+            onboarding: {
+              hasCompletedLearnerTour: false,
+              seenViewHints: [],
+              hintsEnabled: true,
+            },
+            lastSavedAt: new Date().toISOString(),
+          };
+        }),
+
+      markViewHintSeen: (viewId) =>
+        set((state) => {
+          const clean = viewId.trim();
+          if (!clean) return state;
+          const prev = withOnboardingDefaults(state.onboarding);
+          if (prev.seenViewHints.includes(clean)) return state;
+          return {
+            onboarding: {
+              ...prev,
+              seenViewHints: [...prev.seenViewHints, clean],
+            },
+            lastSavedAt: new Date().toISOString(),
+          };
+        }),
+
+      setHintsEnabled: (enabled) =>
+        set((state) => ({
+          tourActive: enabled ? state.tourActive : false,
+          onboarding: {
+            ...withOnboardingDefaults(state.onboarding),
+            hintsEnabled: Boolean(enabled),
+          },
+          lastSavedAt: new Date().toISOString(),
+        })),
+
+      toggleHintsEnabled: () =>
+        set((state) => {
+          const prev = withOnboardingDefaults(state.onboarding);
+          const nextEnabled = !prev.hintsEnabled;
+          return {
+            tourActive: nextEnabled ? state.tourActive : false,
+            onboarding: {
+              ...prev,
+              hintsEnabled: nextEnabled,
+            },
+            lastSavedAt: new Date().toISOString(),
+          };
+        }),
 
       loginAccount: ({ email, role, displayName, targetSection }) =>
         set((state) => {
@@ -664,6 +799,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             role,
             activeSection: targetSection ?? 'overview',
             welcomeBannerId: Date.now(),
+            tourActive: false,
             authSession: {
               isAuthenticated: true,
               email: email.trim() || state.authSession.email,
@@ -706,6 +842,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             role: 'learner',
             activeSection: 'overview',
             welcomeBannerId: Date.now(),
+            tourActive: false,
             lastSavedAt: new Date().toISOString(),
             ecr: synced.ecr,
             rewards: synced.rewards,
@@ -761,6 +898,8 @@ export const useMockStore = create<MockEcrStoreState>()(
               role: 'learner',
               activeSection: 'overview',
               welcomeBannerId: Date.now(),
+              tourActive: false,
+              onboarding: createInitialOnboardingState(),
               lastSavedAt: new Date().toISOString(),
               ecr: synced.ecr,
               rewards: synced.rewards,
@@ -777,6 +916,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             role: 'doctor',
             activeSection: 'overview',
             welcomeBannerId: Date.now(),
+            tourActive: false,
             lastSavedAt: new Date().toISOString(),
             authSession: {
               isAuthenticated: true,
@@ -800,6 +940,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         set((state) => ({
           activeSection: 'home',
           welcomeBannerId: null,
+          tourActive: false,
           authSession: {
             ...state.authSession,
             isAuthenticated: false,
@@ -3087,6 +3228,8 @@ export const useMockStore = create<MockEcrStoreState>()(
           ecr: freshEcr,
           rewards: createInitialMomentumState(),
           authSession: createInitialAuthSession(),
+          onboarding: createInitialOnboardingState(),
+          tourActive: false,
           lastSavedAt: new Date().toISOString(),
           resetCount: state.resetCount + 1,
         }));
@@ -3094,8 +3237,14 @@ export const useMockStore = create<MockEcrStoreState>()(
     }),
     {
       name: ECR_STORAGE_KEY,
-      version: 10,
-      migrate: (persistedState) => persistedState as MockEcrStoreState,
+      version: 11,
+      migrate: (persistedState) => {
+        const raw = (persistedState ?? {}) as Partial<MockEcrStoreState>;
+        return {
+          ...raw,
+          onboarding: withOnboardingDefaults(raw.onboarding),
+        } as MockEcrStoreState;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         role: state.role,
@@ -3104,6 +3253,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         rewards: state.rewards,
         authSession: state.authSession,
         appearance: state.appearance,
+        onboarding: state.onboarding,
         lastSavedAt: state.lastSavedAt,
       }),
       merge: (persistedState, currentState) => {
@@ -3146,6 +3296,8 @@ export const useMockStore = create<MockEcrStoreState>()(
               ...seedAppearance,
               ...persisted.appearance,
             },
+            onboarding: withOnboardingDefaults(persisted.onboarding),
+            tourActive: false,
           };
         }
         const mergedReports = (
@@ -3286,6 +3438,8 @@ export const useMockStore = create<MockEcrStoreState>()(
             ...seedAppearance,
             ...persisted.appearance,
           },
+          onboarding: withOnboardingDefaults(persisted.onboarding),
+          tourActive: false,
           ecr: {
             ...seed,
             ...persistedEcr,
