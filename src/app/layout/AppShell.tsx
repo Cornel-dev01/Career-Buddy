@@ -14,6 +14,7 @@ import { DiagnosisView } from '../../features/diagnosis';
 import { CurriculumView } from '../../features/curriculum';
 import { CheckinsView } from '../../features/checkins';
 import { GraduationView } from '../../features/toolkit';
+import { CharacterHubView } from '../../features/character';
 import { ProfileView } from '../../features/profile';
 
 const STAGE_IDS = new Set<string>([
@@ -136,6 +137,8 @@ export const AppShell: React.FC = () => {
     switch (activeSection) {
       case 'overview':
         return <OverviewView />;
+      case 'character':
+        return role === 'doctor' ? <ProfileView /> : <CharacterHubView />;
       case 'profile':
         return <ProfileView />;
       case 'discovery':

@@ -1855,6 +1855,7 @@ export function attachCosmeticToOwl(
   };
 
   const isEgg = handle.animType === 'egg';
+  const isFlyingRig = 'bodyPivot' in handle;
   let parent: THREE.Object3D = handle.headGroup ?? handle.eggMesh ?? handle.root;
 
   if (cosmeticId === 'scholar_cap') {
@@ -1921,7 +1922,13 @@ export function attachCosmeticToOwl(
       group.rotation.z = -0.14;
       group.scale.setScalar(0.85);
     } else {
-      const crownY = handle.phaseIndex === 1 ? 0.47 : handle.phaseIndex === 2 ? 0.5 : 0.52;
+      const crownY = isFlyingRig
+        ? 0.51
+        : handle.phaseIndex === 1
+        ? 0.47
+        : handle.phaseIndex === 2
+        ? 0.5
+        : 0.52;
       group.position.set(0, crownY, -0.02);
       group.rotation.x = -0.08;
     }
@@ -1959,11 +1966,12 @@ export function attachCosmeticToOwl(
       group.add(ring, trim);
       group.position.set(0, 0.12, 0);
     } else {
+      const visorRadius = isFlyingRig ? 0.58 : 0.52;
       const shield = new THREE.Mesh(
         track(
           new THREE.CylinderGeometry(
-            0.52,
-            0.52,
+            visorRadius,
+            visorRadius,
             0.2,
             24,
             1,
@@ -1975,7 +1983,7 @@ export function attachCosmeticToOwl(
         visorMat
       );
       const topBar = new THREE.Mesh(
-        track(new THREE.TorusGeometry(0.525, 0.018, 8, 28, Math.PI * 0.7)),
+        track(new THREE.TorusGeometry(visorRadius + 0.005, 0.018, 8, 28, Math.PI * 0.7)),
         frameMat
       );
       topBar.rotation.x = Math.PI / 2;
@@ -1983,7 +1991,7 @@ export function attachCosmeticToOwl(
       topBar.position.y = 0.1;
 
       group.add(shield, topBar);
-      group.position.set(0, 0.05, 0.12);
+      group.position.set(0, isFlyingRig ? 0.04 : 0.05, isFlyingRig ? 0.19 : 0.12);
     }
   } else if (cosmeticId === 'golden_halo') {
     const haloMat = trackMat(
@@ -2005,7 +2013,7 @@ export function attachCosmeticToOwl(
     if (isEgg) {
       group.position.set(0, 0.78, 0);
     } else {
-      const haloY = handle.phaseIndex === 1 ? 0.62 : 0.68;
+      const haloY = isFlyingRig ? 0.66 : handle.phaseIndex === 1 ? 0.62 : 0.68;
       group.position.set(0, haloY, 0);
     }
   } else if (cosmeticId === 'nebula_aura') {
@@ -2214,6 +2222,13 @@ export function updateOwlAnimations(
 /* Stylized Azure-Cyan-Gold Hero Aero-Owl Flying Rig (4 Textures)      */
 /* ------------------------------------------------------------------ */
 
+export interface FlyingOwlCustomPalette {
+  body: string;
+  wingtips: string;
+  accent: string;
+  coreGlow: string;
+}
+
 export interface FlyingOwlRig extends AnimatedOwlHandle {
   bodyPivot: THREE.Group;
   wingLeftOuter: THREE.Group;
@@ -2232,28 +2247,43 @@ export interface FlyingOwlRig extends AnimatedOwlHandle {
   }) => void;
   getWingTipWorldPositions: (leftOut: THREE.Vector3, rightOut: THREE.Vector3) => void;
   setAccentColor: (primaryHex: string, accentHex: string) => void;
+  setCustomPalette: (palette: FlyingOwlCustomPalette) => void;
   setThemeLighting: (mode: 'light' | 'dark' | 'halloween') => void;
   dispose: () => void;
 }
 
-function createAeroOwlChestTexture(): THREE.CanvasTexture {
+function hexToRgba(hex: string, alpha: number): string {
+  const c = new THREE.Color(hex);
+  const r = Math.round(c.r * 255);
+  const g = Math.round(c.g * 255);
+  const b = Math.round(c.b * 255);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function createAeroOwlChestTexture(
+  bodyHex = '#1d4ed8',
+  wingtipsHex = '#22d3ee',
+  accentHex = '#fbbf24'
+): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d')!;
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
   grad.addColorStop(0, '#f8fafc');
-  grad.addColorStop(0.55, '#fef3c7');
-  grad.addColorStop(1, '#dbeafe');
+  grad.addColorStop(0.55, hexToRgba(accentHex, 0.22));
+  grad.addColorStop(1, hexToRgba(wingtipsHex, 0.28));
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 256, 256);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Stylized cobalt shoulder trim & gold chest scallops
-  ctx.fillStyle = '#1d4ed8';
+  // Stylized shoulder trim & accent chest scallops
+  ctx.fillStyle = bodyHex;
   ctx.fillRect(0, 0, 42, 256);
   ctx.fillRect(214, 0, 42, 256);
 
-  ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+  ctx.strokeStyle = hexToRgba(accentHex, 0.62);
   ctx.lineWidth = 3;
   for (let row = 0; row < 7; row++) {
     for (let col = 0; col < 5; col++) {
@@ -2269,34 +2299,42 @@ function createAeroOwlChestTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createAeroOwlWingTexture(): THREE.CanvasTexture {
+function createAeroOwlWingTexture(
+  bodyHex = '#1d4ed8',
+  wingtipsHex = '#22d3ee',
+  accentHex = '#fbbf24'
+): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d')!;
+  const deepBody = new THREE.Color(bodyHex).multiplyScalar(0.72).getStyle();
+  const midWing = new THREE.Color(bodyHex).lerp(new THREE.Color(wingtipsHex), 0.45).getStyle();
   const grad = ctx.createLinearGradient(0, 0, 256, 256);
-  grad.addColorStop(0, '#1e3a8a');
-  grad.addColorStop(0.45, '#0284c7');
-  grad.addColorStop(0.82, '#22d3ee');
-  grad.addColorStop(1, '#f59e0b');
+  grad.addColorStop(0, deepBody);
+  grad.addColorStop(0.45, midWing);
+  grad.addColorStop(0.82, wingtipsHex);
+  grad.addColorStop(1, accentHex);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Scalloped turquoise & gold feather layering
+  // Scalloped wingtip & accent feather layering
   for (let row = 0; row < 8; row++) {
     const y = 20 + row * 30;
-    const isGoldRow = row >= 6;
+    const isAccentRow = row >= 6;
     for (let col = 0; col < 8; col++) {
       const x = col * 36 + (row % 2) * 18;
-      ctx.fillStyle = isGoldRow
-        ? 'rgba(251, 191, 36, 0.85)'
+      ctx.fillStyle = isAccentRow
+        ? hexToRgba(accentHex, 0.88)
         : row >= 3
-        ? 'rgba(56, 189, 248, 0.72)'
-        : 'rgba(30, 64, 175, 0.65)';
+        ? hexToRgba(wingtipsHex, 0.72)
+        : hexToRgba(bodyHex, 0.68);
       ctx.beginPath();
       ctx.ellipse(x, y, 16, 11, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = isGoldRow ? 'rgba(180, 83, 9, 0.5)' : 'rgba(224, 242, 254, 0.42)';
+      ctx.strokeStyle = isAccentRow
+        ? 'rgba(15, 23, 42, 0.35)'
+        : 'rgba(248, 250, 252, 0.42)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
     }
@@ -2306,20 +2344,26 @@ function createAeroOwlWingTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createAeroOwlFaceTexture(): THREE.CanvasTexture {
+function createAeroOwlFaceTexture(
+  bodyHex = '#1d4ed8',
+  wingtipsHex = '#22d3ee',
+  accentHex = '#fbbf24'
+): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d')!;
   ctx.clearRect(0, 0, 256, 256);
 
-  // Twin luminous cream-gold & azure-rimmed facial discs
+  const deepBody = new THREE.Color(bodyHex).multiplyScalar(0.76).getStyle();
+
+  // Twin luminous facial discs framed in custom wingtip & body colors
   const drawDisc = (cx: number, cy: number) => {
     const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 62);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.68, '#fef3c7');
-    g.addColorStop(0.88, '#38bdf8');
-    g.addColorStop(1, '#1e3a8a');
+    g.addColorStop(0.68, hexToRgba(accentHex, 0.25));
+    g.addColorStop(0.88, wingtipsHex);
+    g.addColorStop(1, deepBody);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(cx, cy, 62, 0, Math.PI * 2);
@@ -2328,8 +2372,8 @@ function createAeroOwlFaceTexture(): THREE.CanvasTexture {
   drawDisc(86, 134);
   drawDisc(170, 134);
 
-  // Golden crown forehead chevron
-  ctx.fillStyle = '#f59e0b';
+  // Accent crown forehead chevron
+  ctx.fillStyle = accentHex;
   ctx.beginPath();
   ctx.moveTo(128, 128);
   ctx.lineTo(78, 72);
@@ -2372,10 +2416,14 @@ export function createFlyingOwlRig(
   };
 
   // Paint ONLY 4 lightweight Hero Aero-Owl textures
-  const bellyTex = trackTex(createAeroOwlChestTexture());
-  const wingTex = trackTex(createAeroOwlWingTexture());
-  const faceTex = trackTex(createAeroOwlFaceTexture());
+  let bellyTex = createAeroOwlChestTexture();
+  let wingTex = createAeroOwlWingTexture();
+  let faceTex = createAeroOwlFaceTexture();
+  bellyTex.anisotropy = Math.min(maxAniso, 4);
+  wingTex.anisotropy = Math.min(maxAniso, 4);
+  faceTex.anisotropy = Math.min(maxAniso, 4);
   const irisTex = trackTex(createPixarOwlIrisTexture('gold'));
+  let lastPaletteKey = '#1d4ed8|#22d3ee|#fbbf24|#38bdf8';
 
   const matBelly = trackMat(
     new THREE.MeshStandardMaterial({
@@ -2937,6 +2985,48 @@ export function createFlyingOwlRig(
     matCoreGlow.emissive.set(primaryHex);
   };
 
+  const setCustomPalette: FlyingOwlRig['setCustomPalette'] = ({
+    body,
+    wingtips,
+    accent,
+    coreGlow,
+  }) => {
+    const key = `${body}|${wingtips}|${accent}|${coreGlow}`.toLowerCase();
+    matCobalt.color.set(body);
+    matLid.color.set(body).multiplyScalar(0.88);
+    matCyanFeather.color.set(wingtips);
+    matCyanFeather.emissive.set(wingtips).multiplyScalar(0.55);
+    matGoldFeather.color.set(accent);
+    matGoldFeather.emissive.set(accent).multiplyScalar(0.45);
+    matCoreGlow.color.set(coreGlow);
+    matCoreGlow.emissive.set(coreGlow);
+    matFace.emissive.set(body).multiplyScalar(0.45);
+
+    if (key === lastPaletteKey) return;
+    lastPaletteKey = key;
+
+    const nextBelly = createAeroOwlChestTexture(body, wingtips, accent);
+    const nextWing = createAeroOwlWingTexture(body, wingtips, accent);
+    const nextFace = createAeroOwlFaceTexture(body, wingtips, accent);
+    nextBelly.anisotropy = Math.min(maxAniso, 4);
+    nextWing.anisotropy = Math.min(maxAniso, 4);
+    nextFace.anisotropy = Math.min(maxAniso, 4);
+
+    bellyTex.dispose();
+    wingTex.dispose();
+    faceTex.dispose();
+    bellyTex = nextBelly;
+    wingTex = nextWing;
+    faceTex = nextFace;
+
+    matBelly.map = bellyTex;
+    matBelly.needsUpdate = true;
+    matWing.map = wingTex;
+    matWing.needsUpdate = true;
+    matFace.map = faceTex;
+    matFace.needsUpdate = true;
+  };
+
   const setThemeLighting: FlyingOwlRig['setThemeLighting'] = (mode) => {
     const isDark = mode !== 'light';
     matIris.emissiveIntensity = isDark ? 0.65 : 0.45;
@@ -2945,6 +3035,9 @@ export function createFlyingOwlRig(
   };
 
   const dispose = () => {
+    bellyTex.dispose();
+    wingTex.dispose();
+    faceTex.dispose();
     texs.forEach((t) => t.dispose());
     geos.forEach((g) => g.dispose());
     mats.forEach((m) => m.dispose());
@@ -2971,6 +3064,7 @@ export function createFlyingOwlRig(
     updateFlightPose,
     getWingTipWorldPositions,
     setAccentColor,
+    setCustomPalette,
     setThemeLighting,
     dispose,
   };

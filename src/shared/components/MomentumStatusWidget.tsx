@@ -55,7 +55,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
   }
 
   return (
-    <section className="rounded-2xl border border-teal-200/90 bg-white p-5 shadow-xs dark:border-teal-500/30">
+    <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-xs">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         {/* Left: Active Rank & Progress Bar */}
         <div className="flex-1 space-y-2.5">
@@ -64,7 +64,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
               <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
               Career Momentum · {progress.activeRankDisplay}
             </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+            <span className="rounded-full bg-[var(--cb-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--cb-text)]">
               {progress.totalPoints} total pts
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/35">
@@ -74,7 +74,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
           </div>
 
           <div className="flex items-baseline justify-between gap-2">
-            <p className="font-display text-base font-bold text-slate-900">
+            <p className="font-display text-base font-bold text-[var(--cb-text)]">
               {progress.isChallengerUnlocked
                 ? 'Challenger Milestone Mastered! Keep growing your Career Toolkit.'
                 : `${progress.rankPoints} / ${progress.rankCapacity} pts toward ${
@@ -86,7 +86,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
             </span>
           </div>
 
-          <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+          <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--cb-surface-muted)] ring-1 ring-[var(--cb-border)]">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 progress.activeRankId === 'challenger'
@@ -97,7 +97,7 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
             />
           </div>
 
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--cb-text-muted)]">
             <span className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-300">
               <Sparkles className="h-3 w-3" />
               Growth Milestones:
@@ -143,10 +143,10 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
                 />
               </span>
             </div>
-            <p className="mt-2 font-display text-xs font-bold text-slate-900">
+            <p className="mt-2 font-display text-xs font-bold text-[var(--cb-text)]">
               Rank 1 · Explorer
             </p>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-[11px] text-[var(--cb-text-muted)]">
               {progress.isExplorerUnlocked
                 ? 'Unlocked (1 Star ★)'
                 : `Beginner · ${rewards.beginnerCapacity} pts`}
@@ -157,20 +157,20 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
           <div
             className={`rounded-2xl border p-3.5 transition ${
               progress.isChallengerUnlocked
-                ? 'border-indigo-300 bg-indigo-50/70'
+                ? 'border-indigo-400/50 bg-indigo-500/15'
                 : progress.isExplorerUnlocked
-                ? 'border-indigo-200 bg-white'
-                : 'border-slate-200 bg-slate-50/70 opacity-75'
+                ? 'border-indigo-400/40 bg-[var(--cb-surface-alt)]'
+                : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] opacity-75'
             }`}
           >
             <div className="flex items-center justify-between">
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-xl ${
                   progress.isChallengerUnlocked
-                    ? 'bg-indigo-700 text-white'
+                    ? 'bg-indigo-600 text-white'
                     : progress.isExplorerUnlocked
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'bg-slate-200 text-slate-500'
+                    ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                    : 'bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)]'
                 }`}
               >
                 {progress.isChallengerUnlocked ? (
@@ -192,10 +192,10 @@ export const MomentumStatusWidget: React.FC<MomentumStatusWidgetProps> = ({
                 />
               </span>
             </div>
-            <p className="mt-2 font-display text-xs font-bold text-slate-900">
+            <p className="mt-2 font-display text-xs font-bold text-[var(--cb-text)]">
               Rank 2 · Challenger
             </p>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-[11px] text-[var(--cb-text-muted)]">
               {progress.isChallengerUnlocked
                 ? 'Unlocked (2 Stars ★★)'
                 : progress.isExplorerUnlocked

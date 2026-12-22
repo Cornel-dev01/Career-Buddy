@@ -25,6 +25,15 @@ import {
 } from '../data/curriculumContent';
 import { SKY_ISLAND_MAP } from '../data/skyAcademyMap';
 import { soundEngine } from '../../../shared/utils/soundEngine';
+import { computeRecoveredHearts } from '../../../shared/game/progressionEngine';
+import { FocusBreakRechargeCard } from '../../../shared/components/FocusHeartsBadge';
+
+// Session-persisted mistake counters keyed by moduleId so closing/reopening the drawer
+// cannot reset the 2-wrong-pick heart cost or fake 100% first-try Focused Flow.
+let lastKnownResetCount = -1;
+let lastKnownAccountKey = '';
+const attemptMistakesByModule = new Map<string, number>();
+const practiceMistakesByModule = new Map<string, Record<string, boolean>>();
 
 interface QuestMissionDrawerProps {
   module: LearningModule;
@@ -51,8 +60,42 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
   onClose,
   onFlyToNextQuest,
 }) => {
-  const { ecr, rewards, completeQuestPhase } = useMockStore();
+  const {
+    ecr,
+    rewards,
+    role,
+    resetCount,
+    authSession,
+    completeQuestPhase,
+    recordModuleFailure,
+    setActiveSection,
+    syncHeartRegen,
+  } = useMockStore();
+  const accountKey = `${authSession.email}:${authSession.isCustomRegistered}`;
+  if (lastKnownResetCount !== resetCount || lastKnownAccountKey !== accountKey) {
+    lastKnownResetCount = resetCount;
+    lastKnownAccountKey = accountKey;
+    attemptMistakesByModule.clear();
+    practiceMistakesByModule.clear();
+  }
   const soundEnabled = rewards.soundEnabled ?? true;
+  const isDoctor = role === 'doctor';
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const recovered = computeRecoveredHearts(rewards, nowMs);
+  const heartsBlocked =
+    !isDoctor && module.status !== 'completed' && recovered.hearts <= 0;
+
+  useEffect(() => {
+    if (isDoctor) return;
+    syncHeartRegen();
+    if (recovered.hearts >= recovered.maxHearts) return;
+    const id = window.setInterval(() => {
+      const tick = Date.now();
+      setNowMs(tick);
+      syncHeartRegen(tick);
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [isDoctor, recovered.hearts, recovered.maxHearts, syncHeartRegen]);
 
   const selectedCareerNames = useMemo(
     () => ecr.diagnosis.reports.filter((r) => r.isSelectedPath).map((r) => r.title),
@@ -100,7 +143,13 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
     }
     return {};
   });
-  const [practiceMistakes, setPracticeMistakes] = useState<Record<string, boolean>>({});
+  const [practiceMistakes, setPracticeMistakes] = useState<Record<string, boolean>>(
+    () => ({ ...(practiceMistakesByModule.get(module.id) ?? {}) })
+  );
+  const [attemptMistakes, setAttemptMistakes] = useState(
+    () => attemptMistakesByModule.get(module.id) ?? 0
+  );
+  const [heartRestNotice, setHeartRestNotice] = useState<string | null>(null);
 
   // Step 4 (DIY) state
   const [diyText, setDiyText] = useState(module.submittedReflection ?? '');
@@ -115,7 +164,9 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
     setSelectedPlanIdx(module.planChoiceIndex ?? null);
     setPracticeIdx(0);
     setPracticePicked({});
-    setPracticeMistakes({});
+    setPracticeMistakes({ ...(practiceMistakesByModule.get(module.id) ?? {}) });
+    setAttemptMistakes(attemptMistakesByModule.get(module.id) ?? 0);
+    setHeartRestNotice(null);
     if (
       (module.status === 'completed' ||
         (module.completedPhases ?? []).includes('practice')) &&
@@ -173,18 +224,47 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
   const planSolved =
     Boolean(selectedPlanOption?.isBest) || completedPhases.includes('plan');
 
-  const handleSelectBlueprint = (idx: number) => {
-    setSelectedPlanIdx(idx);
-    const opt = mission.blueprint.options[idx];
-    if (opt?.isBest) {
-      soundEngine.phaseClear(soundEnabled);
+  const registerMistake = (reasonLabel: string) => {
+    if (isDoctor || module.status === 'completed') {
+      soundEngine.gentleHint(soundEnabled);
+      return;
+    }
+    const nextMistakes = (attemptMistakesByModule.get(module.id) ?? attemptMistakes) + 1;
+    if (nextMistakes >= 2) {
+      attemptMistakesByModule.set(module.id, 0);
+      setAttemptMistakes(0);
+      setHeartRestNotice(
+        'Oops! That cost 1 Focus Heart — Dr. Hoot has a hint for your next try. Reviewing the Briefing stays free!'
+      );
+      recordModuleFailure(module.id, reasonLabel, Date.now());
+      setNowMs(Date.now());
     } else {
+      attemptMistakesByModule.set(module.id, nextMistakes);
+      setAttemptMistakes(nextMistakes);
+      setHeartRestNotice(null);
       soundEngine.gentleHint(soundEnabled);
     }
   };
 
+  const handleGoToCheckIn = () => {
+    onClose();
+    setActiveSection('checkins');
+  };
+
+  const handleSelectBlueprint = (idx: number) => {
+    if (heartsBlocked) return;
+    setSelectedPlanIdx(idx);
+    const opt = mission.blueprint.options[idx];
+    if (opt?.isBest) {
+      setHeartRestNotice(null);
+      soundEngine.phaseClear(soundEnabled);
+    } else {
+      registerMistake(`2 tough tries on "${mission.islandName}" Blueprint`);
+    }
+  };
+
   const handleCompletePlan = () => {
-    if (!planSolved) return;
+    if (!planSolved || heartsBlocked) return;
     const bestIdx =
       selectedPlanOption?.isBest && selectedPlanIdx !== null
         ? selectedPlanIdx
@@ -192,6 +272,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
     completeQuestPhase(module.id, 'plan', {
       planChoiceIndex: bestIdx >= 0 ? bestIdx : 0,
     });
+    setHeartRestNotice(null);
     setActivePhase('practice');
   };
 
@@ -200,28 +281,40 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
   const allPracticeSolved = mission.practice.every((step) => practiceSolved[step.id]);
 
   const handlePickPracticeOption = (stepId: string, optionIdx: number, correctIdx: number) => {
+    if (heartsBlocked) return;
+    if (practiceSolved[stepId]) return;
     setPracticePicked((prev) => ({ ...prev, [stepId]: optionIdx }));
     if (optionIdx === correctIdx) {
       setPracticeSolved((prev) => ({ ...prev, [stepId]: true }));
+      setHeartRestNotice(null);
       soundEngine.phaseClear(soundEnabled);
     } else {
-      setPracticeMistakes((prev) => ({ ...prev, [stepId]: true }));
-      soundEngine.gentleHint(soundEnabled);
+      setPracticeMistakes((prev) => {
+        const next = { ...prev, [stepId]: true };
+        practiceMistakesByModule.set(module.id, next);
+        return next;
+      });
+      registerMistake(`2 wrong picks in "${mission.islandName}" Practice Lab`);
     }
   };
 
   const handleCompletePractice = () => {
-    if (!allPracticeSolved) return;
+    if (!allPracticeSolved || heartsBlocked) return;
     const total = Math.max(1, mission.practice.length);
-    const firstTryCorrect = mission.practice.filter((s) => !practiceMistakes[s.id]).length;
-    const scorePct = Math.max(50, Math.round((firstTryCorrect / total) * 100));
+    const recordedMistakes = practiceMistakesByModule.get(module.id) ?? practiceMistakes;
+    const firstTryCorrect = mission.practice.filter((s) => !recordedMistakes[s.id]).length;
+    const scorePct = Math.round((firstTryCorrect / total) * 100);
+    practiceMistakesByModule.delete(module.id);
+    attemptMistakesByModule.delete(module.id);
     completeQuestPhase(module.id, 'practice', { practiceScore: scorePct });
+    setHeartRestNotice(null);
     setActivePhase('diy');
   };
 
   // Step 4 (DIY) submit
   const handleSubmitDiy = (e: React.FormEvent) => {
     e.preventDefault();
+    if (heartsBlocked) return;
     const minChars = mission.diy.minChars ?? 12;
     const trimmed = diyText.trim();
     if (trimmed.length < minChars) {
@@ -451,10 +544,25 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                   </ul>
                 </div>
               )}
+
+              {heartsBlocked && (
+                <FocusBreakRechargeCard
+                  nextHeartLabel={recovered.nextHeartLabel}
+                  onGoToCheckIn={handleGoToCheckIn}
+                  contextHint="You can read this Briefing and review every field note anytime! Graded Blueprint and Practice checks pause calmly until a Focus Heart returns."
+                />
+              )}
             </div>
           ) : activePhase === 'plan' ? (
             /* STEP 2: STRATEGY BLUEPRINT (PLAN) */
             <div className="space-y-4">
+              {heartsBlocked && (
+                <FocusBreakRechargeCard
+                  nextHeartLabel={recovered.nextHeartLabel}
+                  onGoToCheckIn={handleGoToCheckIn}
+                />
+              )}
+
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                   Step 2 · Strategy Blueprint
@@ -463,10 +571,15 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                   {pText(mission.blueprint.prompt)}
                 </h3>
                 <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
-                  Pick the smartest blueprint below. Unlimited calm tries — Dr. Hoot will coach
-                  you if a plan needs tweaking!
+                  Pick the smartest blueprint below. Taking 2 wrong picks across checks rests 1 Focus Heart — read calmly and follow Dr. Hoot’s hints!
                 </p>
               </div>
+
+              {heartRestNotice && !heartsBlocked && (
+                <div className="rounded-xl border border-amber-400/50 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  {heartRestNotice}
+                </div>
+              )}
 
               <div className="space-y-2.5">
                 {mission.blueprint.options.map((opt, idx) => {
@@ -478,8 +591,9 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                     <button
                       key={opt.id}
                       type="button"
+                      disabled={heartsBlocked}
                       onClick={() => handleSelectBlueprint(idx)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${
+                      className={`w-full rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${
                         showBest
                           ? 'border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-500/25'
                           : showRetry
@@ -524,19 +638,32 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
           ) : activePhase === 'practice' ? (
             /* STEP 3: GUIDED PRACTICE LAB (PRACTICE) */
             <div className="space-y-4">
+              {heartsBlocked && (
+                <FocusBreakRechargeCard
+                  nextHeartLabel={recovered.nextHeartLabel}
+                  onGoToCheckIn={handleGoToCheckIn}
+                />
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                     Step 3 · Guided Practice Lab
                   </span>
                   <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
-                    Solve each quick challenge below to prepare for your DIY mission.
+                    Solve each check below. 2 wrong picks rest 1 Focus Heart — 100% first-try grants Focused Flow (+10 INT)!
                   </p>
                 </div>
                 <span className="rounded-full bg-teal-500/15 px-3 py-1 text-xs font-bold text-teal-700 dark:text-teal-300">
                   Check {practiceIdx + 1} of {mission.practice.length}
                 </span>
               </div>
+
+              {heartRestNotice && !heartsBlocked && (
+                <div className="rounded-xl border border-amber-400/50 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  {heartRestNotice}
+                </div>
+              )}
 
               {/* Question Switcher Pills */}
               <div className="flex flex-wrap gap-1.5">
@@ -587,6 +714,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                         <button
                           key={opt}
                           type="button"
+                          disabled={heartsBlocked}
                           onClick={() =>
                             handlePickPracticeOption(
                               currentPractice.id,
@@ -594,7 +722,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                               currentPractice.correctIndex
                             )
                           }
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left text-xs font-semibold transition ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-55 ${
                             isSolvedHere && isCorrectOpt
                               ? 'border-emerald-500 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200'
                               : picked && !isCorrectOpt
@@ -651,6 +779,12 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
           ) : (
             /* STEP 4: DIY MISSION TURN-IN (DIY) */
             <form id="quest-diy-form" onSubmit={handleSubmitDiy} className="space-y-4">
+              {heartsBlocked && (
+                <FocusBreakRechargeCard
+                  nextHeartLabel={recovered.nextHeartLabel}
+                  onGoToCheckIn={handleGoToCheckIn}
+                />
+              )}
               <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                   Step 4 · DIY Mission Turn-In
@@ -749,22 +883,24 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
             {activePhase === 'learn' && (
               <button
                 type="button"
+                disabled={heartsBlocked}
                 onClick={handleCompleteLearn}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span>
-                  Plan Strategy
-                  {canEarnCheckpoint('learn') &&
+                  {heartsBlocked ? 'Resting · Check In Above' : 'Plan Strategy'}
+                  {!heartsBlocked &&
+                    canEarnCheckpoint('learn') &&
                     ` (+${QUEST_PHASE_CHECKPOINT_COINS} Coins)`}
                 </span>
-                <ArrowRight className="h-4 w-4" />
+                {!heartsBlocked && <ArrowRight className="h-4 w-4" />}
               </button>
             )}
 
             {activePhase === 'plan' && (
               <button
                 type="button"
-                disabled={!planSolved}
+                disabled={!planSolved || heartsBlocked}
                 onClick={handleCompletePlan}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -780,7 +916,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
             {activePhase === 'practice' && (
               <button
                 type="button"
-                disabled={!allPracticeSolved}
+                disabled={!allPracticeSolved || heartsBlocked}
                 onClick={handleCompletePractice}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -797,7 +933,8 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
               <button
                 type="submit"
                 form="quest-diy-form"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+                disabled={heartsBlocked}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>

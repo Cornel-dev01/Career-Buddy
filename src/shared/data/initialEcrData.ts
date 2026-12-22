@@ -13,6 +13,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
     mentorName: 'Dr. Sarah Chen',
     mentorCredential: 'Clinical Career Mentor, Ed.D.',
     avatarInitials: 'AM',
+    owlAppearance: { presetId: 'theme' },
     ecrCode: 'ECR-2026-1042',
     academicTerm: 'Term 4 · Grade 10 Cohort',
   },
@@ -148,7 +149,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         type: 'quiz',
         careerTag: 'Core Navigation',
         description:
-          '10-question diagnostic quiz separating real university entry rules from high school rumors.',
+          'Quick 2-question diagnostic quiz separating real university entry rules from high school rumors.',
         estimatedMinutes: 15,
         xpReward: 18,
         status: 'completed',
@@ -232,7 +233,7 @@ export const INITIAL_ECR_DATA: ElectronicCareerRecord = {
         type: 'quiz',
         careerTag: 'UX Researcher',
         description:
-          'Spot leading questions and small-sample pitfalls in 8 real-world student scenarios.',
+          'Spot leading questions and small-sample pitfalls in 2 real-world student scenarios.',
         estimatedMinutes: 18,
         xpReward: 18,
         status: 'in_progress',

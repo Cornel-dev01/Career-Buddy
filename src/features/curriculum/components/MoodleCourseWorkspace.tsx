@@ -20,10 +20,14 @@ import {
   MODULE_TYPE_POINTS,
   useMockStore,
 } from '../../../shared/store/mockStore';
-import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
+import {
+  computeRecoveredHearts,
+  computeStageUnlocks,
+} from '../../../shared/game/progressionEngine';
 import { LearningModule, LearningModuleType } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
+import { FocusBreakRechargeCard } from '../../../shared/components/FocusHeartsBadge';
 
 const QUARTERS = [
   { id: 'Q1: Foundation', label: 'Q1: Foundations & Subject Alignment' },
@@ -59,7 +63,31 @@ const TYPE_META: Record<
 };
 
 export const MoodleCourseWorkspace: React.FC = () => {
-  const { ecr, rewards, role, setModuleStatus, completeModuleSubmission } = useMockStore();
+  const {
+    ecr,
+    rewards,
+    role,
+    setModuleStatus,
+    completeModuleSubmission,
+    recordModuleFailure,
+    setActiveSection,
+    syncHeartRegen,
+  } = useMockStore();
+  const isDoctor = role === 'doctor';
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const recovered = computeRecoveredHearts(rewards, nowMs);
+
+  useEffect(() => {
+    if (isDoctor) return;
+    syncHeartRegen();
+    if (recovered.hearts >= recovered.maxHearts) return;
+    const id = window.setInterval(() => {
+      const tick = Date.now();
+      setNowMs(tick);
+      syncHeartRegen(tick);
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [isDoctor, recovered.hearts, recovered.maxHearts, syncHeartRegen]);
   const modules = ecr.curriculum.growthPlanModules;
   const unlocks = computeStageUnlocks(ecr, rewards, role);
 
@@ -80,9 +108,12 @@ export const MoodleCourseWorkspace: React.FC = () => {
   const [quizRetryHint, setQuizRetryHint] = useState<string | null>(null);
   const [reflectionDrafts, setReflectionDrafts] = useState<Record<string, string>>({});
   const [projectLinkDrafts, setProjectLinkDrafts] = useState<Record<string, string>>({});
+  const [submissionHint, setSubmissionHint] = useState<string | null>(null);
 
   const activeModule: LearningModule =
     modules.find((m) => m.id === selectedModuleId) ?? modules[0];
+  const heartsBlocked =
+    !isDoctor && activeModule.status !== 'completed' && recovered.hearts <= 0;
 
   // If the currently selected quarter becomes locked (e.g. Doctor -> Learner switch), snap to an unlocked module
   useEffect(() => {
@@ -111,25 +142,56 @@ export const MoodleCourseWorkspace: React.FC = () => {
     setIsPlayingVideo(false);
     setActiveChapterIdx(0);
     setQuizRetryHint(null);
+    setSubmissionHint(null);
   };
 
   const handleSubmitQuiz = () => {
     const questions = richContent.quizQuestions ?? [];
     if (questions.length === 0) return;
+    if (heartsBlocked) return;
+
+    const unansweredCount = questions.filter(
+      (q) => quizAnswers[q.id] === undefined
+    ).length;
+    if (unansweredCount > 0) {
+      setQuizRetryHint(
+        `Please answer all ${questions.length} questions before submitting (${unansweredCount} left).`
+      );
+      return;
+    }
+
     const correctCount = questions.filter(
       (q) => quizAnswers[q.id] === q.correctIndex
     ).length;
     const scorePct = Math.round((correctCount / questions.length) * 100);
-    setQuizSubmitted((prev) => ({ ...prev, [activeModule.id]: true }));
-    if (scorePct < 50) {
+    if (activeModule.status === 'completed') {
+      setQuizSubmitted((prev) => ({ ...prev, [activeModule.id]: true }));
       setQuizRetryHint(
-        `Dr. Hoot tip: you got ${correctCount}/${questions.length} right. Read the Mentor Notes above and adjust your picks to complete this check!`
+        `Replay practice score: ${correctCount}/${questions.length} (${scorePct}%). Already completed — no Focus Hearts used!`
       );
-      if (activeModule.status === 'not_started') {
-        setModuleStatus(activeModule.id, 'in_progress');
-      }
       return;
     }
+    if (scorePct < 50) {
+      // Do NOT reveal green answer spoilers or Mentor Note explanations on failed attempts!
+      setQuizSubmitted((prev) => ({ ...prev, [activeModule.id]: false }));
+      if (!isDoctor) {
+        recordModuleFailure(
+          activeModule.id,
+          `Scored ${scorePct}% on "${activeModule.title}" — review the Study Guide and try again!`,
+          Date.now()
+        );
+        setNowMs(Date.now());
+      } else if (activeModule.status === 'not_started') {
+        setModuleStatus(activeModule.id, 'in_progress');
+      }
+      setQuizRetryHint(
+        isDoctor
+          ? `Doctor preview: ${correctCount}/${questions.length} (${scorePct}%). Learner attempts below 50% rest 1 Focus Heart and hide answer spoilers until passed.`
+          : `Take a breath! You scored ${correctCount}/${questions.length} (${scorePct}%). That rested 1 Focus Heart — review the Study Guide below, then adjust your picks and try again!`
+      );
+      return;
+    }
+    setQuizSubmitted((prev) => ({ ...prev, [activeModule.id]: true }));
     setQuizRetryHint(null);
     completeModuleSubmission(activeModule.id, { quizScore: scorePct });
   };
@@ -146,6 +208,18 @@ export const MoodleCourseWorkspace: React.FC = () => {
       activeModule.submittedProjectUrl ??
       ''
     ).trim();
+    if (
+      !isDoctor &&
+      activeModule.status !== 'completed' &&
+      reflection.length < 12 &&
+      !(activeModule.type === 'side_project' && projectUrl.length > 0)
+    ) {
+      setSubmissionHint(
+        'Dr. Hoot tip: share at least one short sentence (12+ characters) in your own words to complete this module!'
+      );
+      return;
+    }
+    setSubmissionHint(null);
     completeModuleSubmission(activeModule.id, {
       submittedReflection: reflection || undefined,
       submittedProjectUrl: projectUrl || undefined,
@@ -384,17 +458,26 @@ export const MoodleCourseWorkspace: React.FC = () => {
           {/* 2. INTERACTIVE SELF-CHECK QUIZ */}
           {activeModule.type === 'quiz' && richContent.quizQuestions && (
             <div className="mt-5 space-y-4">
+              {heartsBlocked && (
+                <FocusBreakRechargeCard
+                  nextHeartLabel={recovered.nextHeartLabel}
+                  onGoToCheckIn={() => setActiveSection('checkins')}
+                  contextHint="You can review the Study Guide below anytime! Graded quiz retries pause calmly until 1 Focus Heart returns (1h per heart) or you check in with Mentor."
+                />
+              )}
+
               {richContent.quizQuestions.map((q, qIdx) => {
                 const chosen = quizAnswers[q.id];
-                const isGraded =
-                  quizSubmitted[activeModule.id] || activeModule.status === 'completed';
+                const showSpoilers =
+                  (quizSubmitted[activeModule.id] && activeModule.status === 'completed') ||
+                  activeModule.status === 'completed';
 
                 return (
                   <div
                     key={q.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-xs"
+                    className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-4 text-xs text-[var(--cb-text)]"
                   >
-                    <p className="font-display text-sm font-bold text-slate-900">
+                    <p className="font-display text-sm font-bold text-[var(--cb-text)]">
                       Q{qIdx + 1}. {q.question}
                     </p>
                     <div className="mt-3 space-y-2">
@@ -405,28 +488,29 @@ export const MoodleCourseWorkspace: React.FC = () => {
                           <button
                             key={opt}
                             type="button"
+                            disabled={heartsBlocked}
                             onClick={() =>
                               setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
                             }
-                            className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
-                              isGraded && isCorrect
-                                ? 'border-emerald-400 bg-emerald-50 font-semibold text-emerald-950'
+                            className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${
+                              showSpoilers && isCorrect
+                                ? 'border-emerald-400/70 bg-emerald-500/15 font-semibold text-emerald-900 dark:text-emerald-200'
                                 : selected
-                                ? 'border-teal-500 bg-teal-50 font-semibold text-teal-950 dark:border-teal-400 dark:bg-teal-500/15 dark:text-teal-100'
-                                : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400'
+                                ? 'border-teal-500 bg-teal-500/15 font-semibold text-teal-950 dark:border-teal-400 dark:text-teal-100'
+                                : 'border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text)] hover:border-teal-400'
                             }`}
                           >
                             <span>{opt}</span>
-                            {isGraded && isCorrect && (
-                              <Check className="h-4 w-4 text-emerald-600" />
+                            {showSpoilers && isCorrect && (
+                              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    {isGraded && (
-                      <p className="mt-2.5 rounded-lg bg-white p-2.5 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                    {showSpoilers && (
+                      <p className="mt-2.5 rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface)] p-2.5 text-[11px] text-[var(--cb-text-muted)]">
                         <strong className="text-teal-800 dark:text-teal-300">Mentor Note:</strong>{' '}
                         {q.explanation}
                       </p>
@@ -436,7 +520,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
               })}
 
               {quizRetryHint && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+                <div className="rounded-xl border border-amber-400/55 bg-amber-500/10 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200">
                   {quizRetryHint}
                 </div>
               )}
@@ -449,8 +533,9 @@ export const MoodleCourseWorkspace: React.FC = () => {
                 )}
                 <button
                   type="button"
+                  disabled={heartsBlocked}
                   onClick={handleSubmitQuiz}
-                  className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700"
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   Submit Self-Check Quiz
@@ -513,15 +598,21 @@ export const MoodleCourseWorkspace: React.FC = () => {
                     activeModule.submittedReflection ??
                     ''
                   }
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setReflectionDrafts((prev) => ({
                       ...prev,
                       [activeModule.id]: e.target.value,
-                    }))
-                  }
+                    }));
+                    if (submissionHint) setSubmissionHint(null);
+                  }}
                   placeholder="Write a few honest thoughts here..."
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 outline-none focus:border-teal-500"
                 />
+                {submissionHint && (
+                  <p className="mt-2 rounded-xl border border-amber-400/55 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+                    {submissionHint}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end">
@@ -551,24 +642,33 @@ export const MoodleCourseWorkspace: React.FC = () => {
             </ul>
           </div>
 
-          {/* Direct Completion Toggle Footer */}
+          {/* Direct Completion Toggle Footer (Doctor override only; learners complete via real module check) */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-              Completing modules updates your progress bar and Roadmap in real time.
+              {isDoctor
+                ? 'Doctor override enabled: you may manually adjust module completion.'
+                : 'Complete the activity above to earn XP and update your Roadmap.'}
             </span>
 
             <div className="flex items-center gap-2">
               {activeModule.status === 'completed' ? (
-                <button
-                  type="button"
-                  onClick={() => setModuleStatus(activeModule.id, 'in_progress')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reopen Module
-                </button>
-              ) : (
+                isDoctor ? (
+                  <button
+                    type="button"
+                    onClick={() => setModuleStatus(activeModule.id, 'in_progress')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reopen Module
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    Completed
+                  </span>
+                )
+              ) : isDoctor ? (
                 <button
                   type="button"
                   onClick={() => setModuleStatus(activeModule.id, 'completed')}
@@ -577,7 +677,16 @@ export const MoodleCourseWorkspace: React.FC = () => {
                   <CheckCircle2 className="h-4 w-4" />
                   Mark as Completed (+{MODULE_TYPE_POINTS[activeModule.type]} XP)
                 </button>
-              )}
+              ) : activeModule.type === 'video' ? (
+                <button
+                  type="button"
+                  onClick={() => completeModuleSubmission(activeModule.id, {})}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Finish Video Lesson (+{MODULE_TYPE_POINTS[activeModule.type]} XP)
+                </button>
+              ) : null}
             </div>
           </div>
         </div>

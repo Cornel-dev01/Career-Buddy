@@ -9,13 +9,18 @@ import {
   Lock,
   Sparkles,
   UserCog,
+  Feather,
 } from 'lucide-react';
 import {
+  computeEcrMetrics,
   computeMomentumProgress,
   getLevelProgress,
   useMockStore,
 } from '../../shared/store/mockStore';
-import { computeStageUnlocks } from '../../shared/game/progressionEngine';
+import {
+  computeEffectivePlayerStats,
+  computeStageUnlocks,
+} from '../../shared/game/progressionEngine';
 import { ECRStageId, NavSectionId } from '../../shared/types/ecr';
 
 const OwlEvolution3D = React.lazy(() =>
@@ -83,6 +88,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   const momentum = computeMomentumProgress(rewards);
   const levelInfo = getLevelProgress(rewards.totalPoints);
   const unlocks = computeStageUnlocks(ecr, rewards, role);
+  const metrics = computeEcrMetrics(ecr);
+  const effectiveStats = computeEffectivePlayerStats(
+    ecr,
+    rewards,
+    metrics.curriculumPercent
+  );
   const { emotionalMapping } = ecr.discovery;
 
   const handleSelect = (id: NavSectionId) => {
@@ -112,23 +123,51 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     return (
       <aside className="flex h-full flex-col items-center justify-between gap-4 px-2 py-4">
         <div className="flex flex-col items-center gap-3">
-          {/* Compact Player Avatar / Level Pill */}
+          {/* Compact Player Level / Character Hub (learner) or Doctor Avatar (doctor) */}
           <button
             type="button"
-            onClick={() => handleSelect('profile')}
-            title={`${ecr.learner.name} · ${isDoctor ? ecr.learner.grade : `Lv ${levelInfo.level} ${levelInfo.title}`}`}
-            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-teal-600 font-game text-xs font-bold text-white shadow-xs ring-2 ring-teal-500/30 transition hover:ring-teal-500"
+            onClick={() => handleSelect(isDoctor ? 'profile' : 'character')}
+            title={
+              isDoctor
+                ? `${ecr.learner.name} · ${ecr.learner.grade} (Profile & Settings)`
+                : `${ecr.learner.callsign || ecr.learner.name} · Lv ${levelInfo.level} Character Hub`
+            }
+            aria-label={
+              isDoctor
+                ? 'Open Profile and Settings'
+                : `Open Character Hub (Level ${levelInfo.level})`
+            }
+            className={`relative flex h-10 w-10 items-center justify-center rounded-xl font-game text-xs font-bold text-white shadow-xs transition ${
+              isDoctor
+                ? `bg-indigo-600 ring-2 ${
+                    activeSection === 'profile'
+                      ? 'ring-indigo-500 ring-offset-2 ring-offset-[var(--cb-surface-alt)]'
+                      : 'ring-indigo-500/30 hover:ring-indigo-500'
+                  }`
+                : `bg-teal-600 ring-2 ${
+                    activeSection === 'character'
+                      ? 'ring-teal-500 ring-offset-2 ring-offset-[var(--cb-surface-alt)]'
+                      : 'ring-teal-500/30 hover:ring-teal-500'
+                  }`
+            }`}
           >
             {ecr.learner.avatarDataUrl ? (
-              <img
-                src={ecr.learner.avatarDataUrl}
-                alt={ecr.learner.name}
-                className="h-full w-full object-cover"
-              />
+              <span className="block h-full w-full overflow-hidden rounded-xl">
+                <img
+                  src={ecr.learner.avatarDataUrl}
+                  alt={ecr.learner.name}
+                  className="h-full w-full object-cover"
+                />
+              </span>
             ) : isDoctor ? (
               ecr.learner.avatarInitials
             ) : (
               `L${levelInfo.level}`
+            )}
+            {!isDoctor && ecr.learner.avatarDataUrl && (
+              <span className="absolute -bottom-1 -right-1 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-teal-600 px-1 font-game text-[8px] font-bold leading-none text-white ring-2 ring-[var(--cb-surface-alt)]">
+                L{levelInfo.level}
+              </span>
             )}
           </button>
 
@@ -191,11 +230,26 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
           <div className="h-px w-8 bg-[var(--cb-border)]" />
 
+          {/* Character Hub Icon (Learners only) */}
+          {!isDoctor && (
+            <button
+              type="button"
+              onClick={() => handleSelect('character')}
+              title={`Character Hub · Lv ${levelInfo.level}`}
+              aria-label="Character Hub"
+              className={`flex h-11 w-11 items-center justify-center rounded-xl border transition ${
+                activeSection === 'character' ? activeRailBtn : idleRailBtn
+              }`}
+            >
+              <Feather className="h-5 w-5" />
+            </button>
+          )}
+
           {/* Account Icon */}
           <button
             type="button"
             onClick={() => handleSelect('profile')}
-            title={`Profile & Settings · Lv ${levelInfo.level}`}
+            title="Profile & Settings"
             aria-label="Profile and Settings"
             className={`flex h-11 w-11 items-center justify-center rounded-xl border transition ${
               activeSection === 'profile' ? activeRailBtn : idleRailBtn
@@ -252,27 +306,37 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => handleSelect(isDoctor ? 'profile' : 'character')}
+            aria-label={
+              isDoctor
+                ? 'Open Profile and Settings'
+                : `Open Character Hub (Level ${levelInfo.level})`
+            }
+            title={isDoctor ? 'Profile & Settings' : 'Open Character Hub'}
+            className="flex w-full items-center gap-3 rounded-xl text-left transition hover:opacity-90"
+          >
             <div
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-game text-sm font-bold ${
                 isDoctor
-                  ? 'bg-indigo-100 text-indigo-800'
-                  : 'bg-teal-500/15 text-teal-400 ring-1 ring-teal-400/40'
+                  ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200'
+                  : 'bg-teal-500/15 text-teal-600 ring-1 ring-teal-400/40 dark:text-teal-300'
               }`}
             >
               {isDoctor ? ecr.learner.avatarInitials : `L${levelInfo.level}`}
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold text-slate-900">
+              <p className="truncate font-display text-sm font-bold text-[var(--cb-text)]">
                 {ecr.learner.name}
               </p>
-              <p className="truncate font-game text-[11px] font-semibold text-teal-500">
+              <p className="truncate font-game text-[11px] font-semibold text-teal-600 dark:text-teal-400">
                 {isDoctor
                   ? `${ecr.learner.grade} · ${ecr.learner.school}`
-                  : levelInfo.title}
+                  : `${levelInfo.title} · Customize →`}
               </p>
             </div>
-          </div>
+          </button>
 
           {!isDoctor && (
             <div className="mt-3 space-y-1">
@@ -297,21 +361,55 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             </div>
           )}
 
-          <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
-            <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-              <p className="font-game text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Confidence
+          <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-[var(--cb-border)] pt-3">
+            <div
+              className="rounded-xl bg-[var(--cb-surface-alt)] px-2.5 py-2"
+              title={
+                isDoctor
+                  ? 'Clinical self-reported confidence gauge'
+                  : `Confidence (ATK): ${effectiveStats.atk.effectiveValue}/100 (Base ${effectiveStats.atk.baseValue})`
+              }
+            >
+              <p className="flex items-center justify-between font-game text-[10px] font-semibold uppercase tracking-wider text-[var(--cb-text-muted)]">
+                <span>{isDoctor ? 'Confidence' : 'ATK'}</span>
+                {!isDoctor && effectiveStats.atk.delta !== 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      effectiveStats.atk.delta > 0 ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
+                )}
               </p>
-              <p className="mt-0.5 font-game text-sm font-bold text-emerald-500">
-                {emotionalMapping.confidenceLevel}/10
+              <p className="mt-0.5 font-game text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                {isDoctor
+                  ? `${emotionalMapping.confidenceLevel}/10`
+                  : `${effectiveStats.atk.effectiveValue}/100`}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-              <p className="font-game text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Calmness
+            <div
+              className="rounded-xl bg-[var(--cb-surface-alt)] px-2.5 py-2"
+              title={
+                isDoctor
+                  ? 'Clinical calmness gauge derived from anxiety check-in'
+                  : `Calmness (DEF): ${effectiveStats.def.effectiveValue}/100 (Base ${effectiveStats.def.baseValue})`
+              }
+            >
+              <p className="flex items-center justify-between font-game text-[10px] font-semibold uppercase tracking-wider text-[var(--cb-text-muted)]">
+                <span>{isDoctor ? 'Calmness' : 'DEF'}</span>
+                {!isDoctor && effectiveStats.def.delta !== 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      effectiveStats.def.delta > 0 ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
+                )}
               </p>
-              <p className="mt-0.5 font-game text-sm font-bold text-cyan-500">
-                {Math.max(1, 11 - emotionalMapping.anxietyLevel)}/10
+              <p className="mt-0.5 font-game text-sm font-bold text-cyan-600 dark:text-cyan-400">
+                {isDoctor
+                  ? `${Math.max(1, 11 - emotionalMapping.anxietyLevel)}/10`
+                  : `${effectiveStats.def.effectiveValue}/100`}
               </p>
             </div>
           </div>
@@ -407,10 +505,29 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </div>
 
         {/* Account Section */}
-        <div>
+        <div className="space-y-1.5">
           <p className="mb-2 px-2 font-game text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Account
           </p>
+          {!isDoctor && (
+            <button
+              type="button"
+              onClick={() => handleSelect('character')}
+              className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${
+                activeSection === 'character'
+                  ? activeNavClasses
+                  : 'border-transparent text-slate-600 hover:border-[var(--cb-border)] hover:bg-[var(--cb-surface)] hover:text-slate-900 dark:hover:bg-[var(--cb-surface-muted)] dark:hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Feather className="h-4 w-4" />
+                <span>Character Hub</span>
+              </span>
+              <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-game text-[10px] font-bold text-teal-600 dark:text-teal-400">
+                Lv {levelInfo.level}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => handleSelect('profile')}
@@ -423,9 +540,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <span className="flex items-center gap-2.5">
               <UserCog className="h-4 w-4" />
               <span>Profile &amp; Settings</span>
-            </span>
-            <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-game text-[10px] font-bold text-teal-600 dark:text-teal-400">
-              Lv {levelInfo.level}
             </span>
           </button>
         </div>

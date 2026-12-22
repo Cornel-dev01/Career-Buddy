@@ -7,7 +7,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { QuarterId } from '../../../shared/game/progressionEngine';
-import type { LearningModule } from '../../../shared/types/ecr';
+import type { AeroOwlAppearance, LearningModule } from '../../../shared/types/ecr';
+import { resolveAeroOwlColors } from '../../../shared/game/aeroOwlPalette';
+import { getColorTheme } from '../../../shared/theme/themes';
 import {
   SKY_BRIDGES,
   SKY_ISLANDS,
@@ -17,6 +19,8 @@ import {
 } from '../data/skyAcademyMap';
 import { MODULE_RICH_CONTENT } from '../data/curriculumContent';
 import { soundEngine } from '../../../shared/utils/soundEngine';
+import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
+import { useMockStore } from '../../../shared/store/mockStore';
 
 interface SkillAcademy2DMapProps {
   modules: LearningModule[];
@@ -25,6 +29,7 @@ interface SkillAcademy2DMapProps {
   sessionTrailIds: string[];
   nextQuestModuleId: string | null;
   soundEnabled: boolean;
+  owlAppearance?: AeroOwlAppearance;
   onArriveAtIsland: (moduleId: string, openQuest: boolean) => void;
   onLockedIslandClick: (moduleId: string, reason: string) => void;
 }
@@ -41,6 +46,7 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
   sessionTrailIds,
   nextQuestModuleId,
   soundEnabled,
+  owlAppearance,
   onArriveAtIsland,
   onLockedIslandClick,
 }) => {
@@ -176,6 +182,19 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
     flightRafRef.current = requestAnimationFrame(tick);
   };
 
+  const role = useMockStore((s) => s.role);
+  const colorThemeId = useMockStore((s) => s.appearance?.colorTheme);
+  const storeOwlAppearance = useMockStore((s) => s.ecr.learner.owlAppearance);
+  const activeTheme = getColorTheme(colorThemeId);
+  const owlColors = useMemo(
+    () =>
+      resolveAeroOwlColors(owlAppearance ?? storeOwlAppearance, {
+        primaryHex: activeTheme.tokens.primary,
+        accentHex: activeTheme.tokens.accent,
+        isHalloween: activeTheme.id === 'halloween',
+      }),
+    [owlAppearance, storeOwlAppearance, activeTheme]
+  );
   const completedCount = modules.filter((m) => m.status === 'completed').length;
   const activeMod = moduleMap[activeModuleId] ?? modules[0];
   const activeMission = MODULE_RICH_CONTENT[activeMod.id]?.questMission;
@@ -184,7 +203,7 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
     <div className="relative overflow-hidden rounded-3xl border border-[var(--cb-border)] bg-gradient-to-b from-sky-950 via-slate-900 to-cyan-950 p-4 text-white shadow-sm sm:p-5">
       {/* Top Bar */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-cyan-200 backdrop-blur-xs">
             <Compass className="h-3.5 w-3.5" />
             2D Coastal Archipelago Flight Map
@@ -192,6 +211,9 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
           <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-200">
             {completedCount}/{modules.length} Quests Complete
           </span>
+          {role !== 'doctor' && (
+            <FocusHeartsBadge variant="compact" surface="dark-hud" />
+          )}
         </div>
 
         <button
@@ -268,7 +290,7 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
             <polyline
               points={trailPolyline}
               fill="none"
-              stroke="#fef08a"
+              stroke={owlColors.trailPrimary}
               strokeWidth="1.0"
               strokeDasharray="2 1.4"
               opacity="0.92"
@@ -385,26 +407,26 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
             );
           })}
 
-          {/* Stylized Azure-Cyan-Gold Hero Aero-Owl Soaring Marker */}
+          {/* Stylized Customized Hero Aero-Owl Soaring Marker */}
           <g
             transform={`translate(${owlPos.mx.toFixed(1)}, ${owlPos.my.toFixed(
               1
             )}) rotate(${isFlying ? owlPos.angle.toFixed(1) : '0'})`}
             pointerEvents="none"
           >
-            <circle r="5.2" fill="rgba(56, 189, 248, 0.3)" />
+            <circle r="5.2" fill={owlColors.coreGlow} fillOpacity="0.3" />
             <path
               d={
                 isFlying
                   ? 'M 0,-4.4 L 6.2,1.1 L 1.8,1.5 L 0,3.8 L -1.8,1.5 L -6.2,1.1 Z'
                   : 'M 0,-3.8 L 3.8,1.6 L 1.3,1.2 L 0,3.2 L -1.3,1.2 L -3.8,1.6 Z'
               }
-              fill="#22d3ee"
-              stroke="#fbbf24"
+              fill={owlColors.wingtips}
+              stroke={owlColors.accent}
               strokeWidth="0.7"
               strokeLinejoin="round"
             />
-            <circle cx="0" cy="-0.6" r="1.4" fill="#1d4ed8" />
+            <circle cx="0" cy="-0.6" r="1.4" fill={owlColors.body} />
           </g>
         </svg>
       </div>

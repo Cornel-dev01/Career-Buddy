@@ -195,10 +195,16 @@ export function getQuickPromptsForSection(section: NavSectionId): QuickPromptChi
         { label: 'Tell me about bursaries', prompt: 'How do bursaries and opportunities work here?' },
         { label: 'Check my badges', prompt: 'How many achievement badges have I unlocked?' },
       ];
-    case 'profile':
+    case 'character':
       return [
         { label: 'How do I grow my owl?', prompt: 'How do I level up my Great Horned Owl?' },
+        { label: 'Customize owl colors', prompt: 'How can I customize my flying owl and trail colors?' },
+        { label: 'What should I do next?', prompt: 'What is the best next quest for me right now?' },
+      ];
+    case 'profile':
+      return [
         { label: 'Customize my theme', prompt: 'How can I customize my colors and animations?' },
+        { label: 'Open Character Hub', prompt: 'Where can I customize my flying owl and gear?' },
         { label: 'What should I do next?', prompt: 'What is the best next quest for me right now?' },
       ];
     default:
@@ -290,16 +296,27 @@ function generateLocalYouthSafeReply(
     };
   }
 
-  // 3. Owl growth, XP, leveling, profile customization
-  if (/owl|level|xp|grow|phase|hatch|theme|color|spider|snow|profile|avatar|picture/.test(q)) {
+  // 3. Owl growth, XP, leveling, avatar, gear & customization
+  if (/owl|level|xp|grow|phase|hatch|gear|shop|cosmetic|trail|wing|stats|hearts|character|avatar/.test(q)) {
     const xpLine = ctx.isMaxLevel
       ? `You've reached Level 20 · MAX Vanguard (${ctx.xp} XP) — incredible journey!`
       : `You're at Level ${ctx.level} (${ctx.xp} XP) — just ${ctx.xpToNext} more XP to reach Level ${ctx.level + 1}!`;
     return {
-      text: `${ctx.companionName} is currently in Phase ${ctx.owlPhaseNum}: ${ctx.owlPhaseName}. ${xpLine} You earn XP naturally by completing About Me reflections, career mini-quests, Skill Academy lessons, and check-ins. You can also unlock Buddy Shop cosmetics and switch between all 8 color themes anytime!`,
+      text: `${ctx.companionName} is currently in Phase ${ctx.owlPhaseNum}: ${ctx.owlPhaseName}. ${xpLine} Open your Character Hub to customize your flying Aero-Owl's colors & flight trail, equip Buddy Shop gear, and check your live stats, Focus Hearts, and badges!`,
+      action:
+        ctx.activeSection !== 'character'
+          ? { label: 'Open Character Hub', section: 'character' }
+          : undefined,
+    };
+  }
+
+  // 3b. App themes, animations, profile photo
+  if (/theme|color|spider|snow|profile|picture|photo/.test(q)) {
+    return {
+      text: `You can switch between all 8 color themes, pick falling background animations, and update your profile photo in Profile & Settings anytime. For your flying owl's colors and gear, hop into your Character Hub!`,
       action:
         ctx.activeSection !== 'profile'
-          ? { label: 'Go to My Profile', section: 'profile' }
+          ? { label: 'Go to Profile & Settings', section: 'profile' }
           : undefined,
     };
   }

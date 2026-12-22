@@ -28,18 +28,25 @@ import {
 import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
 import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
+import { normalizeAeroOwlAppearance } from '../game/aeroOwlPalette';
 import {
   buildStageProgressiveQuests,
+  computeRecoveredHearts,
   computeStageUnlocks,
   createFreshLearnerEcr,
   evaluateDynamicAchievements,
   evaluateRankAndBadges,
+  formatRegenDuration,
   getLevelFromXp,
   getLevelProgress,
   getRankTitleForLevel,
   getUnifiedCareerTotalXp,
   getUnifiedMicroTaskXp,
   getUnifiedModuleXp,
+  GROUNDED_SHIELD_DURATION_MS,
+  MAX_FAIL_STREAK,
+  MAX_FOCUS_HEARTS,
+  PULSE_HEART_COOLDOWN_MS,
   UNIFIED_BOOKING_XP,
   UNIFIED_CONSULTATION_ACTION_XP,
   UNIFIED_DISCOVERY_CARD_XP,
@@ -159,14 +166,14 @@ export const createInitialQuests = (): GameQuest[] => [
     id: 'q-side-customize',
     title: 'Style Your Sanctuary',
     description:
-      'Visit My Profile to pick a Color Theme or check on your growing Great Horned Owl.',
+      'Visit your Character Hub to customize your flying owl, colors, or gear.',
     category: 'daily',
     target: 1,
     progress: 0,
     rewardXp: 12,
     rewardCoins: 20,
     claimed: false,
-    targetSection: 'profile',
+    targetSection: 'character',
   },
 ];
 
@@ -195,7 +202,63 @@ export const createInitialMomentumState = (): CareerMomentumState => ({
   soundEnabled: true,
   reducedMotion3D: isMobileViewport(),
   userExplicit3DChoice: false,
+  hasCustomizedCharacter: false,
+  hearts: MAX_FOCUS_HEARTS,
+  maxHearts: MAX_FOCUS_HEARTS,
+  heartRegenStartedAt: null,
+  failStreak: 0,
+  focusedFlowActive: false,
+  groundedShieldUntil: null,
+  lastPulseHeartAt: null,
+  totalModuleFails: 0,
 });
+
+function withHeartDefaults(
+  raw: Partial<CareerMomentumState> | undefined,
+  seed: CareerMomentumState
+): CareerMomentumState {
+  const maxHearts =
+    typeof raw?.maxHearts === 'number' && Number.isFinite(raw.maxHearts) && raw.maxHearts >= 1
+      ? Math.round(raw.maxHearts)
+      : seed.maxHearts ?? MAX_FOCUS_HEARTS;
+  const hearts =
+    typeof raw?.hearts === 'number' && Number.isFinite(raw.hearts)
+      ? Math.min(maxHearts, Math.max(0, Math.floor(raw.hearts)))
+      : maxHearts;
+  const heartRegenStartedAt =
+    hearts >= maxHearts
+      ? null
+      : typeof raw?.heartRegenStartedAt === 'number' &&
+          Number.isFinite(raw.heartRegenStartedAt) &&
+          raw.heartRegenStartedAt > 0
+        ? raw.heartRegenStartedAt
+        : null;
+  const failStreak =
+    typeof raw?.failStreak === 'number' && Number.isFinite(raw.failStreak)
+      ? Math.min(MAX_FAIL_STREAK, Math.max(0, Math.floor(raw.failStreak)))
+      : 0;
+  return {
+    ...seed,
+    ...raw,
+    hearts,
+    maxHearts,
+    heartRegenStartedAt,
+    failStreak,
+    focusedFlowActive: Boolean(raw?.focusedFlowActive),
+    groundedShieldUntil:
+      typeof raw?.groundedShieldUntil === 'number' && Number.isFinite(raw.groundedShieldUntil)
+        ? raw.groundedShieldUntil
+        : null,
+    lastPulseHeartAt:
+      typeof raw?.lastPulseHeartAt === 'number' && Number.isFinite(raw.lastPulseHeartAt)
+        ? raw.lastPulseHeartAt
+        : null,
+    totalModuleFails:
+      typeof raw?.totalModuleFails === 'number' && Number.isFinite(raw.totalModuleFails)
+        ? Math.max(0, Math.floor(raw.totalModuleFails))
+        : 0,
+  };
+}
 
 const createInitialAuthSession = (): AuthSession => ({
   isAuthenticated: false,
@@ -389,6 +452,12 @@ interface MockEcrStoreState {
   // Career Momentum & Growth Milestones
   awardMomentumTask: (taskId: string, points: number, sourceLabel: string) => void;
   dismissRewardCelebration: () => void;
+  syncHeartRegen: (nowMs?: number) => void;
+  recordModuleFailure: (
+    moduleId: string,
+    reasonLabel?: string,
+    nowMs?: number
+  ) => void;
   setChallengerCapacity: (capacity: number) => void;
   claimQuestReward: (questId: string) => void;
   purchaseCosmetic: (cosmeticId: CompanionCosmeticId) => void;
@@ -412,6 +481,9 @@ interface MockEcrStoreState {
         | 'callsign'
         | 'companionName'
         | 'heroMotto'
+        | 'playstyle'
+        | 'avatarEmblem'
+        | 'owlAppearance'
         | 'grade'
         | 'school'
         | 'age'
@@ -521,9 +593,36 @@ interface MockEcrStoreState {
     consultationId: string,
     updates: Partial<ConsultationSession['clinicalNotes']>
   ) => void;
+  steerLearnerStory: (payload: {
+    title: string;
+    reason: string;
+    pacingPreference?: 'calm' | 'balanced' | 'explorer_boost';
+    pivotCareerId?: string;
+    addAsSecondary?: boolean;
+    swapModuleId?: string;
+    replacementTitle?: string;
+  }) => void;
+  addLearnerSideQuest: (title: string) => void;
+  toggleLearnerSideQuest: (questId: string) => void;
+  deleteLearnerSideQuest: (questId: string) => void;
 
   // Stage 5: Graduation
   toggleBursarySaved: (bursaryId: string) => void;
+  setFeaturedAchievement: (achievementId: string) => void;
+  addPortfolioItem: (payload: {
+    title: string;
+    careerPath: string;
+    artifactType: string;
+    summary: string;
+    skillsDemonstrated: string[];
+  }) => void;
+  deletePortfolioItem: (itemId: string) => void;
+  updateCareerToolkitStory: (payload: {
+    headline?: string;
+    personalStatement?: string;
+    heroMotto?: string;
+    activitiesAndAwards?: string[];
+  }) => void;
 
   // Demo Reset
   resetDemoData: () => void;
@@ -590,6 +689,14 @@ export const useMockStore = create<MockEcrStoreState>()(
             currentRank: rankEval.currentRank,
             starsEarned: rankEval.starsEarned,
             unlockedBadges: rankEval.unlockedBadges,
+            hearts: MAX_FOCUS_HEARTS,
+            maxHearts: MAX_FOCUS_HEARTS,
+            heartRegenStartedAt: null,
+            failStreak: 0,
+            focusedFlowActive: false,
+            groundedShieldUntil: null,
+            lastPulseHeartAt: null,
+            totalModuleFails: 0,
             reducedMotion3D: state.rewards.reducedMotion3D,
             userExplicit3DChoice: state.rewards.userExplicit3DChoice,
             soundEnabled: state.rewards.soundEnabled,
@@ -637,6 +744,14 @@ export const useMockStore = create<MockEcrStoreState>()(
             const freshRewards: CareerMomentumState = {
               ...createInitialMomentumState(),
               streakDays: 1,
+              hearts: MAX_FOCUS_HEARTS,
+              maxHearts: MAX_FOCUS_HEARTS,
+              heartRegenStartedAt: null,
+              failStreak: 0,
+              focusedFlowActive: false,
+              groundedShieldUntil: null,
+              lastPulseHeartAt: null,
+              totalModuleFails: 0,
               reducedMotion3D: state.rewards.reducedMotion3D,
               userExplicit3DChoice: state.rewards.userExplicit3DChoice,
               soundEnabled: state.rewards.soundEnabled,
@@ -945,6 +1060,105 @@ export const useMockStore = create<MockEcrStoreState>()(
           },
         })),
 
+      syncHeartRegen: (nowMs = Date.now()) =>
+        set((state) => {
+          const recovered = computeRecoveredHearts(state.rewards, nowMs);
+          const prevHearts = state.rewards.hearts ?? MAX_FOCUS_HEARTS;
+          const prevStart = state.rewards.heartRegenStartedAt ?? null;
+          const prevMax = state.rewards.maxHearts ?? MAX_FOCUS_HEARTS;
+          if (
+            recovered.hearts === prevHearts &&
+            recovered.heartRegenStartedAt === prevStart &&
+            recovered.maxHearts === prevMax
+          ) {
+            return state;
+          }
+          if (recovered.recoveredCount > 0 && state.role !== 'doctor') {
+            soundEngine.heartRestore(state.rewards.soundEnabled ?? true);
+          }
+          return {
+            rewards: {
+              ...state.rewards,
+              hearts: recovered.hearts,
+              maxHearts: recovered.maxHearts,
+              heartRegenStartedAt: recovered.heartRegenStartedAt,
+            },
+          };
+        }),
+
+      recordModuleFailure: (moduleId, reasonLabel, nowMs = Date.now()) =>
+        set((state) => {
+          // Strict Career Doctor bypass — doctors never lose hearts or trigger learner debuffs
+          if (state.role === 'doctor') return state;
+
+          const targetMod = state.ecr.curriculum.growthPlanModules.find(
+            (m) => m.id === moduleId
+          );
+          // Already-completed modules are in calm replay mode — never penalize replays
+          if (targetMod?.status === 'completed') return state;
+
+          const recovered = computeRecoveredHearts(state.rewards, nowMs);
+          const nextHearts = Math.max(0, recovered.hearts - 1);
+          const nextRegenStartedAt =
+            nextHearts >= recovered.maxHearts
+              ? null
+              : recovered.hearts >= recovered.maxHearts
+                ? nowMs
+                : (recovered.heartRegenStartedAt ?? nowMs);
+
+          const nextFailStreak = Math.min(
+            MAX_FAIL_STREAK,
+            (state.rewards.failStreak ?? 0) + 1
+          );
+          const nextTotalFails = (state.rewards.totalModuleFails ?? 0) + 1;
+
+          soundEngine.heartRest(state.rewards.soundEnabled ?? true);
+
+          // Update ONLY game state (`rewards`) and module attempt status.
+          // NEVER mutate clinical `ecr.discovery.emotionalMapping`!
+          const nextModules = state.ecr.curriculum.growthPlanModules.map((mod) =>
+            mod.id === moduleId && mod.status === 'not_started'
+              ? { ...mod, status: 'in_progress' as TaskStatus }
+              : mod
+          );
+
+          const statusNote =
+            nextHearts === 0
+              ? 'Your Owl is resting! Next heart in ~1h — or check in with Mentor for +1 ♥ free.'
+              : `${nextHearts}/${recovered.maxHearts} Focus Hearts left · Calmness & Confidence eased briefly.`;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: {
+              ...state.rewards,
+              hearts: nextHearts,
+              maxHearts: recovered.maxHearts,
+              heartRegenStartedAt: nextRegenStartedAt,
+              failStreak: nextFailStreak,
+              totalModuleFails: nextTotalFails,
+              sessionCombo: 0,
+              focusedFlowActive: false,
+              lastCelebration: {
+                id: `heart-rest-${nowMs}`,
+                kind: 'heart_rest',
+                pointsAdded: 0,
+                sourceLabel:
+                  reasonLabel ||
+                  `Take a breath on "${targetMod?.title ?? 'this module'}"`,
+                statusNote,
+              },
+            },
+            ecr: {
+              ...state.ecr,
+              curriculum: {
+                ...state.ecr.curriculum,
+                status: deriveCurriculumStatus(nextModules),
+                growthPlanModules: nextModules,
+              },
+            },
+          };
+        }),
+
       setChallengerCapacity: (capacity) =>
         set((state) => ({
           rewards: {
@@ -1001,14 +1215,18 @@ export const useMockStore = create<MockEcrStoreState>()(
           if (!item || unlocked.includes(cosmeticId)) return state;
           if ((state.rewards.careerCoins ?? 0) < item.cost) return state;
           soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+          const nextRewards: CareerMomentumState = {
+            ...state.rewards,
+            careerCoins: state.rewards.careerCoins - item.cost,
+            unlockedCosmetics: [...unlocked, cosmeticId],
+            equippedCosmetic: cosmeticId,
+            hasCustomizedCharacter: true,
+          };
+          const synced = syncDynamicProgression(state.ecr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            rewards: {
-              ...state.rewards,
-              careerCoins: state.rewards.careerCoins - item.cost,
-              unlockedCosmetics: [...unlocked, cosmeticId],
-              equippedCosmetic: cosmeticId,
-            },
+            ecr: synced.ecr,
+            rewards: synced.rewards,
           };
         }),
 
@@ -1017,11 +1235,16 @@ export const useMockStore = create<MockEcrStoreState>()(
           const unlocked = state.rewards.unlockedCosmetics ?? ['default'];
           if (!unlocked.includes(cosmeticId)) return state;
           soundEngine.click(state.rewards.soundEnabled ?? true);
+          const nextRewards: CareerMomentumState = {
+            ...state.rewards,
+            equippedCosmetic: cosmeticId,
+            hasCustomizedCharacter: true,
+          };
+          const synced = syncDynamicProgression(state.ecr, nextRewards, state.role);
           return {
-            rewards: {
-              ...state.rewards,
-              equippedCosmetic: cosmeticId,
-            },
+            lastSavedAt: new Date().toISOString(),
+            ecr: synced.ecr,
+            rewards: synced.rewards,
           };
         }),
 
@@ -1130,20 +1353,45 @@ export const useMockStore = create<MockEcrStoreState>()(
             .slice(0, 2)
             .map((part: string) => part[0]?.toUpperCase() ?? '')
             .join('') || state.ecr.learner.avatarInitials;
+          const normalizedOwl = updates.owlAppearance
+            ? normalizeAeroOwlAppearance(updates.owlAppearance)
+            : state.ecr.learner.owlAppearance;
+          const touchedCharacter =
+            state.role === 'learner' &&
+            (updates.callsign !== undefined ||
+              updates.companionName !== undefined ||
+              updates.heroMotto !== undefined ||
+              updates.playstyle !== undefined ||
+              updates.avatarEmblem !== undefined ||
+              updates.owlAppearance !== undefined);
+          const nextEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            learner: {
+              ...state.ecr.learner,
+              ...updates,
+              name: nextName,
+              preferredName:
+                updates.preferredName?.trim() ||
+                state.ecr.learner.preferredName,
+              avatarInitials: initials,
+              ...(normalizedOwl ? { owlAppearance: normalizedOwl } : {}),
+            },
+          };
+          if (!touchedCharacter) {
+            return {
+              lastSavedAt: new Date().toISOString(),
+              ecr: nextEcr,
+            };
+          }
+          const nextRewards: CareerMomentumState = {
+            ...state.rewards,
+            hasCustomizedCharacter: true,
+          };
+          const synced = syncDynamicProgression(nextEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
-            ecr: {
-              ...state.ecr,
-              learner: {
-                ...state.ecr.learner,
-                ...updates,
-                name: nextName,
-                preferredName:
-                  updates.preferredName?.trim() ||
-                  state.ecr.learner.preferredName,
-                avatarInitials: initials,
-              },
-            },
+            ecr: synced.ecr,
+            rewards: synced.rewards,
           };
         }),
 
@@ -1699,6 +1947,21 @@ export const useMockStore = create<MockEcrStoreState>()(
               MODULE_TYPE_POINTS[targetMod.type],
               targetMod.title
             );
+            // Editing a reflection on an already-completed module does not wipe failStreak or grant Focused Flow
+            if (targetMod.status !== 'completed') {
+              const finalPracticeScore =
+                payload?.practiceScore ?? targetMod.practiceScore ?? 0;
+              const prevFails = nextRewards.failStreak ?? 0;
+              nextRewards = {
+                ...nextRewards,
+                failStreak:
+                  finalPracticeScore >= 100 ? 0 : Math.max(0, prevFails - 1),
+                focusedFlowActive:
+                  finalPracticeScore >= 100
+                    ? true
+                    : Boolean(nextRewards.focusedFlowActive),
+              };
+            }
           } else if (targetMod.status !== 'completed') {
             const checkpointKey = `quest-phase:${moduleId}:${phase}`;
             if (!state.rewards.rewardedTaskIds.includes(checkpointKey)) {
@@ -1708,6 +1971,18 @@ export const useMockStore = create<MockEcrStoreState>()(
                 careerCoins:
                   (state.rewards.careerCoins ?? 0) + QUEST_PHASE_CHECKPOINT_COINS,
                 rewardedTaskIds: [...state.rewards.rewardedTaskIds, checkpointKey],
+              };
+            }
+            if (phase === 'practice' && payload?.practiceScore !== undefined) {
+              const prevFails = nextRewards.failStreak ?? 0;
+              nextRewards = {
+                ...nextRewards,
+                failStreak:
+                  payload.practiceScore >= 100 ? 0 : Math.max(0, prevFails - 1),
+                focusedFlowActive:
+                  payload.practiceScore >= 100
+                    ? true
+                    : Boolean(nextRewards.focusedFlowActive),
               };
             }
           }
@@ -1889,12 +2164,27 @@ export const useMockStore = create<MockEcrStoreState>()(
             }
           }
 
-          const nextRewards = applyMomentumPoints(
+          const basePassRewards = applyMomentumPoints(
             state.rewards,
             `module:${moduleId}`,
             MODULE_TYPE_POINTS[targetMod.type],
             targetMod.title
           );
+          const nextRewards: CareerMomentumState =
+            targetMod.status !== 'completed'
+              ? (() => {
+                  const prevFails = basePassRewards.failStreak ?? 0;
+                  const isPerfectQuiz =
+                    payload.quizScore !== undefined && payload.quizScore >= 100;
+                  return {
+                    ...basePassRewards,
+                    failStreak: isPerfectQuiz ? 0 : Math.max(0, prevFails - 1),
+                    focusedFlowActive: isPerfectQuiz
+                      ? true
+                      : Boolean(basePassRewards.focusedFlowActive),
+                  };
+                })()
+              : basePassRewards;
 
           const cleanReflection = payload.submittedReflection?.trim();
           const newEv: LearnerEvidenceEntry[] =
@@ -2127,12 +2417,84 @@ export const useMockStore = create<MockEcrStoreState>()(
             ? currentTrend.map((p) => (p.month === monthLabel ? nextPoint : p))
             : [...currentTrend, nextPoint];
 
-          const nextRewards = applyMomentumPoints(
+          const awardedRewards = applyMomentumPoints(
             state.rewards,
             'pulse-check:pre-session',
             PULSE_CHECK_POINTS,
             'Pre-Session Pulse Check'
           );
+
+          let nextRewards: CareerMomentumState = awardedRewards;
+          if (state.role !== 'doctor') {
+            const nowMs = Date.now();
+            const recovered = computeRecoveredHearts(state.rewards, nowMs);
+            const lastPulseHeartAt = state.rewards.lastPulseHeartAt ?? null;
+            const cooldownLeftMs = lastPulseHeartAt
+              ? Math.max(0, PULSE_HEART_COOLDOWN_MS - (nowMs - lastPulseHeartAt))
+              : 0;
+            const offPulseCooldown = cooldownLeftMs === 0;
+            const shouldRestoreHeart =
+              recovered.hearts < recovered.maxHearts && offPulseCooldown;
+
+            const nextHearts = shouldRestoreHeart
+              ? Math.min(recovered.maxHearts, recovered.hearts + 1)
+              : recovered.hearts;
+            const nextRegenStartedAt =
+              nextHearts >= recovered.maxHearts
+                ? null
+                : recovered.heartRegenStartedAt;
+
+            if (shouldRestoreHeart) {
+              soundEngine.heartRestore(state.rewards.soundEnabled ?? true);
+            }
+
+            const shieldUntil = nowMs + GROUNDED_SHIELD_DURATION_MS;
+            const prevFailStreak = state.rewards.failStreak ?? 0;
+            const easedFailStreak = Math.max(0, prevFailStreak - 1);
+            const noteParts = ['Grounded Shield active (+15 DEF for 2h)'];
+            if (prevFailStreak > 0) {
+              noteParts.push('Fatigue eased');
+            }
+            if (shouldRestoreHeart) {
+              noteParts.push('+1 Focus Heart restored!');
+            } else if (
+              recovered.hearts < recovered.maxHearts &&
+              cooldownLeftMs > 0
+            ) {
+              noteParts.push(
+                `Next Pulse heart ready in ${formatRegenDuration(cooldownLeftMs)}`
+              );
+            }
+            const pulseNote = noteParts.join(' · ');
+
+            nextRewards = {
+              ...awardedRewards,
+              hearts: nextHearts,
+              maxHearts: recovered.maxHearts,
+              heartRegenStartedAt: nextRegenStartedAt,
+              failStreak: easedFailStreak,
+              groundedShieldUntil: shieldUntil,
+              lastPulseHeartAt: shouldRestoreHeart
+                ? nowMs
+                : state.rewards.lastPulseHeartAt ?? null,
+              lastCelebration:
+                awardedRewards.lastCelebration !== state.rewards.lastCelebration &&
+                awardedRewards.lastCelebration
+                  ? {
+                      ...awardedRewards.lastCelebration,
+                      statusNote: pulseNote,
+                    }
+                  : {
+                      id: `pulse-shield-${nowMs}`,
+                      kind: 'heart_restore',
+                      pointsAdded: 0,
+                      sourceLabel: shouldRestoreHeart
+                        ? 'Grounded Shield & +1 Focus Heart!'
+                        : 'Grounded Shield Active!',
+                      statusNote: pulseNote,
+                    },
+            };
+          }
 
           const newEv: LearnerEvidenceEntry = {
             id: `ev-pulse-${Date.now()}`,
@@ -2339,10 +2701,235 @@ export const useMockStore = create<MockEcrStoreState>()(
           },
         })),
 
-      toggleBursarySaved: (bursaryId) =>
+      steerLearnerStory: ({
+        title,
+        reason,
+        pacingPreference,
+        pivotCareerId,
+        addAsSecondary,
+        swapModuleId,
+        replacementTitle,
+      }) =>
+        set((state) => {
+          const today = todayIso();
+          let updatedReports = structuredClone(state.ecr.diagnosis.reports);
+
+          if (pivotCareerId) {
+            const existsInReports = updatedReports.some(
+              (r) => r.id === pivotCareerId
+            );
+            if (!existsInReports) {
+              const fromDb = CURATED_CAREER_DATABASE.find(
+                (c) => c.id === pivotCareerId
+              );
+              if (fromDb) {
+                updatedReports = [...updatedReports, structuredClone(fromDb)];
+              }
+            }
+
+            if (addAsSecondary) {
+              const currentSelected = updatedReports.filter((r) => r.isSelectedPath);
+              const alreadySelected = currentSelected.some((r) => r.id === pivotCareerId);
+              if (!alreadySelected) {
+                let droppedOne = currentSelected.length < 2;
+                updatedReports = updatedReports.map((r) => {
+                  if (r.id === pivotCareerId) {
+                    return { ...r, isSelectedPath: true, isShortlisted: true };
+                  }
+                  if (!droppedOne && r.isSelectedPath) {
+                    droppedOne = true;
+                    return { ...r, isSelectedPath: false };
+                  }
+                  return r;
+                });
+              }
+            } else {
+              updatedReports = updatedReports.map((r) => ({
+                ...r,
+                isSelectedPath: r.id === pivotCareerId,
+                isShortlisted: r.id === pivotCareerId ? true : r.isShortlisted,
+              }));
+            }
+          }
+
+          const selectedReports = updatedReports.filter((r) => r.isSelectedPath);
+          const selectedCareerIds = selectedReports.map((r) => r.id);
+          const activeCareerTitles = selectedReports.map((r) => r.title);
+
+          const updatedModules = state.ecr.curriculum.growthPlanModules.map(
+            (mod) => {
+              if (
+                swapModuleId &&
+                mod.id === swapModuleId &&
+                mod.status !== 'completed' &&
+                replacementTitle?.trim()
+              ) {
+                return {
+                  ...mod,
+                  title: replacementTitle.trim(),
+                  description: `Remixed by ${state.ecr.learner.preferredName}: ${reason.trim() || 'Tailored to my current curiosity.'}`,
+                  status: 'in_progress' as const,
+                };
+              }
+              return mod;
+            }
+          );
+
+          const existingVersions = state.ecr.checkins.roadmapVersions;
+          const nextVersionLabel = `v1.${existingVersions.length}`;
+          const nextVersionEntry = {
+            version: nextVersionLabel,
+            date: today,
+            author: state.ecr.learner.preferredName,
+            title: title.trim() || 'My Story Chapter Update',
+            summary:
+              reason.trim() ||
+              `Updated my quest direction (${activeCareerTitles.join(' + ') || 'exploring'}).`,
+            activeCareerTitles,
+            changeType: 'learner_pivot' as const,
+          };
+
+          const subtitle =
+            activeCareerTitles.length > 0
+              ? `Player Choice (${nextVersionLabel}): ${activeCareerTitles.join(' + ')}`
+              : state.ecr.curriculum.planSubtitle;
+
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            'story-chapter:first',
+            10,
+            'Steered My Own Career Story'
+          );
+          soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            diagnosis: {
+              ...state.ecr.diagnosis,
+              reports: updatedReports,
+            },
+            curriculum: {
+              ...state.ecr.curriculum,
+              selectedCareerIds,
+              planSubtitle: subtitle,
+              growthPlanModules: updatedModules,
+            },
+            checkins: {
+              ...state.ecr.checkins,
+              pacingPreference:
+                pacingPreference ?? state.ecr.checkins.pacingPreference ?? 'balanced',
+              roadmapVersions: [...existingVersions, nextVersionEntry],
+            },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
+      addLearnerSideQuest: (title) => {
+        const clean = title.trim();
+        if (!clean) return;
+        set((state) => {
+          const existing = state.ecr.checkins.learnerSideQuests ?? [];
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              checkins: {
+                ...state.ecr.checkins,
+                learnerSideQuests: [
+                  {
+                    id: `lsq-${Date.now()}`,
+                    title: clean,
+                    done: false,
+                    createdAt: todayIso(),
+                  },
+                  ...existing,
+                ],
+              },
+            },
+          };
+        });
+      },
+
+      toggleLearnerSideQuest: (questId) =>
+        set((state) => {
+          const list = state.ecr.checkins.learnerSideQuests ?? [];
+          const target = list.find((q) => q.id === questId);
+          if (!target) return state;
+          const willDone = !target.done;
+          const nextRewards = willDone
+            ? applyMomentumPoints(
+                state.rewards,
+                `sidequest:${questId}`,
+                CONSULTATION_ACTION_POINTS,
+                `Side Quest: ${target.title}`
+              )
+            : state.rewards;
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            checkins: {
+              ...state.ecr.checkins,
+              learnerSideQuests: list.map((q) =>
+                q.id === questId ? { ...q, done: willDone } : q
+              ),
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
+      deleteLearnerSideQuest: (questId) =>
         set((state) => ({
           lastSavedAt: new Date().toISOString(),
           ecr: {
+            ...state.ecr,
+            checkins: {
+              ...state.ecr.checkins,
+              learnerSideQuests: (state.ecr.checkins.learnerSideQuests ?? []).filter(
+                (q) => q.id !== questId
+              ),
+            },
+          },
+        })),
+
+      toggleBursarySaved: (bursaryId) =>
+        set((state) => {
+          const target = state.ecr.graduation.careerToolkit.bursaryMatches.find(
+            (b) => b.id === bursaryId
+          );
+          const willSave = target ? !target.saved : false;
+          const firstSaveKey = 'opportunity:first-save-coins';
+          const grantFirstBonus =
+            willSave && !state.rewards.rewardedTaskIds.includes(firstSaveKey);
+
+          let nextRewards = state.rewards;
+          if (grantFirstBonus) {
+            soundEngine.questClaim(state.rewards.soundEnabled ?? true);
+            nextRewards = {
+              ...state.rewards,
+              careerCoins: (state.rewards.careerCoins ?? 0) + 10,
+              rewardedTaskIds: [...state.rewards.rewardedTaskIds, firstSaveKey],
+              lastCelebration: {
+                id: `opp-${Date.now()}`,
+                pointsAdded: 0,
+                coinsAdded: 10,
+                sourceLabel: 'First Opportunity Saved!',
+              },
+            };
+          }
+
+          const updatedEcr: ElectronicCareerRecord = {
             ...state.ecr,
             graduation: {
               ...state.ecr.graduation,
@@ -2354,8 +2941,140 @@ export const useMockStore = create<MockEcrStoreState>()(
                   ),
               },
             },
+          };
+
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        }),
+
+      setFeaturedAchievement: (achievementId) =>
+        set((state) => {
+          const ach = state.ecr.graduation.achievements.find(
+            (a) => a.id === achievementId && a.unlocked
+          );
+          if (!ach) return state;
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              graduation: {
+                ...state.ecr.graduation,
+                featuredAchievementId: achievementId,
+              },
+            },
+          };
+        }),
+
+      addPortfolioItem: ({
+        title,
+        careerPath,
+        artifactType,
+        summary,
+        skillsDemonstrated,
+      }) => {
+        const cleanTitle = title.trim();
+        const cleanSummary = summary.trim();
+        if (!cleanTitle || !cleanSummary) return;
+
+        set((state) => {
+          const id = `port-${Date.now()}`;
+          const newItem = {
+            id,
+            title: cleanTitle,
+            careerPath: careerPath.trim() || 'Personal Exploration',
+            artifactType: artifactType.trim() || 'Personal Build',
+            completedDate: todayIso(),
+            summary: cleanSummary,
+            skillsDemonstrated:
+              skillsDemonstrated.length > 0
+                ? skillsDemonstrated
+                : ['Creativity', 'Initiative'],
+            mentorFeedback: `Created by ${state.ecr.learner.preferredName} — ready to showcase on your Career CV!`,
+          };
+
+          const nextRewards = applyMomentumPoints(
+            state.rewards,
+            `portfolio:first-build`,
+            12,
+            `Added Portfolio Build: ${cleanTitle}`
+          );
+
+          const updatedEcr: ElectronicCareerRecord = {
+            ...state.ecr,
+            graduation: {
+              ...state.ecr.graduation,
+              portfolioItems: [newItem, ...state.ecr.graduation.portfolioItems],
+            },
+          };
+          const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            rewards: synced.rewards,
+            ecr: synced.ecr,
+          };
+        });
+      },
+
+      deletePortfolioItem: (itemId) =>
+        set((state) => ({
+          lastSavedAt: new Date().toISOString(),
+          ecr: {
+            ...state.ecr,
+            graduation: {
+              ...state.ecr.graduation,
+              portfolioItems: state.ecr.graduation.portfolioItems.filter(
+                (p) => p.id !== itemId
+              ),
+            },
           },
         })),
+
+      updateCareerToolkitStory: ({
+        headline,
+        personalStatement,
+        heroMotto,
+        activitiesAndAwards,
+      }) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            lastSavedAt: new Date().toISOString(),
+            ecr: {
+              ...state.ecr,
+              learner: {
+                ...state.ecr.learner,
+                heroMotto:
+                  heroMotto !== undefined ? heroMotto.trim() : state.ecr.learner.heroMotto,
+              },
+              graduation: {
+                ...state.ecr.graduation,
+                careerToolkit: {
+                  ...state.ecr.graduation.careerToolkit,
+                  cvPreview: {
+                    ...state.ecr.graduation.careerToolkit.cvPreview,
+                    headline:
+                      headline !== undefined
+                        ? headline.trim()
+                        : state.ecr.graduation.careerToolkit.cvPreview.headline,
+                    personalStatement:
+                      personalStatement !== undefined
+                        ? personalStatement.trim()
+                        : state.ecr.graduation.careerToolkit.cvPreview.personalStatement,
+                    activitiesAndAwards:
+                      activitiesAndAwards !== undefined
+                        ? activitiesAndAwards
+                        : state.ecr.graduation.careerToolkit.cvPreview.activitiesAndAwards,
+                  },
+                },
+              },
+            },
+          };
+        }),
 
       resetDemoData: () => {
         try {
@@ -2375,7 +3094,8 @@ export const useMockStore = create<MockEcrStoreState>()(
     }),
     {
       name: ECR_STORAGE_KEY,
-      version: 8,
+      version: 10,
+      migrate: (persistedState) => persistedState as MockEcrStoreState,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         role: state.role,
@@ -2393,12 +3113,34 @@ export const useMockStore = create<MockEcrStoreState>()(
         const seedAuth = createInitialAuthSession();
         const seedAppearance = createInitialAppearance();
         const persistedEcr = persisted.ecr;
+        const normalizeMigratedQuests = (quests?: GameQuest[]): GameQuest[] =>
+          (quests ?? seedRewards.quests).map((q) =>
+            q.id === 'q-side-customize'
+              ? {
+                  ...q,
+                  description:
+                    'Visit your Character Hub to customize your flying owl, colors, or gear.',
+                  targetSection: 'character',
+                  progress: q.claimed
+                    ? q.target
+                    : persisted.rewards?.hasCustomizedCharacter
+                    ? 1
+                    : 0,
+                }
+              : q
+          );
         if (!persistedEcr) {
           return {
             ...currentState,
             ...persisted,
             ecr: seed,
-            rewards: persisted.rewards ?? seedRewards,
+            rewards: {
+              ...withHeartDefaults(persisted.rewards, seedRewards),
+              hasCustomizedCharacter: Boolean(
+                persisted.rewards?.hasCustomizedCharacter
+              ),
+              quests: normalizeMigratedQuests(persisted.rewards?.quests),
+            },
             authSession: persisted.authSession ?? seedAuth,
             appearance: {
               ...seedAppearance,
@@ -2522,17 +3264,17 @@ export const useMockStore = create<MockEcrStoreState>()(
           ...currentState,
           ...persisted,
           rewards: {
-            ...seedRewards,
-            ...persisted.rewards,
+            ...withHeartDefaults(persisted.rewards, seedRewards),
             reducedMotion3D: persisted.rewards?.userExplicit3DChoice
               ? Boolean(persisted.rewards.reducedMotion3D)
               : isMobileViewport(),
             userExplicit3DChoice: Boolean(persisted.rewards?.userExplicit3DChoice),
+            hasCustomizedCharacter: Boolean(persisted.rewards?.hasCustomizedCharacter),
             unlockedBadges:
               persisted.rewards?.unlockedBadges ?? seedRewards.unlockedBadges,
             rewardedTaskIds:
               persisted.rewards?.rewardedTaskIds ?? seedRewards.rewardedTaskIds,
-            quests: persisted.rewards?.quests ?? seedRewards.quests,
+            quests: normalizeMigratedQuests(persisted.rewards?.quests),
             unlockedCosmetics:
               persisted.rewards?.unlockedCosmetics ?? seedRewards.unlockedCosmetics,
           },
@@ -2547,6 +3289,13 @@ export const useMockStore = create<MockEcrStoreState>()(
           ecr: {
             ...seed,
             ...persistedEcr,
+            learner: {
+              ...seed.learner,
+              ...persistedEcr.learner,
+              owlAppearance: normalizeAeroOwlAppearance(
+                persistedEcr.learner?.owlAppearance ?? seed.learner.owlAppearance
+              ),
+            },
             discovery: {
               ...seed.discovery,
               ...persistedEcr.discovery,
