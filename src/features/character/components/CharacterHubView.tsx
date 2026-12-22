@@ -42,6 +42,7 @@ import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPha
 import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
 import { MomentumStatusWidget } from '../../../shared/components/MomentumStatusWidget';
 import { ActiveQuestBoard } from '../../overview/components/GameHubWidgets';
+import { RoomHintHotspot } from '../../onboarding';
 import {
   AeroOwlPreview3D,
   type AeroOwlPreviewPose,
@@ -250,6 +251,13 @@ export const CharacterHubView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <RoomHintHotspot
+        hintId="character"
+        badge="Character tip"
+        title="Try poses & explore all 4 tabs"
+        description="Switch between Hover, Glide, and Perch under your owl preview, then use Customize Owl, Gear Shop, Stats & Hearts, and Progress & Badges below to make it yours."
+      />
+
       {/* Persistent Flying Aero-Owl Showcase Banner */}
       <section className="hud-panel overflow-hidden p-5 shadow-xs sm:p-6">
         <div className="grid items-center gap-6 lg:grid-cols-12">

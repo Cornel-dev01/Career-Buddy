@@ -2,6 +2,8 @@ import React, { Suspense, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
+  Compass,
+  Lightbulb,
   Moon,
   Palette,
   PanelLeftClose,
@@ -97,9 +99,11 @@ const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string }> = ({
 
 export const ProfileView: React.FC = () => {
   const {
+    role,
     ecr,
     rewards,
     appearance,
+    onboarding,
     updateLearnerProfile,
     toggleSound,
     toggleReducedMotion3D,
@@ -108,6 +112,8 @@ export const ProfileView: React.FC = () => {
     setFallingEffect,
     setEffectIntensity,
     setSidebarAutoCloseMinutes,
+    toggleHintsEnabled,
+    replayLearnerTour,
     resetDemoData,
   } = useMockStore();
 
@@ -654,6 +660,51 @@ export const ProfileView: React.FC = () => {
                 })}
               </div>
             </div>
+
+            {role === 'learner' && (
+              <>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                  <div className="flex items-center gap-3">
+                    <Lightbulb className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        Show helpful tips
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Gentle one-time tips when exploring a new room
+                      </p>
+                    </div>
+                  </div>
+                  <Toggle
+                    on={onboarding?.hintsEnabled ?? true}
+                    onClick={toggleHintsEnabled}
+                    label="Show helpful tips"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                  <div className="flex items-center gap-3">
+                    <Compass className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        Quick site tour
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Walk through the 4 main buttons and reset room tips
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={replayLearnerTour}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200"
+                  >
+                    <Compass className="h-3.5 w-3.5" />
+                    <span>Replay Quick Tour</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="border-t border-slate-200 pt-3 dark:border-slate-700">

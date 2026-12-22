@@ -5,7 +5,11 @@ const MINIMUM_DISPLAY_MS = 600;
 const FALLBACK_DISMISS_MS = 6000;
 const FADE_OUT_MS = 300;
 
-export function BootPreloader() {
+interface BootPreloaderProps {
+  onComplete?: () => void;
+}
+
+export function BootPreloader({ onComplete }: BootPreloaderProps = {}) {
   const [visible, setVisible] = useState(true);
   const [leaving, setLeaving] = useState(false);
 
@@ -20,7 +24,10 @@ export function BootPreloader() {
       if (dismissStarted) return;
       dismissStarted = true;
       setLeaving(true);
-      fadeTimer = window.setTimeout(() => setVisible(false), FADE_OUT_MS);
+      fadeTimer = window.setTimeout(() => {
+        setVisible(false);
+        onComplete?.();
+      }, FADE_OUT_MS);
     };
 
     const readyFrame = window.requestAnimationFrame(() => {
@@ -43,7 +50,7 @@ export function BootPreloader() {
       window.clearTimeout(fallbackTimer);
       window.clearTimeout(fadeTimer);
     };
-  }, []);
+  }, [onComplete]);
 
   if (!visible) return null;
 

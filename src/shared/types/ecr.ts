@@ -522,3 +522,9 @@ export interface AppearancePreferences {
   effectIntensity: 'gentle' | 'lively';
   sidebarAutoCloseMinutes: SidebarAutoCloseMinutes;
 }
+
+export interface OnboardingState {
+  hasCompletedLearnerTour: boolean;
+  seenViewHints: string[];
+  hintsEnabled: boolean;
+}

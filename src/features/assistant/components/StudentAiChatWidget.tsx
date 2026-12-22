@@ -13,7 +13,8 @@ import {
 const AI_ICON_SRC = '/logo/Gemini_Generated_Image.png';
 
 export const StudentAiChatWidget: React.FC = () => {
-  const { role, ecr, rewards, activeSection, setActiveSection } = useMockStore();
+  const { role, ecr, rewards, activeSection, tourActive, setActiveSection } =
+    useMockStore();
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -53,6 +54,13 @@ export const StudentAiChatWidget: React.FC = () => {
     }, 120);
     return () => window.clearTimeout(id);
   }, [isOpen]);
+
+  // Close cleanly when the onboarding tour begins so overlays never collide
+  useEffect(() => {
+    if (tourActive) {
+      setIsOpen(false);
+    }
+  }, [tourActive]);
 
   // Close cleanly on Escape or clicking/tapping outside the chat widget
   useEffect(() => {
@@ -301,6 +309,7 @@ export const StudentAiChatWidget: React.FC = () => {
       <div className="relative">
         <button
           type="button"
+          data-tour="assistant-launcher"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
           aria-label={isOpen ? 'Close Dr. Hoot AI chat' : 'Open Dr. Hoot AI chat'}
