@@ -15,7 +15,7 @@ export type ECRStageId =
   | 'checkins'
   | 'graduation';
 
-export type NavSectionId = 'home' | 'overview' | 'profile' | ECRStageId;
+export type NavSectionId = 'home' | 'overview' | 'character' | 'profile' | ECRStageId;
 
 export type TaskStatus = 'not_started' | 'in_progress' | 'completed';
 
@@ -37,6 +37,30 @@ export type HeroAvatarEmblemId =
   | 'bio_leaf'
   | 'rocket_wing';
 
+export type AeroOwlColorPresetId =
+  | 'theme'
+  | 'azure_sky'
+  | 'emerald_wind'
+  | 'solar_flare'
+  | 'nebula_glow'
+  | 'arctic_frost'
+  | 'sunset_drift'
+  | 'midnight_plum';
+
+export interface AeroOwlCustomColors {
+  body?: string;
+  wingtips?: string;
+  accent?: string;
+  coreGlow?: string;
+  trailPrimary?: string;
+  trailSecondary?: string;
+}
+
+export interface AeroOwlAppearance {
+  presetId: AeroOwlColorPresetId;
+  customColors?: AeroOwlCustomColors;
+}
+
 export interface LearnerProfile {
   id: string;
   name: string;
@@ -46,6 +70,7 @@ export interface LearnerProfile {
   heroMotto?: string;
   playstyle?: HeroPlaystyleId;
   avatarEmblem?: HeroAvatarEmblemId;
+  owlAppearance?: AeroOwlAppearance;
   grade: string;
   school: string;
   age: number;
@@ -434,11 +459,13 @@ export interface GameQuest {
 
 export interface MomentumCelebration {
   id: string;
+  kind?: 'reward' | 'heart_rest' | 'heart_restore';
   pointsAdded: number;
   coinsAdded?: number;
   comboMultiplier?: number;
   leveledUpTo?: number;
   sourceLabel: string;
+  statusNote?: string;
   newlyUnlockedBadge?: GrowthMilestoneBadge;
   unlockedZoneLabel?: string;
   unlockedAchievementTitle?: string;
@@ -466,6 +493,17 @@ export interface CareerMomentumState {
   soundEnabled: boolean;
   reducedMotion3D: boolean;
   userExplicit3DChoice?: boolean;
+  /** True once a learner actually customizes their owl/identity/gear in Character Hub */
+  hasCustomizedCharacter?: boolean;
+  // Focus Hearts & Reactive RPG Stats (strictly game-state; never mutates clinical emotionalMapping)
+  hearts?: number; // 0..5, default 5
+  maxHearts?: number; // default 5
+  heartRegenStartedAt?: number | null; // epoch ms when regen timer started for next heart
+  failStreak?: number; // 0..3 consecutive failed module attempts
+  focusedFlowActive?: boolean; // earned on 100% pass (+10 INT)
+  groundedShieldUntil?: number | null; // epoch ms until Grounded Shield (+15 DEF) expires
+  lastPulseHeartAt?: number | null; // epoch ms cooldown guard for Mood Pulse +1 heart
+  totalModuleFails?: number; // recovery tracking
 }
 
 export interface AuthSession {

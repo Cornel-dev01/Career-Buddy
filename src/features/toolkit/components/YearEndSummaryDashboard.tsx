@@ -531,7 +531,7 @@ export const YearEndSummaryDashboard: React.FC<YearEndSummaryDashboardProps> = (
           </div>
           <button
             type="button"
-            onClick={() => setActiveSection('overview')}
+            onClick={() => setActiveSection('character')}
             className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300"
           >
             Visit Buddy Shop →

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AppShell } from './layout/AppShell';
 import { BootPreloader } from '../shared/components/BootPreloader/BootPreloader';
 import { RegistrationLoader } from '../shared/components/RegistrationLoader/RegistrationLoader';
@@ -16,6 +17,13 @@ export function App() {
   const switchingTo3D = useMockStore((s) => s.switchingTo3D);
   const commitSwitchTo3D = useMockStore((s) => s.commitSwitchTo3D);
   const finishSwitchTo3D = useMockStore((s) => s.finishSwitchTo3D);
+  const syncHeartRegen = useMockStore((s) => s.syncHeartRegen);
+
+  useEffect(() => {
+    syncHeartRegen();
+    const id = window.setInterval(() => syncHeartRegen(), 60_000);
+    return () => window.clearInterval(id);
+  }, [syncHeartRegen]);
 
   return (
     <>

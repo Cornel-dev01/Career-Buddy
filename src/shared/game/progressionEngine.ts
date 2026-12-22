@@ -540,14 +540,14 @@ export function buildStageProgressiveQuests(
         id: 'q-side-customize',
         title: 'Style Your Sanctuary',
         description:
-          'Visit My Profile to pick a Color Theme or check on your growing Great Horned Owl.',
+          'Visit your Character Hub to customize your flying owl, colors, or gear.',
         category: 'daily',
         target: 1,
-        progress: rewards.rewardedTaskIds.length > 0 ? 1 : 0,
+        progress: rewards.hasCustomizedCharacter ? 1 : 0,
         rewardXp: 12,
         rewardCoins: 20,
         claimed: false,
-        targetSection: 'profile',
+        targetSection: 'character',
       });
 
   return [mainQuest, sideQuest1, sideQuest2];
@@ -630,6 +630,7 @@ export function createFreshLearnerEcr(params: {
       mentorCredential: 'AI Career Mentor (A2A Guided)',
       avatarInitials: initials,
       avatarDataUrl: params.avatarDataUrl,
+      owlAppearance: { presetId: 'theme' },
       ecrCode: `ECR-2026-${codeSuffix}`,
       academicTerm: `${grade} · Career Quest Season`,
     },
@@ -723,5 +724,352 @@ export function createFreshLearnerEcr(params: {
     },
     evidenceLedger: [],
     a2aTaskHistory: [],
+  };
+}
+
+// ==================== FOCUS HEARTS & REACTIVE RPG STATS ====================
+
+export const MAX_FOCUS_HEARTS = 5;
+export const HEART_REGEN_MS = 60 * 60 * 1000; // 1 hour per heart
+export const GROUNDED_SHIELD_DURATION_MS = 2 * 60 * 60 * 1000; // 2 hours
+export const PULSE_HEART_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes
+export const MAX_FAIL_STREAK = 3;
+
+export interface HeartRecoverySnapshot {
+  hearts: number;
+  maxHearts: number;
+  heartRegenStartedAt: number | null;
+  nextHeartMs: number;
+  nextHeartLabel: string | null;
+  recoveredCount: number;
+}
+
+export function formatRegenDuration(ms: number): string {
+  const safeMs = Math.max(0, ms);
+  if (safeMs === 0) return '0m';
+  const totalMinutes = Math.ceil(safeMs / 60000);
+  if (totalMinutes < 60) {
+    return `${totalMinutes}m`;
+  }
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
+/**
+ * Pure timestamp catch-up calculation for Focus Hearts (1h per heart).
+ * Preserves partial progress across reloads and clears `heartRegenStartedAt` at full hearts.
+ */
+export function computeRecoveredHearts(
+  rewards: Pick<CareerMomentumState, 'hearts' | 'maxHearts' | 'heartRegenStartedAt'>,
+  nowMs: number = Date.now()
+): HeartRecoverySnapshot {
+  const rawMax = rewards.maxHearts;
+  const maxHearts =
+    typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax >= 1
+      ? Math.round(rawMax)
+      : MAX_FOCUS_HEARTS;
+
+  const rawHearts = rewards.hearts;
+  const currentHearts =
+    typeof rawHearts === 'number' && Number.isFinite(rawHearts)
+      ? Math.min(maxHearts, Math.max(0, Math.floor(rawHearts)))
+      : maxHearts;
+
+  if (currentHearts >= maxHearts) {
+    return {
+      hearts: maxHearts,
+      maxHearts,
+      heartRegenStartedAt: null,
+      nextHeartMs: 0,
+      nextHeartLabel: null,
+      recoveredCount: 0,
+    };
+  }
+
+  const rawStart = rewards.heartRegenStartedAt;
+  const startedAt =
+    typeof rawStart === 'number' && Number.isFinite(rawStart) && rawStart > 0
+      ? rawStart
+      : nowMs;
+
+  const elapsed = Math.max(0, nowMs - startedAt);
+  const rawRecovered = Math.floor(elapsed / HEART_REGEN_MS);
+  const nextHearts = Math.min(maxHearts, currentHearts + rawRecovered);
+  const recoveredCount = Math.max(0, nextHearts - currentHearts);
+
+  if (nextHearts >= maxHearts) {
+    return {
+      hearts: maxHearts,
+      maxHearts,
+      heartRegenStartedAt: null,
+      nextHeartMs: 0,
+      nextHeartLabel: null,
+      recoveredCount,
+    };
+  }
+
+  const nextRegenStartedAt = startedAt + recoveredCount * HEART_REGEN_MS;
+  const elapsedIntoCurrent = Math.max(0, nowMs - nextRegenStartedAt);
+  const nextHeartMs = Math.max(0, HEART_REGEN_MS - elapsedIntoCurrent);
+
+  return {
+    hearts: nextHearts,
+    maxHearts,
+    heartRegenStartedAt: nextRegenStartedAt,
+    nextHeartMs,
+    nextHeartLabel: formatRegenDuration(nextHeartMs),
+    recoveredCount,
+  };
+}
+
+export interface StatusEffectBadge {
+  id:
+    | 'grounded_shield'
+    | 'focused_flow'
+    | 'momentum'
+    | 'steady_streak'
+    | 'rattled'
+    | 'fatigued'
+    | 'foggy'
+    | 'dex_pause';
+  label: string;
+  statTag: string;
+  tone: 'buff' | 'debuff';
+  description: string;
+}
+
+export interface EffectiveStatItem {
+  key: 'atk' | 'def' | 'int' | 'dex';
+  shortLabel: 'ATK' | 'DEF' | 'INT' | 'DEX';
+  label: string;
+  baseValue: number;
+  effectiveValue: number;
+  delta: number;
+  color: string;
+}
+
+export interface EffectivePlayerStatsSnapshot {
+  stats: EffectiveStatItem[];
+  atk: EffectiveStatItem;
+  def: EffectiveStatItem;
+  int: EffectiveStatItem;
+  dex: EffectiveStatItem;
+  failStreak: number;
+  focusedFlowActive: boolean;
+  groundedShieldActive: boolean;
+  groundedShieldRemainingLabel: string | null;
+  activeBuffs: StatusEffectBadge[];
+  activeDebuffs: StatusEffectBadge[];
+  allEffects: StatusEffectBadge[];
+  summaryCopy: string;
+}
+
+/**
+ * Pure modifier engine layering RPG game-state buffs/debuffs onto derived ECR stats.
+ * NEVER mutates clinical `ecr.discovery.emotionalMapping`.
+ */
+export function computeEffectivePlayerStats(
+  ecr: ElectronicCareerRecord,
+  rewards: CareerMomentumState,
+  curriculumPercent: number,
+  nowMs: number = Date.now()
+): EffectivePlayerStatsSnapshot {
+  const { emotionalMapping } = ecr.discovery;
+
+  const baseAtk = Math.min(100, Math.max(10, emotionalMapping.confidenceLevel * 10));
+  const baseDef = Math.min(
+    100,
+    Math.max(10, (11 - emotionalMapping.anxietyLevel) * 10)
+  );
+  const baseInt = Math.min(100, Math.max(10, emotionalMapping.clarityLevel * 10));
+  const baseDex = Math.min(100, Math.max(15, curriculumPercent));
+
+  const failStreak = Math.min(
+    MAX_FAIL_STREAK,
+    Math.max(0, Math.floor(rewards.failStreak ?? 0))
+  );
+  const sessionCombo = Math.max(0, Math.floor(rewards.sessionCombo ?? 0));
+  const streakDays = Math.max(0, Math.floor(rewards.streakDays ?? 0));
+  const focusedFlowActive = Boolean(rewards.focusedFlowActive);
+  const shieldUntil = rewards.groundedShieldUntil ?? null;
+  const shieldMsLeft =
+    typeof shieldUntil === 'number' && Number.isFinite(shieldUntil)
+      ? shieldUntil - nowMs
+      : 0;
+  const groundedShieldActive = shieldMsLeft > 0;
+  const groundedShieldRemainingLabel = groundedShieldActive
+    ? formatRegenDuration(shieldMsLeft)
+    : null;
+
+  // Debuff penalties (gentle, capped at failStreak = 3)
+  const defPenalty = failStreak * 12;
+  const atkPenalty = failStreak * 8;
+  const intPenalty = failStreak * 6;
+  const dexPenalty = failStreak >= 3 ? 4 : 0;
+
+  // Buff bonuses
+  const defBuff = groundedShieldActive ? 15 : 0;
+  const atkBuff = sessionCombo >= 3 ? 10 : sessionCombo === 2 ? 5 : 0;
+  const intBuff = focusedFlowActive ? 10 : 0;
+  const dexBuff = streakDays >= 3 ? 5 : 0;
+
+  const effectiveAtk = Math.min(100, Math.max(15, baseAtk - atkPenalty + atkBuff));
+  const effectiveDef = Math.min(100, Math.max(10, baseDef - defPenalty + defBuff));
+  const effectiveInt = Math.min(100, Math.max(20, baseInt - intPenalty + intBuff));
+  const effectiveDex = Math.min(100, Math.max(15, baseDex - dexPenalty + dexBuff));
+
+  const atk: EffectiveStatItem = {
+    key: 'atk',
+    shortLabel: 'ATK',
+    label: 'Confidence (ATK)',
+    baseValue: baseAtk,
+    effectiveValue: effectiveAtk,
+    delta: effectiveAtk - baseAtk,
+    color: 'from-emerald-500 to-teal-400',
+  };
+  const def: EffectiveStatItem = {
+    key: 'def',
+    shortLabel: 'DEF',
+    label: 'Calmness (DEF)',
+    baseValue: baseDef,
+    effectiveValue: effectiveDef,
+    delta: effectiveDef - baseDef,
+    color: 'from-cyan-500 to-blue-500',
+  };
+  const int: EffectiveStatItem = {
+    key: 'int',
+    shortLabel: 'INT',
+    label: 'Clarity (INT)',
+    baseValue: baseInt,
+    effectiveValue: effectiveInt,
+    delta: effectiveInt - baseInt,
+    color: 'from-teal-500 to-cyan-500',
+  };
+  const dex: EffectiveStatItem = {
+    key: 'dex',
+    shortLabel: 'DEX',
+    label: 'Mastery (DEX)',
+    baseValue: baseDex,
+    effectiveValue: effectiveDex,
+    delta: effectiveDex - baseDex,
+    color: 'from-amber-500 to-orange-500',
+  };
+
+  const activeBuffs: StatusEffectBadge[] = [];
+  if (groundedShieldActive) {
+    activeBuffs.push({
+      id: 'grounded_shield',
+      label: 'Grounded Shield',
+      statTag: '+15 DEF',
+      tone: 'buff',
+      description: `Earned from your calm Mood Pulse Check (${groundedShieldRemainingLabel} left).`,
+    });
+  }
+  if (focusedFlowActive) {
+    activeBuffs.push({
+      id: 'focused_flow',
+      label: 'Focused Flow',
+      statTag: '+10 INT',
+      tone: 'buff',
+      description: 'Earned by scoring 100% on a module check!',
+    });
+  }
+  if (atkBuff > 0) {
+    activeBuffs.push({
+      id: 'momentum',
+      label: 'Momentum',
+      statTag: `+${atkBuff} ATK`,
+      tone: 'buff',
+      description: `Combo x${sessionCombo} streak active — keep going!`,
+    });
+  }
+  if (dexBuff > 0) {
+    activeBuffs.push({
+      id: 'steady_streak',
+      label: 'Steady Streak',
+      statTag: '+5 DEX',
+      tone: 'buff',
+      description: `${streakDays}-day steady learning rhythm.`,
+    });
+  }
+
+  const activeDebuffs: StatusEffectBadge[] = [];
+  if (failStreak > 0) {
+    const actualDefDrop = Math.max(
+      0,
+      Math.min(defPenalty, Math.min(100, baseDef + defBuff) - effectiveDef)
+    );
+    const actualAtkDrop = Math.max(
+      0,
+      Math.min(atkPenalty, Math.min(100, baseAtk + atkBuff) - effectiveAtk)
+    );
+    const actualIntDrop = Math.max(
+      0,
+      Math.min(intPenalty, Math.min(100, baseInt + intBuff) - effectiveInt)
+    );
+    const actualDexDrop = Math.max(
+      0,
+      Math.min(dexPenalty, Math.min(100, baseDex + dexBuff) - effectiveDex)
+    );
+
+    activeDebuffs.push({
+      id: 'rattled',
+      label: 'Rattled',
+      statTag: actualDefDrop > 0 ? `-${actualDefDrop} DEF` : '0 DEF',
+      tone: 'debuff',
+      description: `After ${failStreak} tough ${failStreak === 1 ? 'try' : 'tries'} — a pass or Mood Pulse eases this!`,
+    });
+    activeDebuffs.push({
+      id: 'fatigued',
+      label: 'Fatigued',
+      statTag: actualAtkDrop > 0 ? `-${actualAtkDrop} ATK` : '0 ATK',
+      tone: 'debuff',
+      description: 'Combo paused — take a breath and try again when ready.',
+    });
+    activeDebuffs.push({
+      id: 'foggy',
+      label: 'Foggy',
+      statTag: actualIntDrop > 0 ? `-${actualIntDrop} INT` : '0 INT',
+      tone: 'debuff',
+      description: 'Reviewing the Briefing or Study Guide clears the fog!',
+    });
+    if (actualDexDrop > 0) {
+      activeDebuffs.push({
+        id: 'dex_pause',
+        label: 'Rest Needed',
+        statTag: `-${actualDexDrop} DEX`,
+        tone: 'debuff',
+        description: '3 tough tries in a row — grab a break or Mood Pulse check-in.',
+      });
+    }
+  }
+
+  let summaryCopy = 'Your stats reflect your real-world growth and active buffs.';
+  if (failStreak > 0 && groundedShieldActive) {
+    summaryCopy =
+      'Grounded Shield is cushioning your Calmness while you bounce back!';
+  } else if (failStreak > 0) {
+    summaryCopy =
+      'A few tough tries lowered your stats temporarily — pass a quest (100% clears all!) or log a Mood Pulse to bounce back.';
+  } else if (activeBuffs.length > 0) {
+    summaryCopy =
+      'Awesome rhythm! Your active buffs are powering up your Owl Hero stats.';
+  }
+
+  return {
+    stats: [atk, def, int, dex],
+    atk,
+    def,
+    int,
+    dex,
+    failStreak,
+    focusedFlowActive,
+    groundedShieldActive,
+    groundedShieldRemainingLabel,
+    activeBuffs,
+    activeDebuffs,
+    allEffects: [...activeBuffs, ...activeDebuffs],
+    summaryCopy,
   };
 }

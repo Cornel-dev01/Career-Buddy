@@ -3,6 +3,7 @@ import { NavSectionId, UserRole } from '../shared/types/ecr';
 export const VALID_STAGES: NavSectionId[] = [
   'home',
   'overview',
+  'character',
   'profile',
   'discovery',
   'diagnosis',
@@ -33,6 +34,9 @@ export function parseAppPath(pathname: string): {
   }
   if (clean.startsWith('/doctor/patient/alex/')) {
     const seg = clean.replace('/doctor/patient/alex/', '') as NavSectionId;
+    if (seg === 'character') {
+      return { role: 'doctor', section: 'profile' };
+    }
     if (VALID_STAGES.includes(seg) && seg !== 'home') {
       return { role: 'doctor', section: seg };
     }
@@ -56,6 +60,7 @@ export function buildAppPath(role: UserRole, section: NavSectionId): string {
     return '/';
   }
   if (role === 'doctor') {
+    if (section === 'character') return '/doctor/patient/alex/profile';
     if (section === 'discovery') return '/doctor/patient/alex';
     if (section === 'diagnosis') return '/doctor/diagnosis';
     if (section === 'checkins') return '/doctor/check-ins';

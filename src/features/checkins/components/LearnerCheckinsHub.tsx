@@ -418,7 +418,7 @@ export const LearnerCheckinsHub: React.FC = () => {
                 {pulseSaved ? (
                   <>
                     <Check className="h-4 w-4" />
-                    <span>Pulse Check Saved!</span>
+                    <span>Pulse Saved · Grounded Shield (+15 DEF)!</span>
                   </>
                 ) : (
                   <>

@@ -99,4 +99,20 @@ export const soundEngine = {
     playTone(349.23, 0.12, 'sine', 0.04, 0);
     playTone(329.63, 0.14, 'sine', 0.035, 0.08);
   },
+
+  heartRest(enabled = true) {
+    if (!enabled) return;
+    // Soft, calm descending chime — encouraging pause, never alarming
+    playTone(392.0, 0.16, 'sine', 0.045, 0);
+    playTone(329.63, 0.18, 'sine', 0.04, 0.11);
+    playTone(261.63, 0.24, 'sine', 0.035, 0.22);
+  },
+
+  heartRestore(enabled = true) {
+    if (!enabled) return;
+    // Warm rising chord when a Focus Heart regenerates or is restored
+    playTone(392.0, 0.15, 'sine', 0.045, 0);
+    playTone(493.88, 0.17, 'sine', 0.045, 0.08);
+    playTone(587.33, 0.22, 'triangle', 0.045, 0.16);
+  },
 };

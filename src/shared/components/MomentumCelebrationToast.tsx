@@ -1,5 +1,15 @@
 import React, { useEffect } from 'react';
-import { Award, Coins, Flame, Sparkles, Star, Trophy, X } from 'lucide-react';
+import {
+  Award,
+  Coins,
+  Flame,
+  Heart,
+  HeartHandshake,
+  Sparkles,
+  Star,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
 
 export const MomentumCelebrationToast: React.FC = () => {
@@ -18,6 +28,8 @@ export const MomentumCelebrationToast: React.FC = () => {
   const badge = celebration.newlyUnlockedBadge;
   const isLevelUp = Boolean(celebration.leveledUpTo);
   const isMilestone = Boolean(badge || isLevelUp);
+  const isHeartRest = celebration.kind === 'heart_rest';
+  const isHeartRestore = celebration.kind === 'heart_restore';
 
   return (
     <div
@@ -25,20 +37,32 @@ export const MomentumCelebrationToast: React.FC = () => {
       role="status"
       aria-live="polite"
       className={`toast-pop-in pointer-events-auto absolute right-4 top-full z-50 mt-4 flex w-[calc(100vw-2rem)] max-w-md items-start justify-between gap-4 overflow-hidden rounded-2xl border bg-[var(--cb-surface)]/95 p-4 text-[var(--cb-text)] shadow-xl backdrop-blur-md transition ${
-        isMilestone
-          ? 'border-amber-400/80 dark:border-amber-400/60'
-          : 'border-teal-400/70 dark:border-teal-400/50'
+        isHeartRest
+          ? 'border-amber-400/70 dark:border-amber-400/50'
+          : isHeartRestore
+            ? 'border-emerald-400/75 dark:border-emerald-400/50'
+            : isMilestone
+              ? 'border-amber-400/80 dark:border-amber-400/60'
+              : 'border-teal-400/70 dark:border-teal-400/50'
       }`}
     >
       <div className="flex items-start gap-3">
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-xs ${
-            isMilestone
-              ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950'
-              : 'bg-gradient-to-br from-teal-500 to-cyan-500 text-white'
+            isHeartRest
+              ? 'bg-amber-500/20 text-amber-700 ring-1 ring-amber-400/40 dark:text-amber-300'
+              : isHeartRestore
+                ? 'bg-emerald-500/20 text-emerald-700 ring-1 ring-emerald-400/40 dark:text-emerald-300'
+                : isMilestone
+                  ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950'
+                  : 'bg-gradient-to-br from-teal-500 to-cyan-500 text-white'
           }`}
         >
-          {isLevelUp ? (
+          {isHeartRest ? (
+            <Heart className="h-5 w-5" />
+          ) : isHeartRestore ? (
+            <HeartHandshake className="h-5 w-5" />
+          ) : isLevelUp ? (
             <Trophy className="h-5 w-5" />
           ) : badge ? (
             <Award className="h-5 w-5" />
@@ -62,7 +86,32 @@ export const MomentumCelebrationToast: React.FC = () => {
             )}
           </div>
 
-          {badge ? (
+          {isHeartRest ? (
+            <>
+              <p className="mt-0.5 font-game text-sm font-bold text-amber-800 dark:text-amber-300">
+                -1 Focus Heart · Take a Breath
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
+                {celebration.sourceLabel}
+              </p>
+              {celebration.statusNote && (
+                <p className="mt-1 text-[11px] font-semibold text-[var(--cb-text)]">
+                  {celebration.statusNote}
+                </p>
+              )}
+            </>
+          ) : isHeartRestore ? (
+            <>
+              <p className="mt-0.5 font-game text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                {celebration.sourceLabel}
+              </p>
+              {celebration.statusNote && (
+                <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
+                  {celebration.statusNote}
+                </p>
+              )}
+            </>
+          ) : badge ? (
             <>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <p className="font-game text-sm font-bold text-amber-700 dark:text-amber-300">
@@ -81,6 +130,11 @@ export const MomentumCelebrationToast: React.FC = () => {
               <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
                 +{celebration.pointsAdded} XP from &ldquo;{celebration.sourceLabel}&rdquo;.
               </p>
+              {celebration.statusNote && (
+                <p className="mt-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  {celebration.statusNote}
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -95,6 +149,11 @@ export const MomentumCelebrationToast: React.FC = () => {
               <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
                 {celebration.sourceLabel}
               </p>
+              {celebration.statusNote && (
+                <p className="mt-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  {celebration.statusNote}
+                </p>
+              )}
             </>
           )}
         </div>
@@ -112,7 +171,13 @@ export const MomentumCelebrationToast: React.FC = () => {
       <div
         aria-hidden="true"
         className={`toast-sweep pointer-events-none absolute bottom-0 left-0 h-[2px] w-full ${
-          isMilestone ? 'bg-amber-400/80' : 'bg-teal-500/80'
+          isHeartRest
+            ? 'bg-amber-400/80'
+            : isHeartRestore
+              ? 'bg-emerald-500/80'
+              : isMilestone
+                ? 'bg-amber-400/80'
+                : 'bg-teal-500/80'
         }`}
       />
     </div>

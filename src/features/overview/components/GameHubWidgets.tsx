@@ -15,9 +15,11 @@ import {
   createInitialQuests,
   useMockStore,
 } from '../../../shared/store/mockStore';
+import { computeEffectivePlayerStats } from '../../../shared/game/progressionEngine';
+import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
 
 export const ActiveQuestBoard: React.FC = () => {
-  const { rewards, claimQuestReward, setActiveSection } = useMockStore();
+  const { rewards, activeSection, claimQuestReward, setActiveSection } = useMockStore();
   const quests = rewards.quests ?? createInitialQuests();
 
   return (
@@ -28,15 +30,15 @@ export const ActiveQuestBoard: React.FC = () => {
             <Target className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="font-game text-base font-bold uppercase tracking-wide text-slate-900">
+            <h2 className="font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
               Active Quest Board
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--cb-text-muted)]">
               Complete learning actions to unlock bonus XP and Career Coins
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10 px-3 py-1 font-game text-xs font-bold text-yellow-500">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10 px-3 py-1 font-game text-xs font-bold text-amber-600 dark:text-yellow-400">
           <Coins className="h-3.5 w-3.5" />
           {rewards.careerCoins ?? 25} Coins
         </span>
@@ -55,7 +57,7 @@ export const ActiveQuestBoard: React.FC = () => {
                   ? 'quest-pulse border-amber-400/60 bg-amber-500/10'
                   : quest.claimed
                   ? 'border-emerald-500/30 bg-emerald-500/5 opacity-80'
-                  : 'border-slate-200/80 bg-slate-50/70'
+                  : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)]'
               }`}
             >
               <div>
@@ -67,22 +69,22 @@ export const ActiveQuestBoard: React.FC = () => {
                     +{quest.rewardXp} XP · +{quest.rewardCoins}c
                   </span>
                 </div>
-                <h3 className="mt-2 font-display text-sm font-bold text-slate-900">
+                <h3 className="mt-2 font-display text-sm font-bold text-[var(--cb-text)]">
                   {quest.title}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--cb-text-muted)]">
                   {quest.description}
                 </p>
               </div>
 
               <div className="mt-4 space-y-2.5">
-                <div className="flex items-center justify-between font-game text-[11px] font-semibold text-slate-500">
+                <div className="flex items-center justify-between font-game text-[11px] font-semibold text-[var(--cb-text-muted)]">
                   <span>Progress</span>
                   <span>
                     {quest.progress}/{quest.target}
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--cb-surface-muted)]">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-teal-500 to-cyan-400 transition-all duration-500"
                     style={{ width: `${pct}%` }}
@@ -103,15 +105,21 @@ export const ActiveQuestBoard: React.FC = () => {
                     Claim Reward!
                   </button>
                 ) : (
-                  quest.targetSection && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection(quest.targetSection!)}
-                      className="w-full rounded-lg border border-slate-200 py-1.5 font-game text-xs font-semibold text-slate-700 transition hover:border-teal-400 hover:text-teal-500"
-                    >
-                      Go to Stage →
-                    </button>
-                  )
+                  quest.targetSection ? (
+                    activeSection === quest.targetSection ? (
+                      <span className="block w-full rounded-lg border border-dashed border-teal-400/50 bg-teal-500/10 py-1.5 text-center font-game text-xs font-semibold text-teal-700 dark:text-teal-300">
+                        You&apos;re here!
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection(quest.targetSection!)}
+                        className="w-full rounded-lg border border-[var(--cb-border)] py-1.5 font-game text-xs font-semibold text-[var(--cb-text)] transition hover:border-teal-400 hover:text-teal-600 dark:hover:text-teal-300"
+                      >
+                        Go to Stage →
+                      </button>
+                    )
+                  ) : null
                 )}
               </div>
             </div>
@@ -123,36 +131,20 @@ export const ActiveQuestBoard: React.FC = () => {
 };
 
 export const RpgStatsAndShop: React.FC = () => {
-  const { ecr, rewards, purchaseCosmetic, equipCosmetic } = useMockStore();
+  const { ecr, rewards, role, purchaseCosmetic, equipCosmetic } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
-  const { emotionalMapping } = ecr.discovery;
+  const effective = computeEffectivePlayerStats(
+    ecr,
+    rewards,
+    metrics.curriculumPercent
+  );
 
-  const stats = [
-    {
-      label: 'Confidence (ATK)',
-      value: emotionalMapping.confidenceLevel * 10,
-      icon: Swords,
-      color: 'from-emerald-500 to-teal-400',
-    },
-    {
-      label: 'Calmness (DEF)',
-      value: Math.max(10, (11 - emotionalMapping.anxietyLevel) * 10),
-      icon: Shield,
-      color: 'from-cyan-500 to-blue-500',
-    },
-    {
-      label: 'Clarity (INT)',
-      value: emotionalMapping.clarityLevel * 10,
-      icon: Sparkles,
-      color: 'from-teal-500 to-cyan-500',
-    },
-    {
-      label: 'Mastery (DEX)',
-      value: Math.max(15, metrics.curriculumPercent),
-      icon: Zap,
-      color: 'from-amber-500 to-orange-500',
-    },
-  ];
+  const STAT_ICONS = {
+    atk: Swords,
+    def: Shield,
+    int: Sparkles,
+    dex: Zap,
+  } as const;
 
   const unlocked = rewards.unlockedCosmetics ?? ['default'];
   const equipped = rewards.equippedCosmetic ?? 'default';
@@ -162,30 +154,83 @@ export const RpgStatsAndShop: React.FC = () => {
     <div className="grid gap-5 lg:grid-cols-2">
       {/* RPG Character Attributes */}
       <section className="hud-panel p-5 shadow-xs">
-        <h3 className="font-game text-base font-bold uppercase tracking-wide text-slate-900">
-          Player Attributes (Derived from ECR)
+        <h3 className="font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
+          Player Attributes (Live Stats)
         </h3>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Your real-world emotional &amp; learning growth powers up your character stats.
+        <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
+          {effective.summaryCopy}
         </p>
 
+        {/* Learner-only 5 Focus Hearts strip */}
+        {role !== 'doctor' && (
+          <div className="mt-3">
+            <FocusHeartsBadge variant="bar" />
+          </div>
+        )}
+
+        {/* Active Buff & Debuff Status Pills */}
+        {effective.allEffects.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Active status effects">
+            {effective.allEffects.map((fx) => (
+              <span
+                key={fx.id}
+                title={fx.description}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                  fx.tone === 'buff'
+                    ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'border-amber-400/55 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                <span>{fx.label}</span>
+                <span className="font-game text-[10px] opacity-90">{fx.statTag}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
         <div className="mt-4 space-y-3.5">
-          {stats.map((st) => {
-            const Icon = st.icon;
+          {effective.stats.map((st) => {
+            const Icon = STAT_ICONS[st.key];
             return (
-              <div key={st.label} className="space-y-1">
+              <div
+                key={st.label}
+                className="space-y-1"
+                title={`Base ${st.baseValue} → Live ${st.effectiveValue}`}
+              >
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="flex items-center gap-2 text-slate-700">
-                    <Icon className="h-3.5 w-3.5 text-teal-500" />
+                  <span className="flex items-center gap-2 text-[var(--cb-text)]">
+                    <Icon className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
                     {st.label}
                   </span>
-                  <span className="font-game font-bold text-teal-500">{st.value}/100</span>
+                  <span className="flex items-center gap-1.5 font-game font-bold">
+                    <span className="text-teal-700 dark:text-teal-300">
+                      {st.effectiveValue}/100
+                    </span>
+                    {st.delta !== 0 && (
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+                          st.delta > 0
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                        }`}
+                      >
+                        {st.delta > 0 ? `+${st.delta}` : st.delta}
+                      </span>
+                    )}
+                  </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--cb-surface-muted)]">
                   <div
                     className={`h-full rounded-full bg-gradient-to-r ${st.color} transition-all duration-500`}
-                    style={{ width: `${Math.min(100, st.value)}%` }}
+                    style={{ width: `${Math.min(100, st.effectiveValue)}%` }}
                   />
+                  {st.delta !== 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 bottom-0 w-0.5 bg-[var(--cb-text)]/45"
+                      style={{ left: `${Math.min(99, Math.max(1, st.baseValue))}%` }}
+                    />
+                  )}
                 </div>
               </div>
             );
@@ -197,15 +242,15 @@ export const RpgStatsAndShop: React.FC = () => {
       <section className="hud-panel p-5 shadow-xs">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="flex items-center gap-2 font-game text-base font-bold uppercase tracking-wide text-slate-900">
-              <Palette className="h-4 w-4 text-cyan-400" />
+            <h3 className="flex items-center gap-2 font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
+              <Palette className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
               3D Companion Gear Shop
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Unlock &amp; equip 3D accessories on Dr. Hoot in your sidebar.
+            <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
+              Unlock &amp; equip 3D accessories on your Aero-Owl companion.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-yellow-500/15 px-2.5 py-1 font-game text-xs font-bold text-yellow-500">
+          <span className="inline-flex items-center gap-1 rounded-full bg-yellow-500/15 px-2.5 py-1 font-game text-xs font-bold text-amber-600 dark:text-yellow-400">
             <Coins className="h-3.5 w-3.5" />
             {coins}
           </span>
@@ -223,12 +268,12 @@ export const RpgStatsAndShop: React.FC = () => {
                 className={`flex flex-col justify-between rounded-xl border p-3 ${
                   isEquipped
                     ? 'border-teal-400 bg-teal-500/10'
-                    : 'border-slate-200/80 bg-slate-50/70'
+                    : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-xs font-bold text-slate-900">
+                    <span className="font-display text-xs font-bold text-[var(--cb-text)]">
                       {item.name}
                     </span>
                     <span
@@ -236,19 +281,19 @@ export const RpgStatsAndShop: React.FC = () => {
                       style={{ backgroundColor: item.accent }}
                     />
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-500">{item.description}</p>
+                  <p className="mt-1 text-[11px] text-[var(--cb-text-muted)]">{item.description}</p>
                 </div>
 
                 <div className="mt-3">
                   {isEquipped ? (
-                    <span className="block w-full rounded-lg bg-teal-500/20 py-1 text-center font-game text-[11px] font-bold text-teal-400">
+                    <span className="block w-full rounded-lg bg-teal-500/20 py-1 text-center font-game text-[11px] font-bold text-teal-700 dark:text-teal-300">
                       Equipped
                     </span>
                   ) : isUnlocked ? (
                     <button
                       type="button"
                       onClick={() => equipCosmetic(item.id)}
-                      className="w-full rounded-lg border border-teal-400/50 py-1 font-game text-[11px] font-bold text-teal-400 transition hover:bg-teal-500/15"
+                      className="w-full rounded-lg border border-teal-400/50 py-1 font-game text-[11px] font-bold text-teal-700 transition hover:bg-teal-500/15 dark:text-teal-300"
                     >
                       Equip
                     </button>
@@ -260,7 +305,7 @@ export const RpgStatsAndShop: React.FC = () => {
                       className={`w-full rounded-lg py-1 font-game text-[11px] font-bold transition ${
                         canAfford
                           ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                          : 'cursor-not-allowed bg-slate-200 text-slate-400'
+                          : 'cursor-not-allowed bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)] opacity-70'
                       }`}
                     >
                       Unlock · {item.cost} Coins

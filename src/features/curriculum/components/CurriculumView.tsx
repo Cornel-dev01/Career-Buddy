@@ -24,6 +24,7 @@ import {
 import { computeEcrMetrics, useMockStore } from '../../../shared/store/mockStore';
 import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
+import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
 import { SubjectAdvisorWidget } from './SubjectAdvisorWidget';
 import { MoodleCourseWorkspace } from './MoodleCourseWorkspace';
 import { LivingRoadmapTimeline } from './LivingRoadmapTimeline';
@@ -42,11 +43,17 @@ const SkillAcademyWorld3D = React.lazy(() => import('./SkillAcademyWorld3D'));
 type CurriculumTab = 'sky' | 'workspace' | 'roadmap' | 'advisor';
 
 export const CurriculumView: React.FC = () => {
-  const { ecr, rewards, role, resetCount, setActiveIsland } = useMockStore();
+  const { ecr, rewards, role, resetCount, setActiveIsland, syncHeartRegen } = useMockStore();
   const { curriculum, diagnosis } = ecr;
   const metrics = computeEcrMetrics(ecr);
   const unlocks = computeStageUnlocks(ecr, rewards, role);
   const modules = curriculum.growthPlanModules;
+
+  useEffect(() => {
+    if (role !== 'doctor') {
+      syncHeartRegen();
+    }
+  }, [role, syncHeartRegen]);
 
   // Learners default to Sky Academy (Play); Career Doctors default to clean Course List oversight
   const [activeTab, setActiveTab] = useState<CurriculumTab>(() =>
@@ -232,10 +239,12 @@ export const CurriculumView: React.FC = () => {
                 Stage 3 · Skill Academy
               </span>
               <StatusBadge status={curriculum.status} />
-              {role === 'doctor' && (
+              {role === 'doctor' ? (
                 <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-200">
                   Doctor Oversight View
                 </span>
+              ) : (
+                <FocusHeartsBadge variant="compact" />
               )}
             </div>
             <h1 className="mt-2 font-display text-2xl font-bold text-[var(--cb-text)]">
@@ -369,6 +378,7 @@ export const CurriculumView: React.FC = () => {
               sessionTrailIds={sessionTrailIds}
               nextQuestModuleId={nextQuestModuleId}
               soundEnabled={rewards.soundEnabled ?? true}
+              owlAppearance={ecr.learner.owlAppearance}
               onArriveAtIsland={handleArriveAtIsland}
               onLockedIslandClick={handleLockedIsland}
             />
@@ -377,7 +387,7 @@ export const CurriculumView: React.FC = () => {
               {/* Lazy-loaded Three.js 3D Sky Archipelago */}
               <Suspense
                 fallback={
-                  <div className="flex h-[460px] w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-sky-950 via-slate-900 to-teal-950 text-white sm:h-[520px] lg:h-[560px]">
+                  <div className="flex h-[500px] w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-sky-950 via-slate-900 to-teal-950 text-white sm:h-[580px] lg:h-[640px]">
                     <div className="h-10 w-10 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
                     <p className="font-display text-sm font-bold text-teal-100">
                       Spreading your Great Horned Owl’s wings...
@@ -390,6 +400,7 @@ export const CurriculumView: React.FC = () => {
                   activeModuleId={activeModuleId}
                   quarterUnlocks={unlocks.quarterUnlocks}
                   equippedCosmetic={rewards.equippedCosmetic}
+                  owlAppearance={ecr.learner.owlAppearance}
                   level={rewards.level}
                   soundEnabled={rewards.soundEnabled ?? true}
                   isQuestDrawerOpen={questDrawerOpen}
@@ -406,6 +417,7 @@ export const CurriculumView: React.FC = () => {
                       sessionTrailIds={sessionTrailIds}
                       nextQuestModuleId={nextQuestModuleId}
                       soundEnabled={rewards.soundEnabled ?? true}
+                      owlAppearance={ecr.learner.owlAppearance}
                       onArriveAtIsland={handleArriveAtIsland}
                       onLockedIslandClick={handleLockedIsland}
                     />
@@ -437,6 +449,13 @@ export const CurriculumView: React.FC = () => {
                     <span>Flight Pad</span>
                   </button>
                 </div>
+
+                {/* Learner-only Focus Hearts stacked cleanly under companion pill */}
+                {role !== 'doctor' && (
+                  <div className="pointer-events-auto self-start">
+                    <FocusHeartsBadge variant="compact" surface="dark-hud" />
+                  </div>
+                )}
 
                 {/* Friendly Locked-Quarter Cloud Barrier Hint */}
                 {lockedNotice && (

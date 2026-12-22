@@ -159,16 +159,26 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
           {role === 'learner' && (
             <>
-              <div
-                className="flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1.5 font-game text-xs font-bold text-cyan-400 sm:px-3"
-                title={levelInfo.title}
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setActiveSection('character');
+                }}
+                aria-label={`Open Character Hub (Level ${levelInfo.level})`}
+                title={`${levelInfo.title} · Open Character Hub`}
+                className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 font-game text-xs font-bold transition sm:px-3 ${
+                  activeSection === 'character'
+                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-600 ring-2 ring-cyan-400/35 dark:text-cyan-300'
+                    : 'border-cyan-400/30 bg-cyan-500/10 text-cyan-600 hover:border-cyan-400 hover:bg-cyan-500/20 dark:text-cyan-400'
+                }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Lv {levelInfo.level}</span>
-                <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
+                <span className="hidden text-[11px] font-medium opacity-80 sm:inline">
                   · {levelInfo.isMaxLevel ? 'MAX' : `${levelInfo.percent}%`}
                 </span>
-              </div>
+              </button>
               <div
                 className="flex items-center gap-1.5 rounded-xl border border-yellow-400/30 bg-yellow-500/10 px-2.5 py-1.5 font-game text-xs font-bold text-yellow-400 sm:px-3"
                 title="Career Coins"

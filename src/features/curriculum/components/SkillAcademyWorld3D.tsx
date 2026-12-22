@@ -2,7 +2,15 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { QuarterId } from '../../../shared/game/progressionEngine';
-import type { CompanionCosmeticId, LearningModule } from '../../../shared/types/ecr';
+import type {
+  AeroOwlAppearance,
+  CompanionCosmeticId,
+  LearningModule,
+} from '../../../shared/types/ecr';
+import {
+  getAeroOwlPaletteKey,
+  resolveAeroOwlColors,
+} from '../../../shared/game/aeroOwlPalette';
 import { ThreeCanvasBase } from '../../../shared/components/three/ThreeCanvasBase';
 import {
   attachCosmeticToOwl,
@@ -40,6 +48,7 @@ export interface SkillAcademyWorld3DProps {
   activeModuleId: string;
   quarterUnlocks: Record<QuarterId, { unlocked: boolean; reason: string }>;
   equippedCosmetic: CompanionCosmeticId;
+  owlAppearance?: AeroOwlAppearance;
   level: number;
   soundEnabled: boolean;
   isQuestDrawerOpen: boolean;
@@ -375,6 +384,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
   activeModuleId,
   quarterUnlocks,
   equippedCosmetic,
+  owlAppearance,
   level,
   soundEnabled,
   isQuestDrawerOpen,
@@ -390,6 +400,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
     activeModuleId,
     quarterUnlocks,
     equippedCosmetic,
+    owlAppearance,
     level,
     soundEnabled,
     isQuestDrawerOpen,
@@ -404,6 +415,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
     activeModuleId,
     quarterUnlocks,
     equippedCosmetic,
+    owlAppearance,
     level,
     soundEnabled,
     isQuestDrawerOpen,
@@ -1551,16 +1563,15 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
       scene.add(owlAnchor);
 
       let owlRig: FlyingOwlRig = createFlyingOwlRig(maxAniso, currentPhase);
-      owlRig.setAccentColor(palette.primaryHex, palette.accentHex);
       owlRig.setThemeLighting(
         palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
       );
       owlAnchor.add(owlRig.root);
       let disposeCosmetic = attachCosmeticToOwl(owlRig, currentCosmetic);
 
-      // Dual Luminous Wingtip Slipstream Ribbons (Electric Cyan + Warm Gold!)
+      // Dual Luminous Wingtip Slipstream Ribbons (synced to custom owl palette or theme!)
       const RIBBON_SEGS = 28;
-      const createSlipstreamLine = (hex: number) => {
+      const createSlipstreamLine = (hex: string | number) => {
         const positions = new Float32Array(RIBBON_SEGS * 3);
         const geo = trackGeo(new THREE.BufferGeometry());
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -1578,10 +1589,36 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         scene.add(line);
         return { line, geo, mat, positions };
       };
-      const leftCyanTrail = createSlipstreamLine(0x38bdf8);
-      const rightCyanTrail = createSlipstreamLine(0x38bdf8);
-      const leftGoldTrail = createSlipstreamLine(0xfbbf24);
-      const rightGoldTrail = createSlipstreamLine(0xfbbf24);
+      const initialOwlColors = resolveAeroOwlColors(
+        liveRef.current.owlAppearance,
+        palette
+      );
+      const leftCyanTrail = createSlipstreamLine(initialOwlColors.trailPrimary);
+      const rightCyanTrail = createSlipstreamLine(initialOwlColors.trailPrimary);
+      const leftGoldTrail = createSlipstreamLine(initialOwlColors.trailSecondary);
+      const rightGoldTrail = createSlipstreamLine(initialOwlColors.trailSecondary);
+      let lastOwlPaletteKey = getAeroOwlPaletteKey(initialOwlColors);
+
+      const applyOwlAppearanceToRig = (force = false) => {
+        const resolved = resolveAeroOwlColors(
+          liveRef.current.owlAppearance,
+          palette
+        );
+        const nextKey = getAeroOwlPaletteKey(resolved);
+        if (!force && nextKey === lastOwlPaletteKey) return;
+        lastOwlPaletteKey = nextKey;
+        owlRig.setCustomPalette({
+          body: resolved.body,
+          wingtips: resolved.wingtips,
+          accent: resolved.accent,
+          coreGlow: resolved.coreGlow,
+        });
+        leftCyanTrail.mat.color.set(resolved.trailPrimary);
+        rightCyanTrail.mat.color.set(resolved.trailPrimary);
+        leftGoldTrail.mat.color.set(resolved.trailSecondary);
+        rightGoldTrail.mat.color.set(resolved.trailSecondary);
+      };
+      applyOwlAppearanceToRig(true);
 
       const resetSlipstreamTrails = (pos: THREE.Vector3) => {
         [leftCyanTrail, rightCyanTrail, leftGoldTrail, rightGoldTrail].forEach(
@@ -1886,7 +1923,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         );
         cloudPuffMat.opacity = palette.isDark ? 0.62 : 0.9;
 
-        owlRig.setAccentColor(palette.primaryHex, palette.accentHex);
+        applyOwlAppearanceToRig(true);
         owlRig.setThemeLighting(
           palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
         );
@@ -2033,13 +2070,15 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           owlAnchor.remove(owlRig.root);
           owlRig.dispose();
           owlRig = createFlyingOwlRig(maxAniso, currentPhase);
-          owlRig.setAccentColor(palette.primaryHex, palette.accentHex);
           owlRig.setThemeLighting(
             palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
           );
           owlAnchor.add(owlRig.root);
           disposeCosmetic = attachCosmeticToOwl(owlRig, currentCosmetic);
+          applyOwlAppearanceToRig(true);
         }
+
+        applyOwlAppearanceToRig(false);
 
         if (liveRef.current.equippedCosmetic !== currentCosmetic) {
           currentCosmetic = liveRef.current.equippedCosmetic;
