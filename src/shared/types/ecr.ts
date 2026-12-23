@@ -37,6 +37,12 @@ export type HeroAvatarEmblemId =
   | 'bio_leaf'
   | 'rocket_wing';
 
+export type OwlSpeciesId = 'great_horned' | 'barn_owl';
+
+export type OwlModuleStyleId = 'standard' | 'thruster' | 'sonar_dish';
+
+export type OwlWingPatternId = 'barred' | 'minimal' | 'stealth_edge';
+
 export type AeroOwlColorPresetId =
   | 'theme'
   | 'azure_sky'
@@ -45,7 +51,12 @@ export type AeroOwlColorPresetId =
   | 'nebula_glow'
   | 'arctic_frost'
   | 'sunset_drift'
-  | 'midnight_plum';
+  | 'midnight_plum'
+  | 'moonlight_silver'
+  | 'phantom_stealth'
+  | 'amber_ghost'
+  | 'frost_recon'
+  | 'night_specter';
 
 export interface AeroOwlCustomColors {
   body?: string;
@@ -57,8 +68,12 @@ export interface AeroOwlCustomColors {
 }
 
 export interface AeroOwlAppearance {
+  species?: OwlSpeciesId;
   presetId: AeroOwlColorPresetId;
   customColors?: AeroOwlCustomColors;
+  naturalMode?: boolean;
+  moduleStyle?: OwlModuleStyleId;
+  wingPattern?: OwlWingPatternId;
 }
 
 export interface LearnerProfile {
@@ -525,6 +540,7 @@ export interface AppearancePreferences {
 
 export interface OnboardingState {
   hasCompletedLearnerTour: boolean;
+  hasCompletedCharacterTour: boolean;
   seenViewHints: string[];
   hintsEnabled: boolean;
 }

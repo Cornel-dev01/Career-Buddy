@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Heart, HeartHandshake, Sparkles } from 'lucide-react';
 import { computeRecoveredHearts } from '../game/progressionEngine';
+import { getHeartRegenMs } from '../game/aeroOwlPalette';
 import { useMockStore } from '../store/mockStore';
 
 interface FocusHeartsBadgeProps {
@@ -20,15 +21,17 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
 }) => {
   const rewards = useMockStore((s) => s.rewards);
   const role = useMockStore((s) => s.role);
+  const species = useMockStore((s) => s.ecr.learner.owlAppearance?.species);
   const syncHeartRegen = useMockStore((s) => s.syncHeartRegen);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const regenMs = getHeartRegenMs(species);
 
-  const recovered = computeRecoveredHearts(rewards, nowMs);
+  const recovered = computeRecoveredHearts(rewards, nowMs, regenMs);
   const isFull = recovered.hearts >= recovered.maxHearts;
 
   useEffect(() => {
     setNowMs(Date.now());
-  }, [rewards.hearts, rewards.heartRegenStartedAt]);
+  }, [rewards.hearts, rewards.heartRegenStartedAt, species]);
 
   useEffect(() => {
     if (role === 'doctor') return;
@@ -42,7 +45,12 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
     const id = window.setInterval(() => {
       const tick = Date.now();
       setNowMs(tick);
-      const check = computeRecoveredHearts(useMockStore.getState().rewards, tick);
+      const st = useMockStore.getState();
+      const check = computeRecoveredHearts(
+        st.rewards,
+        tick,
+        getHeartRegenMs(st.ecr.learner.owlAppearance?.species)
+      );
       if (check.recoveredCount > 0) {
         syncHeartRegen(tick);
       }
@@ -58,16 +66,16 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
   const statusText = isFull
     ? 'Full Focus'
     : recovered.hearts === 0
-      ? `Resting · Next ♥ ${recovered.nextHeartLabel ?? '1h'}`
-      : `Next ♥ ${recovered.nextHeartLabel ?? '1h'}`;
+      ? `Resting · Next ♥ ${recovered.nextHeartLabel ?? recovered.regenIntervalLabel}`
+      : `Next ♥ ${recovered.nextHeartLabel ?? recovered.regenIntervalLabel}`;
 
   if (variant === 'compact') {
     return (
       <div
         title={
           isFull
-            ? 'All 5 Focus Hearts full! Passing quests costs 0 hearts.'
-            : `${recovered.hearts}/${recovered.maxHearts} Focus Hearts · Regenerates 1 heart every hour.`
+            ? `All 5 Focus Hearts full! Recharges 1 heart every ${recovered.regenIntervalLabel}.`
+            : `${recovered.hearts}/${recovered.maxHearts} Focus Hearts · Regenerates 1 heart every ${recovered.regenIntervalLabel}.`
         }
         aria-label={`${recovered.hearts} of ${recovered.maxHearts} Focus Hearts. ${statusText}`}
         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
@@ -112,7 +120,7 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
                   : 'text-[var(--cb-text-muted)]'
             }`}
           >
-            · Next ♥ {recovered.nextHeartLabel ?? '1h'}
+            · Next ♥ {recovered.nextHeartLabel ?? recovered.regenIntervalLabel}
           </span>
         )}
       </div>
@@ -157,11 +165,11 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
         {isFull ? (
           <>
             <Sparkles className="h-3 w-3" />
-            <span>Full Focus · 1h / ♥</span>
+            <span>Full Focus · {recovered.regenIntervalLabel} / ♥</span>
           </>
         ) : (
           <span>
-            Next ♥ {recovered.nextHeartLabel ?? '1h'} · 1h / heart
+            Next ♥ {recovered.nextHeartLabel ?? recovered.regenIntervalLabel} · {recovered.regenIntervalLabel} / heart
           </span>
         )}
       </span>

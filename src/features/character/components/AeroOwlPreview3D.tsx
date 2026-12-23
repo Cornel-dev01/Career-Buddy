@@ -3,11 +3,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ThreeCanvasBase } from '../../../shared/components/three/ThreeCanvasBase';
 import {
-  attachCosmeticToOwl,
-  createFlyingOwlRig,
-  type FlyingOwlRig,
-} from '../../../shared/components/three/owlCharacterBuilders';
-import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
+  createOwlBySpecies,
+  type CharacterHubOwlMode,
+} from '../three/characterHubOwl';
 import { readThemePalette } from '../../../shared/theme/readThemePalette';
 import { getColorTheme } from '../../../shared/theme/themes';
 import {
@@ -27,6 +25,7 @@ interface AeroOwlPreview3DProps {
   owlAppearance?: AeroOwlAppearance;
   colorThemeId?: string;
   pose: AeroOwlPreviewPose;
+  naturalFeatherMode?: boolean;
   reducedMotion?: boolean;
   className?: string;
 }
@@ -36,7 +35,8 @@ const AeroOwl2DFallback: React.FC<{
   cosmeticId: CompanionCosmeticId;
   pose: AeroOwlPreviewPose;
   isDark: boolean;
-}> = ({ colors, cosmeticId, pose, isDark }) => {
+  isBarnOwl?: boolean;
+}> = ({ colors, cosmeticId, pose, isDark, isBarnOwl = false }) => {
   const wingSpread = pose === 'perch' ? 0.55 : pose === 'glide' ? 1.15 : 0.96;
   const bodyRotate = pose === 'glide' ? -8 : pose === 'hover' ? -2 : 0;
 
@@ -217,36 +217,57 @@ const AeroOwl2DFallback: React.FC<{
           strokeWidth="2"
         />
 
-        {/* Ear Tufts */}
-        <polygon points="108,74 96,50 118,68" fill={colors.body} />
-        <polygon points="152,74 164,50 142,68" fill={colors.body} />
-        <polygon points="106,70 98,53 114,67" fill={colors.accent} />
-        <polygon points="154,70 162,53 146,67" fill={colors.accent} />
+        {isBarnOwl ? (
+          <>
+            {/* Barn Owl: Smooth Tuftless Crown + Iconic Heart-Shaped Facial Disc */}
+            <ellipse cx="130" cy="83" rx="28" ry="26" fill={colors.body} />
+            <path
+              d="M 130 105 C 102 98 98 70 112 62 C 122 57 128 65 130 72 C 132 65 138 57 148 62 C 162 70 158 98 130 105 Z"
+              fill="#faf7f2"
+              stroke="#1e293b"
+              strokeWidth="2.8"
+            />
+            {/* Deep obsidian eyes with subtle sonar ring */}
+            <circle cx="118" cy="82" r="5.5" fill="#0f172a" stroke={colors.coreGlow} strokeWidth="1.6" />
+            <circle cx="142" cy="82" r="5.5" fill="#0f172a" stroke={colors.coreGlow} strokeWidth="1.6" />
+            <circle cx="116.5" cy="80.5" r="1.4" fill="#ffffff" />
+            <circle cx="140.5" cy="80.5" r="1.4" fill="#ffffff" />
+            <polygon points="126,88 134,88 130,97" fill="#94a3b8" />
+          </>
+        ) : (
+          <>
+            {/* Great Horned Owl: Ear Tufts + Round Discs + Amber Eyes */}
+            <polygon points="108,74 96,50 118,68" fill={colors.body} />
+            <polygon points="152,74 164,50 142,68" fill={colors.body} />
+            <polygon points="106,70 98,53 114,67" fill={colors.accent} />
+            <polygon points="154,70 162,53 146,67" fill={colors.accent} />
 
-        {/* Head */}
-        <ellipse cx="130" cy="84" rx="30" ry="25" fill={colors.body} />
-        {/* Facial Discs */}
-        <circle cx="117" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
-        <circle cx="143" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
-        {/* V-brow */}
-        <path
-          d="M 105 70 L 130 82 L 155 70"
-          fill="none"
-          stroke={colors.accent}
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Eyes */}
-        <circle cx="117" cy="84" r="6.2" fill="#f59e0b" />
-        <circle cx="143" cy="84" r="6.2" fill="#f59e0b" />
-        <circle cx="117" cy="84" r="3.6" fill="#0f172a" />
-        <circle cx="143" cy="84" r="3.6" fill="#0f172a" />
-        <circle cx="115.2" cy="82.2" r="1.4" fill="#ffffff" />
-        <circle cx="141.2" cy="82.2" r="1.4" fill="#ffffff" />
+            {/* Head */}
+            <ellipse cx="130" cy="84" rx="30" ry="25" fill={colors.body} />
+            {/* Facial Discs */}
+            <circle cx="117" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
+            <circle cx="143" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
+            {/* V-brow */}
+            <path
+              d="M 105 70 L 130 82 L 155 70"
+              fill="none"
+              stroke={colors.accent}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Eyes */}
+            <circle cx="117" cy="84" r="6.2" fill="#f59e0b" />
+            <circle cx="143" cy="84" r="6.2" fill="#f59e0b" />
+            <circle cx="117" cy="84" r="3.6" fill="#0f172a" />
+            <circle cx="143" cy="84" r="3.6" fill="#0f172a" />
+            <circle cx="115.2" cy="82.2" r="1.4" fill="#ffffff" />
+            <circle cx="141.2" cy="82.2" r="1.4" fill="#ffffff" />
 
-        {/* Beak */}
-        <polygon points="124,90 136,90 130,101" fill="#f59e0b" />
+            {/* Beak */}
+            <polygon points="124,90 136,90 130,101" fill="#f59e0b" />
+          </>
+        )}
 
         {/* Talons */}
         <path d="M 118 167 L 118 175 M 114 174 L 122 174" stroke="#f59e0b" strokeWidth="3.2" strokeLinecap="round" />
@@ -300,6 +321,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
   owlAppearance,
   colorThemeId,
   pose,
+  naturalFeatherMode = false,
   reducedMotion = false,
   className = '',
 }) => {
@@ -319,17 +341,19 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
     cosmeticId,
     owlAppearance,
     pose,
+    naturalFeatherMode,
   });
   liveRef.current = {
     level,
     cosmeticId,
     owlAppearance,
     pose,
+    naturalFeatherMode,
   };
 
   useEffect(() => {
-    liveRef.current = { level, cosmeticId, owlAppearance, pose };
-  }, [level, cosmeticId, owlAppearance, pose]);
+    liveRef.current = { level, cosmeticId, owlAppearance, pose, naturalFeatherMode };
+  }, [level, cosmeticId, owlAppearance, pose, naturalFeatherMode]);
 
   const handleMount = useCallback(
     ({
@@ -376,7 +400,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       scene.add(rimLight);
 
       // Subtle glowing studio pedestal ring beneath the owl
-      const pedGeo = new THREE.RingGeometry(1.15, 1.42, 48);
+      const pedGeo = new THREE.RingGeometry(1.15, 1.45, 48);
       const pedMat = new THREE.MeshBasicMaterial({
         color: palette.accentHex,
         transparent: true,
@@ -385,28 +409,21 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       });
       const pedRing = new THREE.Mesh(pedGeo, pedMat);
       pedRing.rotation.x = -Math.PI * 0.5;
-      pedRing.position.set(0, -0.35, 0);
+      pedRing.position.set(0, -1.16, 0);
       scene.add(pedRing);
 
-      // Soft wooden perch bar visible in Perch pose (top touches talons across phases 0..5)
+      // Wooden perch branch positioned so top sits at y = -0.85, z = 0.17 relative to owl origin
       const perchRadius = 0.11;
-      const getPerchY = (phaseIdx: number) => {
-        const rigScale = 1.08 + Math.max(0, Math.min(5, phaseIdx)) * 0.045;
-        const talonBottomY = 0.05 + 0.204 * rigScale;
-        return talonBottomY - perchRadius + 0.02;
-      };
-      const perchGeo = new THREE.CylinderGeometry(perchRadius, 0.13, 2.2, 16);
+      const perchGeo = new THREE.CylinderGeometry(perchRadius, 0.13, 2.4, 16);
       const perchMat = new THREE.MeshStandardMaterial({
         color: 0x6b4f35,
         roughness: 0.85,
+        transparent: true,
+        opacity: liveRef.current.pose === 'perch' ? 1 : 0,
       });
       const perchBar = new THREE.Mesh(perchGeo, perchMat);
       perchBar.rotation.z = Math.PI * 0.5;
-      perchBar.position.set(
-        0,
-        getPerchY(getOwlGrowthPhase(liveRef.current.level).num - 1),
-        0.08
-      );
+      perchBar.position.set(0, 0.05 - 0.85 - perchRadius + 0.015, 0.17);
       perchBar.visible = liveRef.current.pose === 'perch';
       scene.add(perchBar);
 
@@ -429,17 +446,29 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         return { geo, mat, positions, line };
       };
 
-      const maxAniso = renderer.capabilities.getMaxAnisotropy();
-      let currentPhase = getOwlGrowthPhase(liveRef.current.level).num - 1;
-      let currentCosmetic = liveRef.current.cosmeticId;
-
       const owlAnchor = new THREE.Group();
-      owlAnchor.position.set(0, 0.15, 0);
+      owlAnchor.position.set(0, 0.05, 0);
       scene.add(owlAnchor);
 
-      let owlRig: FlyingOwlRig = createFlyingOwlRig(maxAniso, currentPhase);
-      owlAnchor.add(owlRig.root);
-      let disposeCosmetic = attachCosmeticToOwl(owlRig, currentCosmetic);
+      let currentSpecies = liveRef.current.owlAppearance?.species ?? 'great_horned';
+      let owl = createOwlBySpecies(currentSpecies);
+      owlAnchor.add(owl.object);
+
+      const mapPoseToMode = (p: AeroOwlPreviewPose): CharacterHubOwlMode =>
+        p === 'glide' ? 'glide' : p === 'perch' ? 'perch' : 'fly';
+
+      let currentCosmetic = liveRef.current.cosmeticId;
+      let currentNatural = liveRef.current.naturalFeatherMode;
+      let currentMode = mapPoseToMode(liveRef.current.pose);
+
+      owl.setMode(currentMode);
+      owl.setCosmetic(currentCosmetic);
+      owl.setNatural(currentNatural);
+      owl.setModuleStyle?.(liveRef.current.owlAppearance?.moduleStyle ?? 'standard');
+      owl.setWingPattern?.(
+        liveRef.current.owlAppearance?.wingPattern ??
+          (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+      );
 
       const initialColors = resolveAeroOwlColors(
         liveRef.current.owlAppearance,
@@ -449,44 +478,64 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       const rightPrimaryTrail = makeTrail(initialColors.trailPrimary);
       const leftSecondaryTrail = makeTrail(initialColors.trailSecondary);
       const rightSecondaryTrail = makeTrail(initialColors.trailSecondary);
-      let lastPaletteKey = getAeroOwlPaletteKey(initialColors);
+      let lastPaletteKey = getAeroOwlPaletteKey(
+        initialColors,
+        currentNatural,
+        liveRef.current.owlAppearance
+      );
 
       const applyOwlPalette = (force = false) => {
-        const resolved = resolveAeroOwlColors(
-          liveRef.current.owlAppearance,
-          palette
+        const app = liveRef.current.owlAppearance;
+        const resolved = resolveAeroOwlColors(app, palette);
+        const nextKey = getAeroOwlPaletteKey(
+          resolved,
+          liveRef.current.naturalFeatherMode,
+          app
         );
-        const nextKey = getAeroOwlPaletteKey(resolved);
         if (!force && nextKey === lastPaletteKey) return;
         lastPaletteKey = nextKey;
-        owlRig.setCustomPalette({
-          body: resolved.body,
-          wingtips: resolved.wingtips,
-          accent: resolved.accent,
-          coreGlow: resolved.coreGlow,
-        });
-        leftPrimaryTrail.mat.color.set(resolved.trailPrimary);
-        rightPrimaryTrail.mat.color.set(resolved.trailPrimary);
-        leftSecondaryTrail.mat.color.set(resolved.trailSecondary);
-        rightSecondaryTrail.mat.color.set(resolved.trailSecondary);
+        owl.setModuleStyle?.(app?.moduleStyle ?? 'standard');
+        owl.setWingPattern?.(
+          app?.wingPattern ?? (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+        );
+        if (!liveRef.current.naturalFeatherMode) {
+          owl.setCustomPalette({
+            body: resolved.body,
+            wingtips: resolved.wingtips,
+            accent: resolved.accent,
+            coreGlow: resolved.coreGlow,
+          });
+        }
+        leftPrimaryTrail.mat.color.set(
+          liveRef.current.naturalFeatherMode ? '#f5d08a' : resolved.trailPrimary
+        );
+        rightPrimaryTrail.mat.color.set(
+          liveRef.current.naturalFeatherMode ? '#f5d08a' : resolved.trailPrimary
+        );
+        leftSecondaryTrail.mat.color.set(
+          liveRef.current.naturalFeatherMode ? '#e6b87c' : resolved.trailSecondary
+        );
+        rightSecondaryTrail.mat.color.set(
+          liveRef.current.naturalFeatherMode ? '#e6b87c' : resolved.trailSecondary
+        );
       };
 
       applyOwlPalette(true);
-      owlRig.setThemeLighting(
+      owl.setThemeLighting(
         palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
       );
 
       // OrbitControls for drag/spin viewing
       camera.fov = 42;
       camera.updateProjectionMatrix();
-      camera.position.set(3.2, 2.55, 6.4);
+      camera.position.set(2.4, 1.3, 5.2);
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
       controls.enablePan = false;
-      controls.minDistance = 3.2;
-      controls.maxDistance = 9.5;
-      controls.target.set(0, 1.15, 0);
+      controls.minDistance = 2.6;
+      controls.maxDistance = 9.0;
+      controls.target.set(0, 0.05, 0.1);
       controls.update();
 
       const applyTheme = () => {
@@ -498,7 +547,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         rimLight.color.set(palette.accentHex);
         pedMat.color.set(palette.accentHex);
         renderer.toneMappingExposure = palette.isDark ? 1.08 : 1.12;
-        owlRig.setThemeLighting(
+        owl.setThemeLighting(
           palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
         );
         applyOwlPalette(true);
@@ -512,7 +561,6 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
 
       const leftTip = new THREE.Vector3();
       const rightTip = new THREE.Vector3();
-      let flightBlend = liveRef.current.pose === 'perch' ? 0 : 1;
       let prevTime = performance.now();
       let t = 0;
       let rafId = 0;
@@ -539,78 +587,68 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         prevTime = now;
         t += dt;
 
-        // Swap owl rig if level phase changed
-        const targetPhase = getOwlGrowthPhase(liveRef.current.level).num - 1;
-        if (targetPhase !== currentPhase) {
-          currentPhase = targetPhase;
-          disposeCosmetic?.();
-          owlAnchor.remove(owlRig.root);
-          owlRig.dispose();
-          owlRig = createFlyingOwlRig(maxAniso, currentPhase);
-          owlRig.setThemeLighting(
+        // Live-swap between Great Horned Owl and Barn Owl!
+        const nextSpecies = liveRef.current.owlAppearance?.species ?? 'great_horned';
+        if (nextSpecies !== currentSpecies) {
+          currentSpecies = nextSpecies;
+          owlAnchor.remove(owl.object);
+          owl.dispose();
+          owl = createOwlBySpecies(currentSpecies);
+          owl.setMode(currentMode);
+          owl.setCosmetic(currentCosmetic);
+          owl.setNatural(currentNatural);
+          owl.setThemeLighting(
             palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
           );
-          owlAnchor.add(owlRig.root);
-          disposeCosmetic = attachCosmeticToOwl(owlRig, currentCosmetic);
-          perchBar.position.y = getPerchY(currentPhase);
+          owlAnchor.add(owl.object);
           applyOwlPalette(true);
         }
 
         // Swap cosmetic live
         if (liveRef.current.cosmeticId !== currentCosmetic) {
           currentCosmetic = liveRef.current.cosmeticId;
-          disposeCosmetic?.();
-          disposeCosmetic = attachCosmeticToOwl(owlRig, currentCosmetic);
+          owl.setCosmetic(currentCosmetic);
         }
 
-        // Live color customization update
-        applyOwlPalette(false);
-
-        const cosmeticObj = owlAnchor.getObjectByName('cb-owl-cosmetic');
-        if (cosmeticObj) {
-          if (cosmeticObj.userData.spinRole === 'halo') {
-            cosmeticObj.rotation.y += dt * 1.4;
-          } else if (cosmeticObj.userData.spinRole === 'aura') {
-            cosmeticObj.rotation.y += dt * 0.9;
-          }
+        // Toggle Natural Great Horned Owl vs. Blue & Gold / Custom Palette live
+        if (liveRef.current.naturalFeatherMode !== currentNatural) {
+          currentNatural = liveRef.current.naturalFeatherMode;
+          owl.setNatural(currentNatural);
+          applyOwlPalette(true);
+        } else if (!currentNatural) {
+          applyOwlPalette(false);
         }
 
-        // Pose transition
-        const activePose = liveRef.current.pose;
-        const targetBlend = activePose === 'perch' ? 0 : 1;
-        flightBlend += (targetBlend - flightBlend) * Math.min(1, dt * 6);
-        perchBar.visible = activePose === 'perch' || flightBlend < 0.25;
+        // Pose mode switch
+        const nextMode = mapPoseToMode(liveRef.current.pose);
+        if (nextMode !== currentMode) {
+          currentMode = nextMode;
+          owl.setMode(currentMode);
+        }
 
-        const isGlide = activePose === 'glide';
-        const isHover = activePose === 'hover';
-        const bobY =
-          activePose === 'perch'
-            ? 0
-            : isHover
-            ? Math.sin(t * 2.2) * 0.14 + 0.35
-            : Math.sin(t * 1.8) * 0.08 + 0.42;
-        owlAnchor.position.y = 0.05 + bobY;
+        // Look gently toward the orbiting camera when perched (+Z forward)
+        const lookYaw = Math.atan2(
+          camera.position.x - owlAnchor.position.x,
+          camera.position.z - owlAnchor.position.z
+        );
+        owl.update(dt, lookYaw);
 
-        owlRig.updateFlightPose({
-          t,
-          flightBlend,
-          flapIntensity: isHover ? 0.85 : isGlide ? 0.12 : 0,
-          flapPhase: t * (isHover ? 6.2 : 2.2),
-          bankAngle: isGlide ? Math.sin(t * 1.1) * 0.12 : 0,
-          pitchAngle: isGlide ? 0.1 : 0,
-          isGliding: isGlide,
-          isHovering: isHover,
-        });
+        const perchProgress = owl.getPerchProgress();
+        const branchOpacity = Math.max(0, Math.min(1, (perchProgress - 0.35) / 0.45));
+        perchBar.visible = branchOpacity > 0.02;
+        perchMat.opacity = branchOpacity;
 
         owlAnchor.updateMatrixWorld(true);
-        owlRig.getWingTipWorldPositions(leftTip, rightTip);
+        owl.getWingTipWorldPositions(leftTip, rightTip);
 
-        const showTrail = flightBlend > 0.2;
-        const alpha = showTrail ? (isGlide ? 0.9 : 0.56) * flightBlend : 0;
+        const airWeight = 1 - Math.min(1, perchProgress / 0.45);
+        const isGlide = currentMode === 'glide';
+        const showTrail = airWeight > 0.05;
+        const alpha = showTrail ? (isGlide ? 0.85 : 0.52) * airWeight : 0;
         leftPrimaryTrail.mat.opacity = alpha;
         rightPrimaryTrail.mat.opacity = alpha;
-        leftSecondaryTrail.mat.opacity = alpha * 0.82;
-        rightSecondaryTrail.mat.opacity = alpha * 0.82;
+        leftSecondaryTrail.mat.opacity = alpha * 0.8;
+        rightSecondaryTrail.mat.opacity = alpha * 0.8;
         if (showTrail) {
           updatePreviewTrail(leftPrimaryTrail, leftTip, isGlide, 0.1);
           updatePreviewTrail(rightPrimaryTrail, rightTip, isGlide, 0.1);
@@ -629,8 +667,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         cancelAnimationFrame(rafId);
         observer.disconnect();
         controls.dispose();
-        disposeCosmetic?.();
-        owlRig.dispose();
+        owl.dispose();
         pedGeo.dispose();
         pedMat.dispose();
         perchGeo.dispose();
@@ -646,6 +683,8 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
     []
   );
 
+  const isBarnOwl = owlAppearance?.species === 'barn_owl';
+
   if (reducedMotion) {
     return (
       <AeroOwl2DFallback
@@ -653,6 +692,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         cosmeticId={cosmeticId}
         pose={pose}
         isDark={activeTheme.isDark}
+        isBarnOwl={isBarnOwl}
       />
     );
   }
@@ -671,6 +711,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
             cosmeticId={cosmeticId}
             pose={pose}
             isDark={activeTheme.isDark}
+            isBarnOwl={isBarnOwl}
           />
         }
       />

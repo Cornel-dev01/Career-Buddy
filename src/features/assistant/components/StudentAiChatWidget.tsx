@@ -13,7 +13,7 @@ import {
 const AI_ICON_SRC = '/logo/Gemini_Generated_Image.png';
 
 export const StudentAiChatWidget: React.FC = () => {
-  const { role, ecr, rewards, activeSection, tourActive, setActiveSection } =
+  const { role, ecr, rewards, activeSection, tourActive, introStage, setActiveSection } =
     useMockStore();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -86,8 +86,8 @@ export const StudentAiChatWidget: React.FC = () => {
     };
   }, [isOpen]);
 
-  // Strictly hide in Career Doctor clinical view
-  if (role !== 'learner') {
+  // Strictly hide in Career Doctor clinical view or during full-screen owl intro
+  if (role !== 'learner' || introStage !== null) {
     return null;
   }
 

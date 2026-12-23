@@ -31,6 +31,7 @@ export function RegistrationLoader({
   useEffect(() => {
     let currentStep = 0;
     let timer = 0;
+    let rafId = 0;
     let midpointFired = false;
 
     const advance = () => {
@@ -38,7 +39,7 @@ export function RegistrationLoader({
       if (currentStep === 1 && !midpointFired && onMidpointRef.current) {
         midpointFired = true;
         // Let the browser paint step 1 before running any heavy 3D mount work
-        requestAnimationFrame(() => {
+        rafId = window.requestAnimationFrame(() => {
           onMidpointRef.current?.();
         });
       }
@@ -52,7 +53,10 @@ export function RegistrationLoader({
     };
 
     timer = window.setTimeout(advance, stepDurationMs);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [steps, stepDurationMs]);
 
   return (

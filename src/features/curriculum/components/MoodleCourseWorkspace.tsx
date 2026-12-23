@@ -24,6 +24,7 @@ import {
   computeRecoveredHearts,
   computeStageUnlocks,
 } from '../../../shared/game/progressionEngine';
+import { getHeartRegenMs } from '../../../shared/game/aeroOwlPalette';
 import { LearningModule, LearningModuleType } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { PointRewardPill } from '../../../shared/components/PointRewardPill';
@@ -75,7 +76,8 @@ export const MoodleCourseWorkspace: React.FC = () => {
   } = useMockStore();
   const isDoctor = role === 'doctor';
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const recovered = computeRecoveredHearts(rewards, nowMs);
+  const regenMs = getHeartRegenMs(ecr.learner.owlAppearance?.species);
+  const recovered = computeRecoveredHearts(rewards, nowMs, regenMs);
 
   useEffect(() => {
     if (isDoctor) return;

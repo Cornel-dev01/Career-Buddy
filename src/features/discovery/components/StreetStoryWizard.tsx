@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -71,7 +71,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   setVoiceNotes,
   onFinishStep1,
 }) => {
-  const { rewards, awardMomentumTask } = useMockStore();
+  const { ecr, rewards, introStage, awardMomentumTask } = useMockStore();
   const [checkpoint, setCheckpoint] = useState<CheckpointId>(1);
   const [boostKey, setBoostKey] = useState(0);
   const [farFetchedLevel, setFarFetchedLevel] = useState(6);
@@ -81,14 +81,6 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   const [creatorName, setCreatorName] = useState('');
   const [creatorWhy, setCreatorWhy] = useState('');
   const [isFinishing, setIsFinishing] = useState(false);
-
-  useEffect(() => {
-    if (!isFinishing) return;
-    const timer = window.setTimeout(() => {
-      onFinishStep1();
-    }, 2400);
-    return () => window.clearTimeout(timer);
-  }, [isFinishing, onFinishStep1]);
 
   const completedCount =
     (hobbies.length > 0 ? 1 : 0) +
@@ -177,7 +169,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
 
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg">
-      {/* Dedicated 3D Fighter Jet Viewport or Adaptive 2D Story Tree */}
+      {/* Dedicated 3D Great Horned Owl Valley Viewport or Adaptive 2D Story Tree */}
       <div
         className={
           rewards.reducedMotion3D
@@ -188,7 +180,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         <Suspense
           fallback={
             <div className="flex h-40 w-full items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs uppercase tracking-widest text-teal-600">
-              Launching Flight...
+              Spreading your Owl&apos;s wings...
             </div>
           }
         >
@@ -204,10 +196,98 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
             dreamText={farFetchedDreams}
             farFetchedLevel={farFetchedLevel}
             creators={roleModels.map((r) => r.name)}
+            owlAppearance={ecr.learner.owlAppearance}
+            equippedCosmetic={rewards.equippedCosmetic}
             reducedMotion={rewards.reducedMotion3D}
+            introZoomState={introStage === 'loading' ? 'hold' : 'play'}
             className={rewards.reducedMotion3D ? 'w-full' : 'h-full w-full'}
           />
         </Suspense>
+
+        {/* Minimalist Curved Translucent Flight Telemetry Arcs (3D mode only) */}
+        {!rewards.reducedMotion3D && (
+          <>
+            <svg
+              viewBox="0 0 90 260"
+              className="pointer-events-none absolute top-1/2 left-3 z-10 hidden h-56 w-20 -translate-y-1/2 opacity-75 sm:block"
+              aria-hidden="true"
+            >
+              <path
+                d="M 52 14 Q 18 130 52 246"
+                fill="none"
+                stroke="rgba(255,255,255,0.58)"
+                strokeWidth="1.5"
+                strokeDasharray="3 6"
+              />
+              {[42, 86, 130, 174, 218].map((y, idx) => (
+                <g key={y}>
+                  <line
+                    x1={idx === 2 ? 22 : 30}
+                    y1={y}
+                    x2={idx === 2 ? 42 : 38}
+                    y2={y}
+                    stroke="rgba(255,255,255,0.85)"
+                    strokeWidth={idx === 2 ? 2 : 1.2}
+                  />
+                  {(idx === 1 || idx === 2) && (
+                    <text
+                      x="2"
+                      y={y + 4}
+                      fontSize="10"
+                      fontWeight="700"
+                      fill="rgba(255,255,255,0.9)"
+                    >
+                      {idx === 1 ? '30' : '00'}
+                    </text>
+                  )}
+                </g>
+              ))}
+            </svg>
+
+            <svg
+              viewBox="0 0 96 260"
+              className="pointer-events-none absolute top-1/2 right-3 z-10 hidden h-56 w-20 -translate-y-1/2 opacity-75 sm:block"
+              aria-hidden="true"
+            >
+              <path
+                d="M 44 14 Q 78 130 44 246"
+                fill="none"
+                stroke="rgba(255,255,255,0.58)"
+                strokeWidth="1.5"
+                strokeDasharray="3 6"
+              />
+              {[46, 88, 130, 172, 214].map((y, idx) => (
+                <g key={y}>
+                  <line
+                    x1={idx === 2 ? 52 : 56}
+                    y1={y}
+                    x2={idx === 2 ? 74 : 66}
+                    y2={y}
+                    stroke="rgba(255,255,255,0.85)"
+                    strokeWidth={idx === 2 ? 2 : 1.2}
+                  />
+                  <text
+                    x="74"
+                    y={y + 3.5}
+                    fontSize={idx === 2 ? '11' : '9'}
+                    fontWeight="700"
+                    fill={idx === 2 ? '#fef08a' : 'rgba(255,255,255,0.88)'}
+                  >
+                    {idx === 2
+                      ? `${180 + completedCount * 20 + (checkpoint === 3 ? farFetchedLevel * 3 : 0)}`
+                      : idx === 0
+                      ? '460'
+                      : idx === 1
+                      ? '320'
+                      : idx === 3
+                      ? '140'
+                      : '080'}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </>
+        )}
 
         {/* Compact Checkpoint Pills */}
         <div
@@ -248,27 +328,36 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
 
         {!rewards.reducedMotion3D && (
           <span className="pointer-events-none absolute bottom-3 right-4 z-10 rounded-full bg-slate-900/55 px-3 py-1 font-game text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-            Drag to orbit jet
+            Drag to orbit owl
           </span>
         )}
 
         {isFinishing && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/20 backdrop-blur-[1px]">
-            <div className="pointer-events-auto flex flex-col items-center gap-2 rounded-2xl border border-amber-300/80 bg-slate-900/90 px-6 py-4 text-center text-white shadow-2xl">
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/30 p-4 backdrop-blur-[2px]">
+            <div className="pointer-events-auto flex max-w-md flex-col items-center gap-2.5 rounded-2xl border border-amber-300/80 bg-slate-900/92 px-6 py-5 text-center text-white shadow-2xl">
               <span className="inline-flex items-center gap-2 font-game text-sm font-bold uppercase tracking-wider text-amber-300">
                 <Sparkles className="h-4 w-4" />
-                Step 1 Complete · Supersonic Milestone!
+                Step 1 Complete · Soaring Milestone!
               </span>
-              <p className="text-xs text-slate-300">
-                Heading to Headspace Check...
+              <p className="text-xs leading-relaxed text-slate-200">
+                Awesome job mapping your sparks, subjects, dream, and crew! Take your time reading or editing—click below whenever you&apos;re ready for your Headspace Check.
               </p>
-              <button
-                type="button"
-                onClick={onFinishStep1}
-                className="mt-1 rounded-full bg-amber-400 px-3.5 py-1 font-game text-[11px] font-bold text-slate-950 transition hover:bg-amber-300"
-              >
-                Continue now →
-              </button>
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsFinishing(false)}
+                  className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-game text-[11px] font-bold text-white transition hover:bg-white/20"
+                >
+                  Keep Editing
+                </button>
+                <button
+                  type="button"
+                  onClick={onFinishStep1}
+                  className="rounded-full bg-amber-400 px-4 py-1.5 font-game text-[11px] font-bold text-slate-950 transition hover:bg-amber-300"
+                >
+                  Continue now →
+                </button>
+              </div>
             </div>
           </div>
         )}

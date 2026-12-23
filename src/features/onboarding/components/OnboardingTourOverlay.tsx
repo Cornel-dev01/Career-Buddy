@@ -212,6 +212,7 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
     tourActive,
     welcomeBannerId,
     switchingTo3D,
+    introStage,
     startLearnerTour,
     completeLearnerTour,
     skipLearnerTour,
@@ -241,7 +242,8 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
     role === 'learner' &&
     authSession.isAuthenticated &&
     activeSection !== 'home' &&
-    !switchingTo3D;
+    !switchingTo3D &&
+    introStage === null;
 
   // Auto-start once after boot loader, 3D loader, AND 15s welcome banner finish
   useEffect(() => {
@@ -257,6 +259,7 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
         latest.authSession.isAuthenticated &&
         latest.activeSection !== 'home' &&
         !latest.switchingTo3D &&
+        latest.introStage === null &&
         latest.welcomeBannerId === null &&
         !latest.onboarding?.hasCompletedLearnerTour &&
         latest.onboarding?.hintsEnabled !== false &&

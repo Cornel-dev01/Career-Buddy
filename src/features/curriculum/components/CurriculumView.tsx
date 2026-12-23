@@ -508,6 +508,7 @@ export const CurriculumView: React.FC = () => {
                 nextQuestModuleId={nextQuestModuleId}
                 owlMarkerRef={owlMarkerRef}
                 initialOwlPos={initialOwlPos}
+                sonarEnabled={ecr.learner.owlAppearance?.species === 'barn_owl'}
                 onFlyToIsland={handleFlyToIsland}
                 onLockedIslandClick={handleLockedIsland}
               />
