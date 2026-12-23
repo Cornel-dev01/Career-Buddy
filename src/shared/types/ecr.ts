@@ -540,6 +540,7 @@ export interface AppearancePreferences {
 
 export interface OnboardingState {
   hasCompletedLearnerTour: boolean;
+  hasCompletedCharacterTour: boolean;
   seenViewHints: string[];
   hintsEnabled: boolean;
 }

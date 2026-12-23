@@ -30,6 +30,7 @@ export interface StreetStoryWorld3DProps {
   owlAppearance?: AeroOwlAppearance;
   equippedCosmetic?: CompanionCosmeticId;
   reducedMotion?: boolean;
+  introZoomState?: 'hold' | 'play' | 'idle';
   className?: string;
 }
 
@@ -170,8 +171,11 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
   owlAppearance,
   equippedCosmetic = 'default',
   reducedMotion = false,
+  introZoomState = 'play',
   className = 'h-full w-full',
 }) => {
+  const introZoomStateRef = useRef<'hold' | 'play' | 'idle'>(introZoomState);
+  introZoomStateRef.current = introZoomState;
   const stateRef = useRef({
     checkpoint,
     completedCount,
@@ -287,11 +291,22 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       scene.add(rimLight);
 
       // Chase camera behind the owl facing +Z down the Alpine river valley
+      // Holds close behind the soaring owl during loader, then smoothly zooms out over 2.6s as clouds part
       camera.fov = 50;
       camera.near = 0.8;
       camera.far = 480;
       camera.updateProjectionMatrix();
-      camera.position.set(0, 7.2, -10.5);
+
+      const INTRO_CAM_START = new THREE.Vector3(0.65, 5.45, -2.5);
+      const INTRO_CAM_END = new THREE.Vector3(0, 7.2, -10.5);
+      const INTRO_TARGET_START = new THREE.Vector3(0, 5.15, 1.5);
+      const INTRO_TARGET_END = new THREE.Vector3(0, 5.2, 2);
+      const INTRO_ZOOM_DURATION = 2.6;
+      let introZoomElapsed = 0;
+      let introZoomActive = introZoomStateRef.current !== 'idle';
+      let introZoomCancelled = false;
+
+      camera.position.copy(introZoomActive ? INTRO_CAM_START : INTRO_CAM_END);
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
@@ -300,8 +315,14 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       controls.enableZoom = false;
       controls.minPolarAngle = 0.45;
       controls.maxPolarAngle = 1.46;
-      controls.target.set(0, 5.2, 2);
+      controls.target.copy(introZoomActive ? INTRO_TARGET_START : INTRO_TARGET_END);
       controls.update();
+
+      const cancelIntroZoom = () => {
+        introZoomActive = false;
+        introZoomCancelled = true;
+      };
+      controls.addEventListener('start', cancelIntroZoom);
 
       // ==================== ENDLESS ALPINE RIVER VALLEY ====================
       const LOOP_LEN = 180;
@@ -1096,7 +1117,23 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
         shiftTrail(leftTrail, leftTip, speed * 0.025);
         shiftTrail(rightTrail, rightTip, speed * 0.025);
 
-        controls.target.set(owlAnchor.position.x * 0.35, owlAnchor.position.y - 0.15, owlAnchor.position.z);
+        const zoomMode = introZoomStateRef.current;
+        if (zoomMode === 'hold' && !introZoomCancelled) {
+          camera.position.copy(INTRO_CAM_START);
+          controls.target.copy(INTRO_TARGET_START);
+        } else if (zoomMode === 'play' && introZoomActive && !introZoomCancelled) {
+          // Clamp dt so a single WebGL shader-compilation frame hitch cannot skip the pullback
+          introZoomElapsed += Math.min(dt, 0.05);
+          const p = Math.min(1, introZoomElapsed / INTRO_ZOOM_DURATION);
+          const ease = 1 - Math.pow(1 - p, 3);
+          camera.position.lerpVectors(INTRO_CAM_START, INTRO_CAM_END, ease);
+          controls.target.lerpVectors(INTRO_TARGET_START, INTRO_TARGET_END, ease);
+          if (p >= 1) {
+            introZoomActive = false;
+          }
+        } else {
+          controls.target.set(owlAnchor.position.x * 0.35, owlAnchor.position.y - 0.15, owlAnchor.position.z);
+        }
         controls.update();
         renderer.render(scene, camera);
       };
@@ -1105,6 +1142,7 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       return () => {
         cancelAnimationFrame(frameId);
         observer.disconnect();
+        controls.removeEventListener('start', cancelIntroZoom);
         container.removeEventListener('pointermove', onPointerMove);
         controls.dispose();
         owl.dispose();

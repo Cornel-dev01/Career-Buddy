@@ -49,7 +49,7 @@ import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPha
 import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
 import { MomentumStatusWidget } from '../../../shared/components/MomentumStatusWidget';
 import { ActiveQuestBoard } from '../../overview/components/GameHubWidgets';
-import { RoomHintHotspot } from '../../onboarding';
+import { CharacterHubTourOverlay, RoomHintHotspot } from '../../onboarding';
 import {
   AeroOwlPreview3D,
   type AeroOwlPreviewPose,
@@ -110,11 +110,14 @@ export const CharacterHubView: React.FC = () => {
     rewards,
     appearance,
     resetCount,
+    role,
+    characterTourActive,
     updateLearnerProfile,
     purchaseCosmetic,
     equipCosmetic,
     setFeaturedAchievement,
     setActiveSection,
+    replayCharacterTour,
   } = useMockStore();
 
   const [activeTab, setActiveTab] = useState<CharacterHubTab>('customize');
@@ -295,18 +298,24 @@ export const CharacterHubView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <RoomHintHotspot
-        hintId="character"
-        badge="Character tip"
-        title="Try poses & explore all 4 tabs"
-        description="Switch between Hover, Glide, and Perch under your owl preview, then use Customize Owl, Gear Shop, Stats & Hearts, and Progress & Badges below to make it yours."
+      <CharacterHubTourOverlay
+        onEnsureCustomizeTab={() => setActiveTab('customize')}
       />
+
+      {!characterTourActive && (
+        <RoomHintHotspot
+          hintId="character"
+          badge="Character tip"
+          title="Try poses & explore all 4 tabs"
+          description="Switch between Hover, Glide, and Perch under your owl preview, then use Customize Owl, Gear Shop, Stats & Hearts, and Progress & Badges below to make it yours."
+        />
+      )}
 
       {/* Persistent Flying Aero-Owl Showcase Banner */}
       <section className="hud-panel overflow-hidden p-5 shadow-xs sm:p-6">
         <div className="grid items-center gap-6 lg:grid-cols-12">
           {/* Live Interactive 3D / 2D Flying Owl Preview */}
-          <div className="space-y-3 lg:col-span-5">
+          <div data-tour="char-preview" className="space-y-3 lg:col-span-5">
             <AeroOwlPreview3D
               level={levelInfo.level}
               cosmeticId={equippedCosmetic}
@@ -402,11 +411,24 @@ export const CharacterHubView: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 font-game text-xs font-bold text-amber-700 dark:text-amber-300">
                   <Coins className="h-3.5 w-3.5" />
                   {coins} Coins
                 </span>
+                {role === 'learner' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('customize');
+                      replayCharacterTour();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-1.5 font-game text-xs font-bold text-[var(--cb-text)] transition hover:border-teal-400"
+                  >
+                    <Compass className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
+                    <span>Take a Quick Tour</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActiveSection('curriculum')}
@@ -474,6 +496,7 @@ export const CharacterHubView: React.FC = () => {
 
       {/* Anti-Overwhelm 4-Tab Navigation */}
       <nav
+        data-tour="char-tabs"
         aria-label="Character Hub sections"
         className="flex flex-wrap gap-2 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-2 shadow-xs"
       >
@@ -503,7 +526,7 @@ export const CharacterHubView: React.FC = () => {
       {activeTab === 'customize' && (
         <div className="space-y-6">
           {/* Species & Build Selector (Free Switching Anytime!) */}
-          <section className="hud-panel space-y-4 p-5 shadow-xs sm:p-6">
+          <section data-tour="char-species" className="hud-panel space-y-4 p-5 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
@@ -662,7 +685,7 @@ export const CharacterHubView: React.FC = () => {
 
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Color Presets + Fine Tune */}
-            <section className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-7">
+            <section data-tour="char-colors" className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] pb-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
@@ -785,7 +808,7 @@ export const CharacterHubView: React.FC = () => {
           </section>
 
           {/* Hero Identity Form */}
-          <section className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-5">
+          <section data-tour="char-identity" className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-5">
             <div className="flex items-center justify-between border-b border-[var(--cb-border)] pb-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">

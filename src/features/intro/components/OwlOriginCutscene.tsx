@@ -4,8 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   Feather,
-  Pause,
-  Play,
   SkipForward,
   Sparkles,
   Volume2,
@@ -13,9 +11,8 @@ import {
 } from 'lucide-react';
 import type { OwlSpeciesId } from '../../../shared/types/ecr';
 import { OWL_ARTWORK_URLS, getOwlStoryPages } from '../owlIntroData';
+import { storyNarrator } from '../storyNarrator';
 import { soundEngine } from '../../../shared/utils/soundEngine';
-
-const AUTO_ADVANCE_MS = 5500;
 
 interface OwlOriginCutsceneProps {
   species: OwlSpeciesId;
@@ -70,12 +67,10 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
   );
 
   const [pageIndex, setPageIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [isNarrating, setIsNarrating] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const remainingMsRef = useRef(AUTO_ADVANCE_MS);
-  const startedAtRef = useRef<number | null>(null);
-  const prevPageRef = useRef(0);
+  const visitedNarrationIdsRef = useRef<Set<string>>(new Set());
 
   const currentPage = pages[pageIndex];
   const isFirst = pageIndex === 0;
@@ -84,23 +79,60 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
   const isBarn = species === 'barn_owl';
 
   const handleFinish = useCallback(() => {
+    storyNarrator.stop();
+    setIsNarrating(false);
+    // Mark all pages visited so narration never bleeds or repeats
+    pages.forEach((p) => visitedNarrationIdsRef.current.add(p.id));
     soundEngine.wingFlap(soundEnabled);
     onComplete();
-  }, [onComplete, soundEnabled]);
+  }, [onComplete, pages, soundEnabled]);
 
   const handleNext = useCallback(() => {
+    storyNarrator.stop();
+    setIsNarrating(false);
+    if (currentPage) {
+      visitedNarrationIdsRef.current.add(currentPage.id);
+    }
     if (isLast) {
       handleFinish();
       return;
     }
     setPageIndex((prev) => Math.min(pages.length - 1, prev + 1));
-  }, [handleFinish, isLast, pages.length]);
+  }, [currentPage, handleFinish, isLast, pages.length]);
 
   const handlePrev = useCallback(() => {
+    storyNarrator.stop();
+    setIsNarrating(false);
     setPageIndex((prev) => Math.max(0, prev - 1));
   }, []);
 
-  // Gentle storybook chime when entering each page
+  const handleJumpToPage = useCallback(
+    (idx: number) => {
+      storyNarrator.stop();
+      setIsNarrating(false);
+      if (currentPage) {
+        visitedNarrationIdsRef.current.add(currentPage.id);
+      }
+      setPageIndex(idx);
+    },
+    [currentPage]
+  );
+
+  // Stop narration immediately if user mutes or leaves cutscene
+  useEffect(() => {
+    if (!soundEnabled) {
+      storyNarrator.stop();
+      setIsNarrating(false);
+    }
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      storyNarrator.stop();
+    };
+  }, []);
+
+  // Gentle storybook chime + soft ASMR-style female voice narration (plays once per scene, never repeats once skipped/left)
   useEffect(() => {
     if (!soundEnabled) return;
     let followup = 0;
@@ -122,48 +154,39 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
         followup = window.setTimeout(() => soundEngine.levelUp(true), 260);
         break;
     }
+
+    // Do not repeat narration if the student has already heard or skipped this page
+    if (visitedNarrationIdsRef.current.has(currentPage.id)) {
+      return () => {
+        if (followup) window.clearTimeout(followup);
+      };
+    }
+
+    visitedNarrationIdsRef.current.add(currentPage.id);
+
+    const speechParts: string[] = [currentPage.narration];
+    currentPage.bubbles.forEach((b) => {
+      speechParts.push(b.text);
+    });
+    if (!currentPage.showGiftBadge && currentPage.closingNote) {
+      speechParts.push(currentPage.closingNote.replace(/^["“]|["”]$/g, ''));
+    }
+    const scriptText = speechParts.join(' ... ');
+
+    const narrateDelay = window.setTimeout(() => {
+      storyNarrator.speak(scriptText, {
+        onStart: () => setIsNarrating(true),
+        onEnd: () => setIsNarrating(false),
+      });
+    }, 320);
+
     return () => {
       if (followup) window.clearTimeout(followup);
+      window.clearTimeout(narrateDelay);
+      storyNarrator.stop();
+      setIsNarrating(false);
     };
-  }, [currentPage.soundCue, pageIndex, soundEnabled]);
-
-  // Reset remaining auto-advance time whenever the active page changes
-  useEffect(() => {
-    if (prevPageRef.current !== pageIndex) {
-      prevPageRef.current = pageIndex;
-      remainingMsRef.current = AUTO_ADVANCE_MS;
-      startedAtRef.current = null;
-    }
-  }, [pageIndex]);
-
-  // Smooth auto-advance (~5.5s) on pages 1-4; preserves remaining ms across Pause/Play
-  useEffect(() => {
-    if (paused || isLast) {
-      if (startedAtRef.current !== null) {
-        const elapsed = performance.now() - startedAtRef.current;
-        remainingMsRef.current = Math.max(80, remainingMsRef.current - elapsed);
-        startedAtRef.current = null;
-      }
-      return;
-    }
-
-    const waitMs = Math.max(80, remainingMsRef.current);
-    startedAtRef.current = performance.now();
-    const timer = window.setTimeout(() => {
-      remainingMsRef.current = AUTO_ADVANCE_MS;
-      startedAtRef.current = null;
-      setPageIndex((prev) => Math.min(pages.length - 1, prev + 1));
-    }, waitMs);
-
-    return () => {
-      window.clearTimeout(timer);
-      if (startedAtRef.current !== null) {
-        const elapsed = performance.now() - startedAtRef.current;
-        remainingMsRef.current = Math.max(80, remainingMsRef.current - elapsed);
-        startedAtRef.current = null;
-      }
-    };
-  }, [pageIndex, paused, isLast, pages.length]);
+  }, [currentPage, pageIndex, soundEnabled]);
 
   // Initial focus inside cutscene dialog + Tab focus trap + arrow/Enter/Space/Escape keys
   useEffect(() => {
@@ -290,11 +313,22 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
           </div>
 
           <div className="cb-story-topbar-actions">
+            {isNarrating && soundEnabled && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-teal-300/60 bg-teal-50/90 px-2.5 py-1 text-[11px] font-semibold text-teal-800 backdrop-blur-xs"
+                role="status"
+                aria-live="polite"
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-500" />
+                <span className="cb-story-hide-xs">Narrating...</span>
+              </span>
+            )}
+
             <button
               type="button"
               onClick={onToggleSound}
-              aria-label={soundEnabled ? 'Mute story sound' : 'Unmute story sound'}
-              title={soundEnabled ? 'Mute story sound' : 'Unmute story sound'}
+              aria-label={soundEnabled ? 'Mute story voice and sound' : 'Unmute story voice and sound'}
+              title={soundEnabled ? 'Mute story voice and sound' : 'Unmute story voice and sound'}
               className="cb-story-chip-btn"
             >
               {soundEnabled ? (
@@ -304,22 +338,6 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
               )}
               <span className="cb-story-hide-xs">{soundEnabled ? 'Sound On' : 'Muted'}</span>
             </button>
-
-            {!isLast && (
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? 'Resume auto-advance' : 'Pause auto-advance'}
-                className="cb-story-chip-btn"
-              >
-                {paused ? (
-                  <Play size={14} strokeWidth={2.4} aria-hidden="true" />
-                ) : (
-                  <Pause size={14} strokeWidth={2.4} aria-hidden="true" />
-                )}
-                <span className="cb-story-hide-xs">{paused ? 'Play' : 'Pause'}</span>
-              </button>
-            )}
 
             <button
               type="button"
@@ -332,17 +350,6 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
             </button>
           </div>
         </header>
-
-        {/* Auto-advance progress strip */}
-        {!isLast && (
-          <div className="cb-story-progress-track" aria-hidden="true">
-            <div
-              key={`prog-${pageIndex}`}
-              className={`cb-story-progress-fill ${paused ? 'cb-story-progress-fill--paused' : ''}`}
-              style={{ '--auto-ms': `${AUTO_ADVANCE_MS}ms` } as React.CSSProperties}
-            />
-          </div>
-        )}
 
         {/* Comic / Manga Page Spread */}
         <article
@@ -443,7 +450,7 @@ export const OwlOriginCutscene: React.FC<OwlOriginCutsceneProps> = ({
                   role="tab"
                   aria-selected={active}
                   aria-label={`Go to page ${idx + 1}: ${p.title}`}
-                  onClick={() => setPageIndex(idx)}
+                  onClick={() => handleJumpToPage(idx)}
                   className={`cb-story-dot ${
                     active ? 'cb-story-dot--active' : done ? 'cb-story-dot--done' : ''
                   }`}

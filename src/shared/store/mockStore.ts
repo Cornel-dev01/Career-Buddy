@@ -291,6 +291,7 @@ const createInitialAppearance = (): AppearancePreferences => {
 
 export const createInitialOnboardingState = (): OnboardingState => ({
   hasCompletedLearnerTour: false,
+  hasCompletedCharacterTour: false,
   seenViewHints: [],
   hintsEnabled: true,
 });
@@ -305,6 +306,7 @@ function withOnboardingDefaults(raw?: Partial<OnboardingState>): OnboardingState
   }
   return {
     hasCompletedLearnerTour: Boolean(raw?.hasCompletedLearnerTour),
+    hasCompletedCharacterTour: Boolean(raw?.hasCompletedCharacterTour),
     seenViewHints: seenUnique,
     hintsEnabled: typeof raw?.hintsEnabled === 'boolean' ? raw.hintsEnabled : true,
   };
@@ -442,6 +444,7 @@ interface MockEcrStoreState {
   appearance: AppearancePreferences;
   onboarding: OnboardingState;
   tourActive: boolean;
+  characterTourActive: boolean;
   lastSavedAt: string;
   resetCount: number;
   welcomeBannerId: number | null;
@@ -457,6 +460,10 @@ interface MockEcrStoreState {
   completeLearnerTour: () => void;
   skipLearnerTour: () => void;
   replayLearnerTour: () => void;
+  startCharacterTour: () => void;
+  completeCharacterTour: () => void;
+  skipCharacterTour: () => void;
+  replayCharacterTour: () => void;
   markViewHintSeen: (viewId: string) => void;
   setHintsEnabled: (enabled: boolean) => void;
   toggleHintsEnabled: () => void;
@@ -702,6 +709,7 @@ export const useMockStore = create<MockEcrStoreState>()(
       appearance: createInitialAppearance(),
       onboarding: createInitialOnboardingState(),
       tourActive: false,
+      characterTourActive: false,
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
       welcomeBannerId: null,
@@ -768,12 +776,63 @@ export const useMockStore = create<MockEcrStoreState>()(
           }
           return {
             tourActive: true,
+            characterTourActive: false,
             welcomeBannerId: null,
             onboarding: {
+              ...withOnboardingDefaults(state.onboarding),
               hasCompletedLearnerTour: false,
               seenViewHints: [],
               hintsEnabled: true,
             },
+            lastSavedAt: new Date().toISOString(),
+          };
+        }),
+
+      startCharacterTour: () =>
+        set((state) => {
+          if (
+            state.role !== 'learner' ||
+            !state.authSession.isAuthenticated ||
+            state.activeSection !== 'character' ||
+            state.tourActive
+          ) {
+            return state;
+          }
+          return { characterTourActive: true };
+        }),
+
+      completeCharacterTour: () =>
+        set((state) => ({
+          characterTourActive: false,
+          onboarding: {
+            ...withOnboardingDefaults(state.onboarding),
+            hasCompletedCharacterTour: true,
+          },
+          lastSavedAt: new Date().toISOString(),
+        })),
+
+      skipCharacterTour: () =>
+        set((state) => ({
+          characterTourActive: false,
+          onboarding: {
+            ...withOnboardingDefaults(state.onboarding),
+            hasCompletedCharacterTour: true,
+          },
+          lastSavedAt: new Date().toISOString(),
+        })),
+
+      replayCharacterTour: () =>
+        set((state) => {
+          if (
+            state.role !== 'learner' ||
+            !state.authSession.isAuthenticated ||
+            state.activeSection !== 'character'
+          ) {
+            return state;
+          }
+          return {
+            tourActive: false,
+            characterTourActive: true,
             lastSavedAt: new Date().toISOString(),
           };
         }),
@@ -796,6 +855,7 @@ export const useMockStore = create<MockEcrStoreState>()(
       setHintsEnabled: (enabled) =>
         set((state) => ({
           tourActive: enabled ? state.tourActive : false,
+          characterTourActive: enabled ? state.characterTourActive : false,
           onboarding: {
             ...withOnboardingDefaults(state.onboarding),
             hintsEnabled: Boolean(enabled),
@@ -809,6 +869,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           const nextEnabled = !prev.hintsEnabled;
           return {
             tourActive: nextEnabled ? state.tourActive : false,
+            characterTourActive: nextEnabled ? state.characterTourActive : false,
             onboarding: {
               ...prev,
               hintsEnabled: nextEnabled,
@@ -3378,6 +3439,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           authSession: createInitialAuthSession(),
           onboarding: createInitialOnboardingState(),
           tourActive: false,
+          characterTourActive: false,
           introStage: null,
           pendingRegistration: null,
           introCommitted: false,
@@ -3388,7 +3450,7 @@ export const useMockStore = create<MockEcrStoreState>()(
     }),
     {
       name: ECR_STORAGE_KEY,
-      version: 11,
+      version: 12,
       migrate: (persistedState) => {
         const raw = (persistedState ?? {}) as Partial<MockEcrStoreState>;
         return {
@@ -3449,6 +3511,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             },
             onboarding: withOnboardingDefaults(persisted.onboarding),
             tourActive: false,
+            characterTourActive: false,
           };
         }
         const mergedReports = (
@@ -3591,6 +3654,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           },
           onboarding: withOnboardingDefaults(persisted.onboarding),
           tourActive: false,
+          characterTourActive: false,
           ecr: {
             ...seed,
             ...persistedEcr,

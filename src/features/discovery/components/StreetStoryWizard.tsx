@@ -71,7 +71,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   setVoiceNotes,
   onFinishStep1,
 }) => {
-  const { ecr, rewards, awardMomentumTask } = useMockStore();
+  const { ecr, rewards, introStage, awardMomentumTask } = useMockStore();
   const [checkpoint, setCheckpoint] = useState<CheckpointId>(1);
   const [boostKey, setBoostKey] = useState(0);
   const [farFetchedLevel, setFarFetchedLevel] = useState(6);
@@ -199,6 +199,7 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
             owlAppearance={ecr.learner.owlAppearance}
             equippedCosmetic={rewards.equippedCosmetic}
             reducedMotion={rewards.reducedMotion3D}
+            introZoomState={introStage === 'loading' ? 'hold' : 'play'}
             className={rewards.reducedMotion3D ? 'w-full' : 'h-full w-full'}
           />
         </Suspense>
