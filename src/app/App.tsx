@@ -6,6 +6,7 @@ import { ThemeSync } from '../shared/theme/ThemeSync';
 import { FallingEffectsOverlay } from '../shared/components/FallingEffectsOverlay';
 import { StudentAiChatWidget } from '../features/assistant';
 import { OnboardingTourOverlay } from '../features/onboarding';
+import { OwlIntroOrchestrator } from '../features/intro';
 import { useMockStore } from '../shared/store/mockStore';
 
 const SWITCH_TO_3D_STEPS = [
@@ -39,6 +40,7 @@ export function App() {
       <StudentAiChatWidget />
       <OnboardingTourOverlay bootDone={bootDone} />
       <BootPreloader onComplete={handleBootComplete} />
+      <OwlIntroOrchestrator />
       {switchingTo3D && (
         <RegistrationLoader
           steps={SWITCH_TO_3D_STEPS}

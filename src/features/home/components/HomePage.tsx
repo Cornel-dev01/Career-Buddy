@@ -51,6 +51,7 @@ export const HomePage: React.FC = () => {
     loginAccount,
     loadDemoHeroAccount,
     registerAccount,
+    startOwlIntro,
     rewards,
     appearance,
     setColorTheme,
@@ -115,6 +116,20 @@ export const HomePage: React.FC = () => {
         return;
       }
       if (!regName.trim() || !regEmail.trim()) return;
+      if (authRole === 'learner') {
+        startOwlIntro({
+          fullName: regName,
+          email: regEmail,
+          role: 'learner',
+          gradeOrCredential: regGradeOrCred,
+          school: regSchool,
+          callsign: regCallsign,
+          companionName: regCompanionName,
+          heroMotto: regHeroMotto,
+          avatarDataUrl: regAvatarDataUrl,
+        });
+        return;
+      }
       setRegistrationInProgress(true);
       return;
     }

@@ -18,6 +18,7 @@ import {
   LearningModuleType,
   NavSectionId,
   OnboardingState,
+  OwlSpeciesId,
   PrivateClinicalNote,
   PulseCheckRecord,
   QuestPhaseId,
@@ -29,6 +30,10 @@ import {
 import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
 import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
+import type {
+  OwlIntroStage,
+  PendingRegistrationPayload,
+} from '../../features/intro/owlIntroData';
 import {
   getHeartRegenMs,
   normalizeAeroOwlAppearance,
@@ -440,6 +445,10 @@ interface MockEcrStoreState {
   lastSavedAt: string;
   resetCount: number;
   welcomeBannerId: number | null;
+  introStage: OwlIntroStage | null;
+  introSpecies: OwlSpeciesId;
+  pendingRegistration: PendingRegistrationPayload | null;
+  introCommitted: boolean;
   aiDoctorSyncing: boolean;
   aiDoctorStatusMessage: string | null;
 
@@ -472,7 +481,17 @@ interface MockEcrStoreState {
     companionName?: string;
     heroMotto?: string;
     avatarDataUrl?: string;
+    owlSpecies?: OwlSpeciesId;
+    targetSection?: NavSectionId;
+    deferWelcomeBanner?: boolean;
   }) => void;
+  startOwlIntro: (payload: PendingRegistrationPayload) => void;
+  selectIntroSpecies: (species: OwlSpeciesId) => void;
+  beginIntroLoader: () => void;
+  commitIntroRegistration: () => void;
+  beginPartingClouds: () => void;
+  finishOwlIntro: () => void;
+  cancelOwlIntro: () => void;
   logoutToHome: () => void;
   dismissWelcomeBanner: () => void;
 
@@ -686,6 +705,10 @@ export const useMockStore = create<MockEcrStoreState>()(
       lastSavedAt: new Date().toISOString(),
       resetCount: 0,
       welcomeBannerId: null,
+      introStage: null,
+      introSpecies: 'great_horned',
+      pendingRegistration: null,
+      introCommitted: false,
       switchingTo3D: false,
       aiDoctorSyncing: false,
       aiDoctorStatusMessage: null,
@@ -868,6 +891,9 @@ export const useMockStore = create<MockEcrStoreState>()(
         companionName,
         heroMotto,
         avatarDataUrl,
+        owlSpecies,
+        targetSection,
+        deferWelcomeBanner,
       }) =>
         set((state) => {
           const cleanName = fullName.trim() || 'Explorer';
@@ -880,6 +906,7 @@ export const useMockStore = create<MockEcrStoreState>()(
               grade: gradeOrCredential,
               school,
               avatarDataUrl,
+              owlSpecies,
             });
             const freshRewards: CareerMomentumState = {
               ...createInitialMomentumState(),
@@ -899,8 +926,8 @@ export const useMockStore = create<MockEcrStoreState>()(
             const synced = syncDynamicProgression(freshEcr, freshRewards, 'learner');
             return {
               role: 'learner',
-              activeSection: 'overview',
-              welcomeBannerId: Date.now(),
+              activeSection: targetSection ?? 'overview',
+              welcomeBannerId: deferWelcomeBanner ? null : Date.now(),
               tourActive: false,
               onboarding: createInitialOnboardingState(),
               lastSavedAt: new Date().toISOString(),
@@ -939,11 +966,80 @@ export const useMockStore = create<MockEcrStoreState>()(
           };
         }),
 
+      startOwlIntro: (payload) =>
+        set({
+          introStage: 'picking_owl',
+          pendingRegistration: payload,
+          introCommitted: false,
+          tourActive: false,
+          welcomeBannerId: null,
+        }),
+
+      selectIntroSpecies: (species) =>
+        set({
+          introSpecies: species,
+          introStage: 'cutscene',
+        }),
+
+      beginIntroLoader: () =>
+        set({
+          introStage: 'loading',
+        }),
+
+      commitIntroRegistration: () => {
+        const state = get();
+        if (!state.pendingRegistration || state.introCommitted) {
+          return;
+        }
+        const payload = state.pendingRegistration;
+        const species = state.introSpecies;
+        set({ introCommitted: true });
+        get().registerAccount({
+          ...payload,
+          owlSpecies: species,
+          targetSection: 'discovery',
+          deferWelcomeBanner: true,
+        });
+      },
+
+      beginPartingClouds: () => {
+        const state = get();
+        if (state.pendingRegistration && !state.introCommitted) {
+          state.commitIntroRegistration();
+        }
+        set({
+          introStage: 'parting_clouds',
+        });
+      },
+
+      finishOwlIntro: () => {
+        const state = get();
+        if (state.pendingRegistration && !state.introCommitted) {
+          state.commitIntroRegistration();
+        }
+        set({
+          introStage: null,
+          pendingRegistration: null,
+          introCommitted: false,
+          welcomeBannerId: Date.now(),
+        });
+      },
+
+      cancelOwlIntro: () =>
+        set({
+          introStage: null,
+          pendingRegistration: null,
+          introCommitted: false,
+        }),
+
       logoutToHome: () =>
         set((state) => ({
           activeSection: 'home',
           welcomeBannerId: null,
           tourActive: false,
+          introStage: null,
+          pendingRegistration: null,
+          introCommitted: false,
           authSession: {
             ...state.authSession,
             isAuthenticated: false,
@@ -3282,6 +3378,9 @@ export const useMockStore = create<MockEcrStoreState>()(
           authSession: createInitialAuthSession(),
           onboarding: createInitialOnboardingState(),
           tourActive: false,
+          introStage: null,
+          pendingRegistration: null,
+          introCommitted: false,
           lastSavedAt: new Date().toISOString(),
           resetCount: state.resetCount + 1,
         }));

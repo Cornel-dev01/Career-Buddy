@@ -12,6 +12,7 @@ import type {
   LearningModule,
   LearningModuleType,
   NavSectionId,
+  OwlSpeciesId,
   UserRole,
 } from '../types/ecr';
 
@@ -565,6 +566,7 @@ export function createFreshLearnerEcr(params: {
   grade?: string;
   school?: string;
   avatarDataUrl?: string;
+  owlSpecies?: OwlSpeciesId;
 }): ElectronicCareerRecord {
   const cleanName = params.fullName.trim() || 'Explorer';
   const firstName = cleanName.split(/\s+/)[0] || cleanName;
@@ -631,7 +633,10 @@ export function createFreshLearnerEcr(params: {
       mentorCredential: 'AI Career Mentor (A2A Guided)',
       avatarInitials: initials,
       avatarDataUrl: params.avatarDataUrl,
-      owlAppearance: { presetId: 'theme' },
+      owlAppearance: {
+        presetId: 'theme',
+        species: params.owlSpecies ?? 'great_horned',
+      },
       ecrCode: `ECR-2026-${codeSuffix}`,
       academicTerm: `${grade} · Career Quest Season`,
     },
