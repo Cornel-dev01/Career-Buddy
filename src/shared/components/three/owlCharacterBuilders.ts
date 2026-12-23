@@ -2921,25 +2921,49 @@ export function createFlyingOwlRig(
     // Articulated wing motion
     const flapWave = Math.sin(flapPhase);
     const outerLag = Math.sin(flapPhase - 0.72);
+    const fold = 1 - fb;
+    const perchBreath = Math.sin(t * 2.2) * 0.025 * fold;
 
-    const perchedInnerZ = 1.24;
-    const perchedOuterZ = 0.25;
-    const perchedInnerY = 0.58;
+    const perchedInnerZ = 1.48 + perchBreath;
+    const perchedOuterZ = 0.72;
+    const perchedInnerY = 0.92;
+    const perchedOuterY = 0.52;
 
     const glideSweep = isGliding ? 0.16 : 0;
     const flyInnerZ = -0.06 + flapWave * 0.6 * effFlap + (1 - effFlap) * -0.04;
     const flyOuterZ = -0.03 + outerLag * 0.5 * effFlap;
     const flyInnerY = 0.08 + glideSweep - flapWave * 0.14 * effFlap;
 
-    const innerZ = perchedInnerZ * (1 - fb) + flyInnerZ * fb;
-    const outerZ = perchedOuterZ * (1 - fb) + flyOuterZ * fb;
-    const innerY = perchedInnerY * (1 - fb) + flyInnerY * fb;
+    const innerX = 0.16 * fold + 0.08 * fb;
+    const innerZ = perchedInnerZ * fold + flyInnerZ * fb;
+    const outerZ = perchedOuterZ * fold + flyOuterZ * fb;
+    const innerY = perchedInnerY * fold + flyInnerY * fb;
+    const outerY = perchedOuterY * fold + 0.08 * fb;
 
-    leftWing.innerPivot.rotation.set(0.08 * fb, -innerY, innerZ);
-    leftWing.outerPivot.rotation.set(0, 0.08 * fb, outerZ);
+    leftWing.innerPivot.position.set(
+      -0.46 + 0.08 * fold,
+      1.14 - 0.06 * fold,
+      -0.04 - 0.14 * fold
+    );
+    rightWing.innerPivot.position.set(
+      0.46 - 0.08 * fold,
+      1.14 - 0.06 * fold,
+      -0.04 - 0.14 * fold
+    );
 
-    rightWing.innerPivot.rotation.set(0.08 * fb, innerY, -innerZ);
-    rightWing.outerPivot.rotation.set(0, -0.08 * fb, -outerZ);
+    const innerSpanRetract = 1 - 0.46 * fold;
+    const innerDepthRetract = 1 - 0.24 * fold;
+    const outerRetract = 1 - 0.48 * fold;
+    leftWing.innerPivot.scale.set(innerSpanRetract, 1, innerDepthRetract);
+    rightWing.innerPivot.scale.set(innerSpanRetract, 1, innerDepthRetract);
+    leftWing.outerPivot.scale.setScalar(outerRetract);
+    rightWing.outerPivot.scale.setScalar(outerRetract);
+
+    leftWing.innerPivot.rotation.set(innerX, -innerY, innerZ);
+    leftWing.outerPivot.rotation.set(0, -outerY, outerZ);
+
+    rightWing.innerPivot.rotation.set(innerX, innerY, -innerZ);
+    rightWing.outerPivot.rotation.set(0, outerY, -outerZ);
 
     // Tail flares aerodynamically while soaring
     tailGroup.rotation.x = 0.38 * (1 - fb) + (0.14 + pitchAngle * 0.25) * fb;

@@ -126,38 +126,70 @@ const AeroOwl2DFallback: React.FC<{
         )}
 
         {/* Wings */}
-        <g
-          transform={`translate(130, 120) scale(${wingSpread}, ${pose === 'perch' ? 1.08 : 0.92}) translate(-130, -120)`}
-          style={{ transition: 'transform 0.4s ease' }}
-        >
-          {/* Left Wing */}
-          <path
-            d="M 102 110 C 66 90 32 104 18 134 C 46 138 72 146 102 140 Z"
-            fill={colors.body}
-          />
-          <path
-            d="M 48 118 C 36 122 25 129 18 134 C 38 137 56 140 72 138 Z"
-            fill={colors.wingtips}
-          />
-          <path
-            d="M 28 128 L 16 135 L 36 137 Z"
-            fill={colors.accent}
-          />
+        {pose === 'perch' ? (
+          <g style={{ transition: 'opacity 0.3s ease' }}>
+            {/* Left Folded Wing */}
+            <path
+              d="M 96 106 C 78 112 74 142 84 166 C 92 162 98 148 100 124 Z"
+              fill={colors.body}
+            />
+            <path
+              d="M 80 132 C 77 146 79 158 84 166 C 90 158 93 146 92 134 Z"
+              fill={colors.wingtips}
+            />
+            <path
+              d="M 81 156 L 84 168 L 90 157 Z"
+              fill={colors.accent}
+            />
 
-          {/* Right Wing */}
-          <path
-            d="M 158 110 C 194 90 228 104 242 134 C 214 138 188 146 158 140 Z"
-            fill={colors.body}
-          />
-          <path
-            d="M 212 118 C 224 122 235 129 242 134 C 222 137 204 140 188 138 Z"
-            fill={colors.wingtips}
-          />
-          <path
-            d="M 232 128 L 244 135 L 224 137 Z"
-            fill={colors.accent}
-          />
-        </g>
+            {/* Right Folded Wing */}
+            <path
+              d="M 164 106 C 182 112 186 142 176 166 C 168 162 162 148 160 124 Z"
+              fill={colors.body}
+            />
+            <path
+              d="M 180 132 C 183 146 181 158 176 166 C 170 158 167 146 168 134 Z"
+              fill={colors.wingtips}
+            />
+            <path
+              d="M 179 156 L 176 168 L 170 157 Z"
+              fill={colors.accent}
+            />
+          </g>
+        ) : (
+          <g
+            transform={`translate(130, 120) scale(${wingSpread}, 0.92) translate(-130, -120)`}
+            style={{ transition: 'transform 0.4s ease' }}
+          >
+            {/* Left Wing */}
+            <path
+              d="M 102 110 C 66 90 32 104 18 134 C 46 138 72 146 102 140 Z"
+              fill={colors.body}
+            />
+            <path
+              d="M 48 118 C 36 122 25 129 18 134 C 38 137 56 140 72 138 Z"
+              fill={colors.wingtips}
+            />
+            <path
+              d="M 28 128 L 16 135 L 36 137 Z"
+              fill={colors.accent}
+            />
+
+            {/* Right Wing */}
+            <path
+              d="M 158 110 C 194 90 228 104 242 134 C 214 138 188 146 158 140 Z"
+              fill={colors.body}
+            />
+            <path
+              d="M 212 118 C 224 122 235 129 242 134 C 222 137 204 140 188 138 Z"
+              fill={colors.wingtips}
+            />
+            <path
+              d="M 232 128 L 244 135 L 224 137 Z"
+              fill={colors.accent}
+            />
+          </g>
+        )}
 
         {/* Tail Feathers */}
         <polygon points="116,158 130,192 144,158" fill={colors.wingtips} />
