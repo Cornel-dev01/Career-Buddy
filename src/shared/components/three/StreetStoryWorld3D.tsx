@@ -11,7 +11,7 @@ import {
   resolveAeroOwlColors,
 } from '../../../shared/game/aeroOwlPalette';
 import { readThemePalette } from '../../../shared/theme/readThemePalette';
-import { createCharacterHubOwl } from '../../../features/character/three/characterHubOwl';
+import { createOwlBySpecies } from '../../../features/character/three/characterHubOwl';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
@@ -625,12 +625,13 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
         birds.push({ group: bg, lw, rw, phase: i * 1.1, speed: 8 + hash(i * 2.3) * 6 });
       }
 
-      // ==================== 1:1 ROBOTIC GREAT HORNED OWL (MATCHING CHARACTER HUB!) ====================
+      // ==================== 1:1 ROBOTIC OWL (GREAT HORNED OR BARN OWL!) ====================
       const owlAnchor = new THREE.Group();
       owlAnchor.position.set(0, 5.2, 2);
       scene.add(owlAnchor);
 
-      const owl = createCharacterHubOwl();
+      let currentSpecies = stateRef.current.owlAppearance?.species ?? 'great_horned';
+      let owl = createOwlBySpecies(currentSpecies);
       owl.object.scale.setScalar(1.55);
       owl.setMode('fly');
       owlAnchor.add(owl.object);
@@ -639,6 +640,11 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       let currentNatural = Boolean(stateRef.current.owlAppearance?.naturalMode);
       owl.setCosmetic(currentCosmetic);
       owl.setNatural(currentNatural);
+      owl.setModuleStyle?.(stateRef.current.owlAppearance?.moduleStyle ?? 'standard');
+      owl.setWingPattern?.(
+        stateRef.current.owlAppearance?.wingPattern ??
+          (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+      );
       owl.setThemeLighting(isHalloween ? 'halloween' : isDark ? 'dark' : 'light');
 
       // Glowing cyan wingtip servo orbs (just like the reference screenshot!)
@@ -674,12 +680,17 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       let lastOwlKey = '';
 
       const syncOwlCustomization = (force = false) => {
-        const wantNatural = Boolean(stateRef.current.owlAppearance?.naturalMode);
-        const resolved = resolveAeroOwlColors(stateRef.current.owlAppearance, palette);
-        const key = getAeroOwlPaletteKey(resolved, wantNatural);
+        const app = stateRef.current.owlAppearance;
+        const wantNatural = Boolean(app?.naturalMode);
+        const resolved = resolveAeroOwlColors(app, palette);
+        const key = getAeroOwlPaletteKey(resolved, wantNatural, app);
         if (!force && key === lastOwlKey) return;
         lastOwlKey = key;
 
+        owl.setModuleStyle?.(app?.moduleStyle ?? 'standard');
+        owl.setWingPattern?.(
+          app?.wingPattern ?? (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+        );
         if (wantNatural !== currentNatural || force) {
           currentNatural = wantNatural;
           owl.setNatural(currentNatural);
@@ -964,6 +975,20 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
         const st = stateRef.current;
 
         syncSkyTags(isDark);
+        const nextSpecies = st.owlAppearance?.species ?? 'great_horned';
+        if (nextSpecies !== currentSpecies) {
+          currentSpecies = nextSpecies;
+          owlAnchor.remove(owl.object);
+          owl.dispose();
+          owl = createOwlBySpecies(currentSpecies);
+          owl.object.scale.setScalar(1.55);
+          owl.setMode('fly');
+          owl.setCosmetic(currentCosmetic);
+          owl.setNatural(currentNatural);
+          owl.setThemeLighting(isHalloween ? 'halloween' : isDark ? 'dark' : 'light');
+          owlAnchor.add(owl.object);
+          syncOwlCustomization(true);
+        }
         syncOwlCustomization(false);
         const wantCosm = st.equippedCosmetic ?? 'default';
         if (wantCosm !== currentCosmetic) {

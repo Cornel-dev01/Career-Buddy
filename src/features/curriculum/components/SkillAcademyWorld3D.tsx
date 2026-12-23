@@ -8,13 +8,14 @@ import type {
   LearningModule,
 } from '../../../shared/types/ecr';
 import {
+  OWL_SPECIES_PROFILES,
   getAeroOwlPaletteKey,
   resolveAeroOwlColors,
 } from '../../../shared/game/aeroOwlPalette';
 import { ThreeCanvasBase } from '../../../shared/components/three/ThreeCanvasBase';
 import { readThemePalette } from '../../../shared/theme/readThemePalette';
 import { soundEngine } from '../../../shared/utils/soundEngine';
-import { createCharacterHubOwl } from '../../character/three/characterHubOwl';
+import { createOwlBySpecies } from '../../character/three/characterHubOwl';
 import { buildAeroChampArchipelago } from '../three/aeroChampIslands';
 import {
   SKY_BRIDGES,
@@ -542,18 +543,38 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         });
       });
 
-      // ==================== CHARACTER HUB GREAT HORNED OWL (1:1 CUSTOMIZED!) ====================
+      // ==================== CHARACTER HUB OWL (GREAT HORNED OR BARN OWL, 1:1 CUSTOMIZED!) ====================
       const owlAnchor = new THREE.Group();
       scene.add(owlAnchor);
 
-      const owl = createCharacterHubOwl();
+      let currentSpecies = liveRef.current.owlAppearance?.species ?? 'great_horned';
+      let owl = createOwlBySpecies(currentSpecies);
       owl.object.scale.setScalar(OWL_SCALE);
       owlAnchor.add(owl.object);
+
+      // Animated Barn Owl Sonar Pulse Ring on the ocean/sky beneath the owl!
+      const sonarRingMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0x22d3ee,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      const sonarRing = new THREE.Mesh(ringGeo, sonarRingMat);
+      sonarRing.rotation.x = -Math.PI * 0.5;
+      scene.add(sonarRing);
 
       let currentCosmetic = liveRef.current.equippedCosmetic;
       let currentNatural = Boolean(liveRef.current.owlAppearance?.naturalMode);
       owl.setCosmetic(currentCosmetic);
       owl.setNatural(currentNatural);
+      owl.setModuleStyle?.(liveRef.current.owlAppearance?.moduleStyle ?? 'standard');
+      owl.setWingPattern?.(
+        liveRef.current.owlAppearance?.wingPattern ??
+          (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+      );
       owl.setThemeLighting(
         palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
       );
@@ -595,15 +616,24 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
       const rightSecondaryTrail = createSlipstreamLine(
         currentNatural ? '#e6b87c' : initialOwlColors.trailSecondary
       );
-      let lastOwlPaletteKey = getAeroOwlPaletteKey(initialOwlColors, currentNatural);
+      let lastOwlPaletteKey = getAeroOwlPaletteKey(
+        initialOwlColors,
+        currentNatural,
+        liveRef.current.owlAppearance
+      );
 
       const applyOwlAppearanceToRig = (force = false) => {
-        const wantNatural = Boolean(liveRef.current.owlAppearance?.naturalMode);
-        const resolved = resolveAeroOwlColors(liveRef.current.owlAppearance, palette);
-        const nextKey = getAeroOwlPaletteKey(resolved, wantNatural);
+        const app = liveRef.current.owlAppearance;
+        const wantNatural = Boolean(app?.naturalMode);
+        const resolved = resolveAeroOwlColors(app, palette);
+        const nextKey = getAeroOwlPaletteKey(resolved, wantNatural, app);
         if (!force && nextKey === lastOwlPaletteKey) return;
         lastOwlPaletteKey = nextKey;
 
+        owl.setModuleStyle?.(app?.moduleStyle ?? 'standard');
+        owl.setWingPattern?.(
+          app?.wingPattern ?? (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+        );
         if (wantNatural !== currentNatural || force) {
           currentNatural = wantNatural;
           owl.setNatural(currentNatural);
@@ -1028,6 +1058,25 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         elapsedTotal += dt;
 
         syncIslandStates();
+
+        // Live species swap (Great Horned <-> Barn Owl)
+        const nextSpecies = liveRef.current.owlAppearance?.species ?? 'great_horned';
+        if (nextSpecies !== currentSpecies) {
+          currentSpecies = nextSpecies;
+          owlAnchor.remove(owl.object);
+          owl.dispose();
+          owl = createOwlBySpecies(currentSpecies);
+          owl.object.scale.setScalar(OWL_SCALE);
+          owl.setCosmetic(currentCosmetic);
+          owl.setNatural(currentNatural);
+          owl.setThemeLighting(
+            palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
+          );
+          owlAnchor.add(owl.object);
+          applyOwlAppearanceToRig(true);
+        }
+        const activeSpeciesProfile = OWL_SPECIES_PROFILES[currentSpecies];
+
         applyOwlAppearanceToRig(false);
 
         if (liveRef.current.equippedCosmetic !== currentCosmetic) {
@@ -1120,7 +1169,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
             targetBank = Math.max(-0.54, Math.min(0.54, -angleDiff * 1.1));
           }
 
-          const targetSpeed = wantGlide ? 31.0 : 20.5;
+          const targetSpeed = (wantGlide ? 31.0 : 20.5) * activeSpeciesProfile.flightSpeedMult;
           freeFlightSpeed += (targetSpeed - freeFlightSpeed) * Math.min(1, dt * 5.2);
 
           const nextX = owlPos.x + Math.sin(owlHeading) * freeFlightSpeed * dt;
@@ -1236,7 +1285,19 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
         leftSecondaryTrail.mat.opacity = ribbonAlpha * 0.82;
         rightSecondaryTrail.mat.opacity = ribbonAlpha * 0.82;
 
-        // Proximity check
+        // Barn Owl Sonar Detection Pulse Ring
+        if (activeSpeciesProfile.hasSonarRadar) {
+          const ping = (elapsedTotal * 0.55) % 1;
+          sonarRing.visible = true;
+          sonarRing.position.set(owlPos.x, Math.max(0.45, owlPos.y - 1.8), owlPos.z);
+          sonarRing.scale.setScalar(2.4 + ping * 18.0);
+          sonarRingMat.opacity = (1 - ping) * 0.45;
+        } else {
+          sonarRing.visible = false;
+        }
+
+        // Proximity check (Barn Owl gets +60% quest detection lock-on range!)
+        const detectPad = 5.5 * activeSpeciesProfile.detectionRadiusMult;
         let nearestId: string | null = null;
         let nearestDist = Infinity;
         for (let i = 0; i < SKY_ISLANDS.length; i++) {
@@ -1244,7 +1305,7 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
           const gate = liveRef.current.quarterUnlocks[isl.quarter];
           if (gate && !gate.unlocked) continue;
           const d = Math.hypot(owlPos.x - isl.position[0], owlPos.z - isl.position[2]);
-          if (d < isl.islandRadius + 5.5 && d < nearestDist) {
+          if (d < isl.islandRadius + detectPad && d < nearestDist) {
             nearestDist = d;
             nearestId = isl.moduleId;
           }

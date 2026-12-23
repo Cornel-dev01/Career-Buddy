@@ -1,5 +1,11 @@
 import * as THREE from 'three';
-import type { CompanionCosmeticId } from '../../../shared/types/ecr';
+import type {
+  CompanionCosmeticId,
+  OwlModuleStyleId,
+  OwlSpeciesId,
+  OwlWingPatternId,
+} from '../../../shared/types/ecr';
+import { createBarnOwlModel } from './barnOwlModel';
 
 export type CharacterHubOwlMode = 'fly' | 'glide' | 'perch';
 
@@ -16,6 +22,8 @@ export interface CharacterHubOwlHandle {
   setNatural: (on: boolean) => void;
   setCustomPalette: (palette: CharacterHubOwlPalette) => void;
   setCosmetic: (cosmeticId: CompanionCosmeticId) => void;
+  setModuleStyle?: (style: OwlModuleStyleId) => void;
+  setWingPattern?: (pattern: OwlWingPatternId) => void;
   setThemeLighting: (mode: 'light' | 'dark' | 'halloween') => void;
   getWingTipWorldPositions: (leftOut: THREE.Vector3, rightOut: THREE.Vector3) => void;
   getPerchProgress: () => number;
@@ -461,6 +469,18 @@ export function createCharacterHubOwl(): CharacterHubOwlHandle {
     add(bp, ball, gold, x, 0.11, 0.1, 0.028);
     add(bp, roundedBox(0.05, 0.4, 0.02, 0.015), gold, x, 0.09, -0.02).rotation.x = PI / 2;
   }
+
+  // Optional Twin Aero Thrusters module for Great Horned Power & Speed build!
+  const thrusterGroup = grp(bp, 0, 0.08, -0.18);
+  const nozzleGeo = trackGeo(new THREE.CylinderGeometry(0.065, 0.085, 0.34, 14));
+  const thrusterFlameGeo = trackGeo(new THREE.ConeGeometry(0.055, 0.24, 10));
+  [-0.22, 0.22].forEach((tx) => {
+    const noz = add(thrusterGroup, nozzleGeo, slate, tx, 0, 0);
+    noz.rotation.x = PI * 0.5;
+    const fl = add(thrusterGroup, thrusterFlameGeo, glow, tx, 0, -0.26);
+    fl.rotation.x = -PI * 0.5;
+  });
+  thrusterGroup.visible = false;
   const harnessRingGeo = trackGeo(new THREE.TorusGeometry(1, 0.06, 8, 48));
   for (const z of [-0.14, 0.28]) {
     add(body, harnessRingGeo, strapBrown, 0, 0.01, z, 0.52, 0.49, 0.55);
@@ -790,6 +810,12 @@ export function createCharacterHubOwl(): CharacterHubOwlHandle {
     setNatural,
     setCustomPalette,
     setCosmetic,
+    setModuleStyle: (style) => {
+      thrusterGroup.visible = style === 'thruster';
+    },
+    setWingPattern: () => {
+      // Barred default is already baked into Great Horned feathers
+    },
     setThemeLighting,
     getWingTipWorldPositions,
     getPerchProgress: () => P,
@@ -805,4 +831,9 @@ export function createCharacterHubOwl(): CharacterHubOwlHandle {
     update,
     dispose,
   };
+}
+
+/** Shared factory returning the sculpted Great Horned Owl or Barn Owl handle. */
+export function createOwlBySpecies(species?: OwlSpeciesId): CharacterHubOwlHandle {
+  return species === 'barn_owl' ? createBarnOwlModel() : createCharacterHubOwl();
 }

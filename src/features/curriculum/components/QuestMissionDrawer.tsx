@@ -26,6 +26,7 @@ import {
 import { SKY_ISLAND_MAP } from '../data/skyAcademyMap';
 import { soundEngine } from '../../../shared/utils/soundEngine';
 import { computeRecoveredHearts } from '../../../shared/game/progressionEngine';
+import { getHeartRegenMs } from '../../../shared/game/aeroOwlPalette';
 import { FocusBreakRechargeCard } from '../../../shared/components/FocusHeartsBadge';
 
 // Session-persisted mistake counters keyed by moduleId so closing/reopening the drawer
@@ -81,7 +82,8 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
   const soundEnabled = rewards.soundEnabled ?? true;
   const isDoctor = role === 'doctor';
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const recovered = computeRecoveredHearts(rewards, nowMs);
+  const regenMs = getHeartRegenMs(ecr.learner.owlAppearance?.species);
+  const recovered = computeRecoveredHearts(rewards, nowMs, regenMs);
   const heartsBlocked =
     !isDoctor && module.status !== 'completed' && recovered.hearts <= 0;
 
@@ -150,6 +152,8 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
     () => attemptMistakesByModule.get(module.id) ?? 0
   );
   const [heartRestNotice, setHeartRestNotice] = useState<string | null>(null);
+  const isBarnOwl = ecr.learner.owlAppearance?.species === 'barn_owl';
+  const [insightDimmedPlanIdx, setInsightDimmedPlanIdx] = useState<number | null>(null);
 
   // Step 4 (DIY) state
   const [diyText, setDiyText] = useState(module.submittedReflection ?? '');
@@ -167,6 +171,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
     setPracticeMistakes({ ...(practiceMistakesByModule.get(module.id) ?? {}) });
     setAttemptMistakes(attemptMistakesByModule.get(module.id) ?? 0);
     setHeartRestNotice(null);
+    setInsightDimmedPlanIdx(null);
     if (
       (module.status === 'completed' ||
         (module.completedPhases ?? []).includes('practice')) &&
@@ -563,16 +568,36 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                 />
               )}
 
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                  Step 2 · Strategy Blueprint
-                </span>
-                <h3 className="mt-1 font-display text-base font-bold text-[var(--cb-text)]">
-                  {pText(mission.blueprint.prompt)}
-                </h3>
-                <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
-                  Pick the smartest blueprint below. Taking 2 wrong picks across checks rests 1 Focus Heart — read calmly and follow Dr. Hoot’s hints!
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                    Step 2 · Strategy Blueprint
+                  </span>
+                  <h3 className="mt-1 font-display text-base font-bold text-[var(--cb-text)]">
+                    {pText(mission.blueprint.prompt)}
+                  </h3>
+                  <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
+                    Pick the smartest blueprint below. Taking 2 wrong picks across checks rests 1 Focus Heart — read calmly and follow Dr. Hoot’s hints!
+                  </p>
+                </div>
+                {isBarnOwl && !planSolved && (
+                  <button
+                    type="button"
+                    disabled={insightDimmedPlanIdx !== null || heartsBlocked}
+                    onClick={() => {
+                      const wrongIdx = mission.blueprint.options.findIndex((o) => !o.isBest);
+                      if (wrongIdx >= 0) setInsightDimmedPlanIdx(wrongIdx);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-violet-400/50 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-700 transition hover:bg-violet-500/25 disabled:cursor-not-allowed disabled:opacity-55 dark:text-violet-200"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>
+                      {insightDimmedPlanIdx !== null
+                        ? 'Insight Used'
+                        : 'Owl Insight (Free)'}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {heartRestNotice && !heartsBlocked && (
@@ -586,6 +611,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                   const isPicked = selectedPlanIdx === idx;
                   const showBest = isPicked && opt.isBest;
                   const showRetry = isPicked && !opt.isBest;
+                  const isInsightDimmed = insightDimmedPlanIdx === idx && !showBest;
 
                   return (
                     <button
@@ -598,6 +624,8 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                           ? 'border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-500/25'
                           : showRetry
                           ? 'border-amber-400 bg-amber-500/10'
+                          : isInsightDimmed
+                          ? 'border-dashed border-[var(--cb-border)] bg-[var(--cb-surface-alt)] opacity-50'
                           : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
                       }`}
                     >

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ThreeCanvasBase } from '../../../shared/components/three/ThreeCanvasBase';
 import {
-  createCharacterHubOwl,
+  createOwlBySpecies,
   type CharacterHubOwlMode,
 } from '../three/characterHubOwl';
 import { readThemePalette } from '../../../shared/theme/readThemePalette';
@@ -35,7 +35,8 @@ const AeroOwl2DFallback: React.FC<{
   cosmeticId: CompanionCosmeticId;
   pose: AeroOwlPreviewPose;
   isDark: boolean;
-}> = ({ colors, cosmeticId, pose, isDark }) => {
+  isBarnOwl?: boolean;
+}> = ({ colors, cosmeticId, pose, isDark, isBarnOwl = false }) => {
   const wingSpread = pose === 'perch' ? 0.55 : pose === 'glide' ? 1.15 : 0.96;
   const bodyRotate = pose === 'glide' ? -8 : pose === 'hover' ? -2 : 0;
 
@@ -216,36 +217,57 @@ const AeroOwl2DFallback: React.FC<{
           strokeWidth="2"
         />
 
-        {/* Ear Tufts */}
-        <polygon points="108,74 96,50 118,68" fill={colors.body} />
-        <polygon points="152,74 164,50 142,68" fill={colors.body} />
-        <polygon points="106,70 98,53 114,67" fill={colors.accent} />
-        <polygon points="154,70 162,53 146,67" fill={colors.accent} />
+        {isBarnOwl ? (
+          <>
+            {/* Barn Owl: Smooth Tuftless Crown + Iconic Heart-Shaped Facial Disc */}
+            <ellipse cx="130" cy="83" rx="28" ry="26" fill={colors.body} />
+            <path
+              d="M 130 105 C 102 98 98 70 112 62 C 122 57 128 65 130 72 C 132 65 138 57 148 62 C 162 70 158 98 130 105 Z"
+              fill="#faf7f2"
+              stroke="#1e293b"
+              strokeWidth="2.8"
+            />
+            {/* Deep obsidian eyes with subtle sonar ring */}
+            <circle cx="118" cy="82" r="5.5" fill="#0f172a" stroke={colors.coreGlow} strokeWidth="1.6" />
+            <circle cx="142" cy="82" r="5.5" fill="#0f172a" stroke={colors.coreGlow} strokeWidth="1.6" />
+            <circle cx="116.5" cy="80.5" r="1.4" fill="#ffffff" />
+            <circle cx="140.5" cy="80.5" r="1.4" fill="#ffffff" />
+            <polygon points="126,88 134,88 130,97" fill="#94a3b8" />
+          </>
+        ) : (
+          <>
+            {/* Great Horned Owl: Ear Tufts + Round Discs + Amber Eyes */}
+            <polygon points="108,74 96,50 118,68" fill={colors.body} />
+            <polygon points="152,74 164,50 142,68" fill={colors.body} />
+            <polygon points="106,70 98,53 114,67" fill={colors.accent} />
+            <polygon points="154,70 162,53 146,67" fill={colors.accent} />
 
-        {/* Head */}
-        <ellipse cx="130" cy="84" rx="30" ry="25" fill={colors.body} />
-        {/* Facial Discs */}
-        <circle cx="117" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
-        <circle cx="143" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
-        {/* V-brow */}
-        <path
-          d="M 105 70 L 130 82 L 155 70"
-          fill="none"
-          stroke={colors.accent}
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Eyes */}
-        <circle cx="117" cy="84" r="6.2" fill="#f59e0b" />
-        <circle cx="143" cy="84" r="6.2" fill="#f59e0b" />
-        <circle cx="117" cy="84" r="3.6" fill="#0f172a" />
-        <circle cx="143" cy="84" r="3.6" fill="#0f172a" />
-        <circle cx="115.2" cy="82.2" r="1.4" fill="#ffffff" />
-        <circle cx="141.2" cy="82.2" r="1.4" fill="#ffffff" />
+            {/* Head */}
+            <ellipse cx="130" cy="84" rx="30" ry="25" fill={colors.body} />
+            {/* Facial Discs */}
+            <circle cx="117" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
+            <circle cx="143" cy="84" r="13.5" fill="#fffdf7" stroke={colors.wingtips} strokeWidth="2.5" />
+            {/* V-brow */}
+            <path
+              d="M 105 70 L 130 82 L 155 70"
+              fill="none"
+              stroke={colors.accent}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Eyes */}
+            <circle cx="117" cy="84" r="6.2" fill="#f59e0b" />
+            <circle cx="143" cy="84" r="6.2" fill="#f59e0b" />
+            <circle cx="117" cy="84" r="3.6" fill="#0f172a" />
+            <circle cx="143" cy="84" r="3.6" fill="#0f172a" />
+            <circle cx="115.2" cy="82.2" r="1.4" fill="#ffffff" />
+            <circle cx="141.2" cy="82.2" r="1.4" fill="#ffffff" />
 
-        {/* Beak */}
-        <polygon points="124,90 136,90 130,101" fill="#f59e0b" />
+            {/* Beak */}
+            <polygon points="124,90 136,90 130,101" fill="#f59e0b" />
+          </>
+        )}
 
         {/* Talons */}
         <path d="M 118 167 L 118 175 M 114 174 L 122 174" stroke="#f59e0b" strokeWidth="3.2" strokeLinecap="round" />
@@ -428,7 +450,8 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       owlAnchor.position.set(0, 0.05, 0);
       scene.add(owlAnchor);
 
-      const owl = createCharacterHubOwl();
+      let currentSpecies = liveRef.current.owlAppearance?.species ?? 'great_horned';
+      let owl = createOwlBySpecies(currentSpecies);
       owlAnchor.add(owl.object);
 
       const mapPoseToMode = (p: AeroOwlPreviewPose): CharacterHubOwlMode =>
@@ -441,6 +464,11 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       owl.setMode(currentMode);
       owl.setCosmetic(currentCosmetic);
       owl.setNatural(currentNatural);
+      owl.setModuleStyle?.(liveRef.current.owlAppearance?.moduleStyle ?? 'standard');
+      owl.setWingPattern?.(
+        liveRef.current.owlAppearance?.wingPattern ??
+          (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+      );
 
       const initialColors = resolveAeroOwlColors(
         liveRef.current.owlAppearance,
@@ -450,16 +478,26 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       const rightPrimaryTrail = makeTrail(initialColors.trailPrimary);
       const leftSecondaryTrail = makeTrail(initialColors.trailSecondary);
       const rightSecondaryTrail = makeTrail(initialColors.trailSecondary);
-      let lastPaletteKey = getAeroOwlPaletteKey(initialColors);
+      let lastPaletteKey = getAeroOwlPaletteKey(
+        initialColors,
+        currentNatural,
+        liveRef.current.owlAppearance
+      );
 
       const applyOwlPalette = (force = false) => {
-        const resolved = resolveAeroOwlColors(
-          liveRef.current.owlAppearance,
-          palette
+        const app = liveRef.current.owlAppearance;
+        const resolved = resolveAeroOwlColors(app, palette);
+        const nextKey = getAeroOwlPaletteKey(
+          resolved,
+          liveRef.current.naturalFeatherMode,
+          app
         );
-        const nextKey = getAeroOwlPaletteKey(resolved);
         if (!force && nextKey === lastPaletteKey) return;
         lastPaletteKey = nextKey;
+        owl.setModuleStyle?.(app?.moduleStyle ?? 'standard');
+        owl.setWingPattern?.(
+          app?.wingPattern ?? (currentSpecies === 'barn_owl' ? 'minimal' : 'barred')
+        );
         if (!liveRef.current.naturalFeatherMode) {
           owl.setCustomPalette({
             body: resolved.body,
@@ -549,6 +587,23 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         prevTime = now;
         t += dt;
 
+        // Live-swap between Great Horned Owl and Barn Owl!
+        const nextSpecies = liveRef.current.owlAppearance?.species ?? 'great_horned';
+        if (nextSpecies !== currentSpecies) {
+          currentSpecies = nextSpecies;
+          owlAnchor.remove(owl.object);
+          owl.dispose();
+          owl = createOwlBySpecies(currentSpecies);
+          owl.setMode(currentMode);
+          owl.setCosmetic(currentCosmetic);
+          owl.setNatural(currentNatural);
+          owl.setThemeLighting(
+            palette.isHalloween ? 'halloween' : palette.isDark ? 'dark' : 'light'
+          );
+          owlAnchor.add(owl.object);
+          applyOwlPalette(true);
+        }
+
         // Swap cosmetic live
         if (liveRef.current.cosmeticId !== currentCosmetic) {
           currentCosmetic = liveRef.current.cosmeticId;
@@ -628,6 +683,8 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
     []
   );
 
+  const isBarnOwl = owlAppearance?.species === 'barn_owl';
+
   if (reducedMotion) {
     return (
       <AeroOwl2DFallback
@@ -635,6 +692,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
         cosmeticId={cosmeticId}
         pose={pose}
         isDark={activeTheme.isDark}
+        isBarnOwl={isBarnOwl}
       />
     );
   }
@@ -653,6 +711,7 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
             cosmeticId={cosmeticId}
             pose={pose}
             isDark={activeTheme.isDark}
+            isBarnOwl={isBarnOwl}
           />
         }
       />

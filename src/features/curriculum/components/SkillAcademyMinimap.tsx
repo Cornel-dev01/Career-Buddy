@@ -19,6 +19,7 @@ interface SkillAcademyMinimapProps {
   /** Directly mutated at 60fps from the 3D RAF loop (zero React re-renders). */
   owlMarkerRef: React.RefObject<SVGGElement | null>;
   initialOwlPos: { mx: number; my: number };
+  sonarEnabled?: boolean;
   onFlyToIsland: (moduleId: string, openOnArrival?: boolean) => void;
   onLockedIslandClick: (moduleId: string, reason: string) => void;
 }
@@ -31,6 +32,7 @@ export const SkillAcademyMinimap: React.FC<SkillAcademyMinimapProps> = ({
   nextQuestModuleId,
   owlMarkerRef,
   initialOwlPos,
+  sonarEnabled = false,
   onFlyToIsland,
   onLockedIslandClick,
 }) => {
@@ -344,7 +346,23 @@ export const SkillAcademyMinimap: React.FC<SkillAcademyMinimapProps> = ({
             transform={`translate(${initialOwlPos.mx.toFixed(1)}, ${initialOwlPos.my.toFixed(1)}) rotate(0)`}
             pointerEvents="none"
           >
-            <circle r="4.8" fill="rgba(56, 189, 248, 0.32)" />
+            {sonarEnabled && (
+              <circle r="4.5" fill="none" stroke="#22d3ee" strokeWidth="0.7" opacity="0.85">
+                <animate
+                  attributeName="r"
+                  values="3.5;13;3.5"
+                  dur="2.4s"
+                  repeatCount="indefinite"
+                />
+                <animate
+                  attributeName="opacity"
+                  values="0.85;0;0.85"
+                  dur="2.4s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+            )}
+            <circle r="4.8" fill={sonarEnabled ? 'rgba(168, 85, 247, 0.34)' : 'rgba(56, 189, 248, 0.32)'} />
             <path
               d="M 0,-4.4 L 3.4,2.8 L 0,1.2 L -3.4,2.8 Z"
               fill="#ffffff"

@@ -407,13 +407,29 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
             );
           })}
 
-          {/* Stylized Customized Hero Aero-Owl Soaring Marker */}
+          {/* Stylized Customized Hero Owl Soaring Marker (+ Barn Owl Sonar Ping!) */}
           <g
             transform={`translate(${owlPos.mx.toFixed(1)}, ${owlPos.my.toFixed(
               1
             )}) rotate(${isFlying ? owlPos.angle.toFixed(1) : '0'})`}
             pointerEvents="none"
           >
+            {owlAppearance?.species === 'barn_owl' && (
+              <circle r="5" fill="none" stroke="#22d3ee" strokeWidth="0.8" opacity="0.85">
+                <animate
+                  attributeName="r"
+                  values="4.5;14;4.5"
+                  dur="2.6s"
+                  repeatCount="indefinite"
+                />
+                <animate
+                  attributeName="opacity"
+                  values="0.85;0;0.85"
+                  dur="2.6s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+            )}
             <circle
               r="5.2"
               fill={owlAppearance?.naturalMode ? '#f5d08a' : owlColors.coreGlow}

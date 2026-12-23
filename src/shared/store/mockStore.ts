@@ -29,7 +29,10 @@ import {
 import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
 import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
-import { normalizeAeroOwlAppearance } from '../game/aeroOwlPalette';
+import {
+  getHeartRegenMs,
+  normalizeAeroOwlAppearance,
+} from '../game/aeroOwlPalette';
 import {
   buildStageProgressiveQuests,
   computeRecoveredHearts,
@@ -1203,7 +1206,8 @@ export const useMockStore = create<MockEcrStoreState>()(
 
       syncHeartRegen: (nowMs = Date.now()) =>
         set((state) => {
-          const recovered = computeRecoveredHearts(state.rewards, nowMs);
+          const regenMs = getHeartRegenMs(state.ecr.learner.owlAppearance?.species);
+          const recovered = computeRecoveredHearts(state.rewards, nowMs, regenMs);
           const prevHearts = state.rewards.hearts ?? MAX_FOCUS_HEARTS;
           const prevStart = state.rewards.heartRegenStartedAt ?? null;
           const prevMax = state.rewards.maxHearts ?? MAX_FOCUS_HEARTS;
@@ -1238,7 +1242,8 @@ export const useMockStore = create<MockEcrStoreState>()(
           // Already-completed modules are in calm replay mode — never penalize replays
           if (targetMod?.status === 'completed') return state;
 
-          const recovered = computeRecoveredHearts(state.rewards, nowMs);
+          const regenMs = getHeartRegenMs(state.ecr.learner.owlAppearance?.species);
+          const recovered = computeRecoveredHearts(state.rewards, nowMs, regenMs);
           const nextHearts = Math.max(0, recovered.hearts - 1);
           const nextRegenStartedAt =
             nextHearts >= recovered.maxHearts
@@ -1265,7 +1270,7 @@ export const useMockStore = create<MockEcrStoreState>()(
 
           const statusNote =
             nextHearts === 0
-              ? 'Your Owl is resting! Next heart in ~1h — or check in with Mentor for +1 ♥ free.'
+              ? `Your Owl is resting! Next heart in ~${recovered.regenIntervalLabel} — or check in with Mentor for +1 ♥ free.`
               : `${nextHearts}/${recovered.maxHearts} Focus Hearts left · Calmness & Confidence eased briefly.`;
 
           return {
@@ -1524,10 +1529,41 @@ export const useMockStore = create<MockEcrStoreState>()(
               ecr: nextEcr,
             };
           }
-          const nextRewards: CareerMomentumState = {
+          const prevSpecies = state.ecr.learner.owlAppearance?.species ?? 'great_horned';
+          const nextSpecies = normalizedOwl?.species ?? prevSpecies;
+          let nextRewards: CareerMomentumState = {
             ...state.rewards,
             hasCustomizedCharacter: true,
           };
+          // Fair anti-exploit scaling when switching owl species mid-recharge (preserves % progress)
+          if (
+            state.role !== 'doctor' &&
+            prevSpecies !== nextSpecies &&
+            (state.rewards.hearts ?? MAX_FOCUS_HEARTS) < (state.rewards.maxHearts ?? MAX_FOCUS_HEARTS) &&
+            typeof state.rewards.heartRegenStartedAt === 'number'
+          ) {
+            const nowMs = Date.now();
+            const oldInterval = getHeartRegenMs(prevSpecies);
+            const newInterval = getHeartRegenMs(nextSpecies);
+            const settled = computeRecoveredHearts(state.rewards, nowMs, oldInterval);
+            if (settled.hearts < settled.maxHearts && settled.heartRegenStartedAt !== null) {
+              const oldElapsed = Math.max(0, nowMs - settled.heartRegenStartedAt);
+              const progressRatio = Math.min(0.9999, oldElapsed / oldInterval);
+              nextRewards = {
+                ...nextRewards,
+                hearts: settled.hearts,
+                maxHearts: settled.maxHearts,
+                heartRegenStartedAt: nowMs - Math.round(progressRatio * newInterval),
+              };
+            } else {
+              nextRewards = {
+                ...nextRewards,
+                hearts: settled.hearts,
+                maxHearts: settled.maxHearts,
+                heartRegenStartedAt: settled.heartRegenStartedAt,
+              };
+            }
+          }
           const synced = syncDynamicProgression(nextEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
@@ -2216,6 +2252,21 @@ export const useMockStore = create<MockEcrStoreState>()(
             },
           };
 
+          // Great Horned Owl (Speed & Power build): +2 bonus Career Coins on first-time DIY completion!
+          const isGreatHorned =
+            (state.ecr.learner.owlAppearance?.species ?? 'great_horned') === 'great_horned';
+          if (
+            state.role !== 'doctor' &&
+            isDiyCompletion &&
+            targetMod.status !== 'completed' &&
+            isGreatHorned
+          ) {
+            nextRewards = {
+              ...nextRewards,
+              careerCoins: (nextRewards.careerCoins ?? 0) + 2,
+            };
+          }
+
           const synced = syncDynamicProgression(updatedEcr, nextRewards, state.role);
           return {
             lastSavedAt: new Date().toISOString(),
@@ -2568,7 +2619,8 @@ export const useMockStore = create<MockEcrStoreState>()(
           let nextRewards: CareerMomentumState = awardedRewards;
           if (state.role !== 'doctor') {
             const nowMs = Date.now();
-            const recovered = computeRecoveredHearts(state.rewards, nowMs);
+            const regenMs = getHeartRegenMs(state.ecr.learner.owlAppearance?.species);
+          const recovered = computeRecoveredHearts(state.rewards, nowMs, regenMs);
             const lastPulseHeartAt = state.rewards.lastPulseHeartAt ?? null;
             const cooldownLeftMs = lastPulseHeartAt
               ? Math.max(0, PULSE_HEART_COOLDOWN_MS - (nowMs - lastPulseHeartAt))

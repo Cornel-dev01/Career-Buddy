@@ -35,8 +35,15 @@ import {
   AERO_OWL_PRESETS,
   HERO_AVATAR_EMBLEMS,
   HERO_PLAYSTYLES,
+  OWL_SPECIES_PROFILES,
+  getPresetsForSpecies,
   resolveAeroOwlColors,
 } from '../../../shared/game/aeroOwlPalette';
+import type {
+  OwlModuleStyleId,
+  OwlSpeciesId,
+  OwlWingPatternId,
+} from '../../../shared/types/ecr';
 import { getColorTheme } from '../../../shared/theme/themes';
 import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
 import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
@@ -146,7 +153,14 @@ export const CharacterHubView: React.FC = () => {
   );
 
   const activeTheme = getColorTheme(appearance?.colorTheme);
-  const owlAppearance = ecr.learner.owlAppearance ?? { presetId: 'theme' };
+  const owlAppearance = ecr.learner.owlAppearance ?? { species: 'great_horned', presetId: 'theme' };
+  const activeSpecies: OwlSpeciesId =
+    owlAppearance.species === 'barn_owl' ? 'barn_owl' : 'great_horned';
+  const speciesProfile = OWL_SPECIES_PROFILES[activeSpecies];
+  const visiblePresets = useMemo(
+    () => getPresetsForSpecies(activeSpecies),
+    [activeSpecies]
+  );
   const resolvedColors = useMemo(
     () =>
       resolveAeroOwlColors(owlAppearance, {
@@ -179,10 +193,38 @@ export const CharacterHubView: React.FC = () => {
     ? EMBLEM_ICONS[activeEmblem.id]
     : Feather;
 
+  const handleSelectSpecies = (species: OwlSpeciesId) => {
+    const nextDefaultModule: OwlModuleStyleId =
+      species === 'barn_owl' ? 'sonar_dish' : 'standard';
+    const nextDefaultPattern: OwlWingPatternId =
+      species === 'barn_owl' ? 'stealth_edge' : 'barred';
+    const nextPreset =
+      species === 'barn_owl'
+        ? owlAppearance.presetId === 'theme'
+          ? 'theme'
+          : 'moonlight_silver'
+        : owlAppearance.presetId === 'theme'
+        ? 'theme'
+        : 'azure_sky';
+    updateLearnerProfile({
+      owlAppearance: {
+        ...owlAppearance,
+        species,
+        presetId: nextPreset,
+        moduleStyle: nextDefaultModule,
+        wingPattern: nextDefaultPattern,
+        customColors: undefined,
+      },
+    });
+  };
+
   const handleSelectPreset = (presetId: AeroOwlColorPresetId) => {
     updateLearnerProfile({
       owlAppearance: {
+        ...owlAppearance,
+        species: activeSpecies,
         presetId,
+        customColors: undefined,
       },
     });
   };
@@ -193,6 +235,8 @@ export const CharacterHubView: React.FC = () => {
   ) => {
     updateLearnerProfile({
       owlAppearance: {
+        ...owlAppearance,
+        species: activeSpecies,
         presetId: owlAppearance.presetId,
         customColors: {
           ...owlAppearance.customColors,
@@ -457,9 +501,168 @@ export const CharacterHubView: React.FC = () => {
 
       {/* TAB 1: CUSTOMIZE OWL */}
       {activeTab === 'customize' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Color Presets + Fine Tune */}
-          <section className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-7">
+        <div className="space-y-6">
+          {/* Species & Build Selector (Free Switching Anytime!) */}
+          <section className="hud-panel space-y-4 p-5 shadow-xs sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
+                  Choose Your Robotic Owl &amp; Build
+                </h2>
+                <p className="text-xs text-[var(--cb-text-muted)]">
+                  Switch freely anytime — your owl model, build stats, and perks update on every map!
+                </p>
+              </div>
+              <span className="rounded-full bg-teal-500/15 px-3 py-1 font-game text-[11px] font-bold text-teal-700 dark:text-teal-300">
+                Active: {speciesProfile.shortName} · {speciesProfile.buildTitle}
+              </span>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {(['great_horned', 'barn_owl'] as OwlSpeciesId[]).map((sid) => {
+                const prof = OWL_SPECIES_PROFILES[sid];
+                const isActive = activeSpecies === sid;
+                return (
+                  <button
+                    key={sid}
+                    type="button"
+                    onClick={() => handleSelectSpecies(sid)}
+                    aria-pressed={isActive}
+                    className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-4 text-left transition ${
+                      isActive
+                        ? 'border-teal-500 bg-teal-500/10 shadow-xs'
+                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <div>
+                        <p className="font-display text-base font-extrabold text-[var(--cb-text)]">
+                          {prof.name}
+                        </p>
+                        <p className="font-game text-xs font-bold text-teal-700 dark:text-teal-300">
+                          {prof.buildTitle} · {prof.statSummary}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-game text-[10px] font-bold uppercase ${
+                          isActive
+                            ? 'bg-teal-600 text-white'
+                            : 'bg-[var(--cb-surface)] text-[var(--cb-text-muted)]'
+                        }`}
+                      >
+                        {isActive ? 'Equipped' : 'Select'}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--cb-text-muted)]">
+                      {prof.buildTagline}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {sid === 'great_horned' ? (
+                        <>
+                          <span className="rounded-lg bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                            45m Heart Regen (−15m)
+                          </span>
+                          <span className="rounded-lg bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                            +20% Flight Speed
+                          </span>
+                          <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            +2 Bonus Mission Coins
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="rounded-lg bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:text-violet-300">
+                            +60% Sonar Detection
+                          </span>
+                          <span className="rounded-lg bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-700 dark:text-cyan-300">
+                            1 Free Owl Insight Hint
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Species-Specific Robotic Module & Wing Pattern */}
+            <div className="grid gap-4 border-t border-[var(--cb-border)] pt-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[var(--cb-text)]">
+                  Robotic Module ({speciesProfile.shortName})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {speciesProfile.modules.map((mod) => {
+                    const selected = (owlAppearance.moduleStyle ?? 'standard') === mod.id;
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() =>
+                          updateLearnerProfile({
+                            owlAppearance: { ...owlAppearance, moduleStyle: mod.id },
+                          })
+                        }
+                        title={mod.hint}
+                        aria-pressed={selected}
+                        className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                          selected
+                            ? 'border-teal-500 bg-teal-600 text-white'
+                            : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
+                        }`}
+                      >
+                        <span className="block font-bold">{mod.label}</span>
+                        <span className={`block text-[10px] ${selected ? 'text-teal-50' : 'text-[var(--cb-text-muted)]'}`}>
+                          {mod.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[var(--cb-text)]">
+                  Wing Pattern
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {speciesProfile.patterns.map((pat) => {
+                    const activePat =
+                      owlAppearance.wingPattern ??
+                      (activeSpecies === 'barn_owl' ? 'minimal' : 'barred');
+                    const selected = activePat === pat.id;
+                    return (
+                      <button
+                        key={pat.id}
+                        type="button"
+                        onClick={() =>
+                          updateLearnerProfile({
+                            owlAppearance: { ...owlAppearance, wingPattern: pat.id },
+                          })
+                        }
+                        title={pat.hint}
+                        aria-pressed={selected}
+                        className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                          selected
+                            ? 'border-teal-500 bg-teal-600 text-white'
+                            : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
+                        }`}
+                      >
+                        <span className="block font-bold">{pat.label}</span>
+                        <span className={`block text-[10px] ${selected ? 'text-teal-50' : 'text-[var(--cb-text-muted)]'}`}>
+                          {pat.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Color Presets + Fine Tune */}
+            <section className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] pb-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
@@ -479,7 +682,7 @@ export const CharacterHubView: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {AERO_OWL_PRESETS.map((preset) => {
+              {visiblePresets.map((preset) => {
                 const isSelected = owlAppearance.presetId === preset.id;
                 const swatchColors =
                   preset.id === 'theme'
@@ -727,6 +930,7 @@ export const CharacterHubView: React.FC = () => {
               </div>
             </div>
           </section>
+          </div>
         </div>
       )}
 

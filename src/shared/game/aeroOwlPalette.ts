@@ -3,7 +3,94 @@ import type {
   AeroOwlColorPresetId,
   HeroAvatarEmblemId,
   HeroPlaystyleId,
+  OwlModuleStyleId,
+  OwlSpeciesId,
+  OwlWingPatternId,
 } from '../types/ecr';
+
+export interface OwlSpeciesProfile {
+  id: OwlSpeciesId;
+  name: string;
+  shortName: string;
+  buildTitle: string;
+  buildTagline: string;
+  statSummary: string;
+  atkBonus: number;
+  defBonus: number;
+  intBonus: number;
+  dexBonus: number;
+  flightSpeedMult: number;
+  detectionRadiusMult: number;
+  missionCoinBonus: number;
+  heartRegenMinutes: number;
+  hasOwlInsight: boolean;
+  hasSonarRadar: boolean;
+  modules: { id: OwlModuleStyleId; label: string; hint: string }[];
+  patterns: { id: OwlWingPatternId; label: string; hint: string }[];
+  accentHex: string;
+}
+
+export const OWL_SPECIES_PROFILES: Record<OwlSpeciesId, OwlSpeciesProfile> = {
+  great_horned: {
+    id: 'great_horned',
+    name: 'Great Horned Owl',
+    shortName: 'Great Horned',
+    buildTitle: 'Speed & Power',
+    buildTagline: 'Fast soaring frame built for bold momentum and bonus quest coins.',
+    statSummary: '+6 ATK · +4 DEX',
+    atkBonus: 6,
+    defBonus: 0,
+    intBonus: 0,
+    dexBonus: 4,
+    flightSpeedMult: 1.2,
+    detectionRadiusMult: 1.0,
+    missionCoinBonus: 2,
+    heartRegenMinutes: 45,
+    hasOwlInsight: false,
+    hasSonarRadar: false,
+    modules: [
+      { id: 'standard', label: 'Aero Pack', hint: 'Classic cloud pod & straps' },
+      { id: 'thruster', label: 'Twin Thrusters', hint: 'Glowing dual speed boosters' },
+    ],
+    patterns: [
+      { id: 'barred', label: 'Classic Barred', hint: 'Bold feather stripes' },
+      { id: 'minimal', label: 'Sleek Armor', hint: 'Clean metallic gradients' },
+    ],
+    accentHex: '#0ea5e9',
+  },
+  barn_owl: {
+    id: 'barn_owl',
+    name: 'Barn Owl',
+    shortName: 'Barn Owl',
+    buildTitle: 'Stealth & Detection',
+    buildTagline: 'Silent heart-faced scout with sonar radar and 1 free Owl Insight hint.',
+    statSummary: '+6 INT · +4 DEF',
+    atkBonus: 0,
+    defBonus: 4,
+    intBonus: 6,
+    dexBonus: 0,
+    flightSpeedMult: 1.0,
+    detectionRadiusMult: 1.6,
+    missionCoinBonus: 0,
+    heartRegenMinutes: 60,
+    hasOwlInsight: true,
+    hasSonarRadar: true,
+    modules: [
+      { id: 'standard', label: 'Stealth Fairing', hint: 'Sleek low-drag tail pod' },
+      { id: 'sonar_dish', label: 'Sonar Halo', hint: 'Rotating detection dish array' },
+    ],
+    patterns: [
+      { id: 'minimal', label: 'Moon Pearl', hint: 'Silky frosted gradients' },
+      { id: 'stealth_edge', label: 'Silent Serration', hint: 'Crisp high-contrast edge trim' },
+    ],
+    accentHex: '#a855f7',
+  },
+};
+
+export function getHeartRegenMs(species?: OwlSpeciesId): number {
+  const mins = OWL_SPECIES_PROFILES[species === 'barn_owl' ? 'barn_owl' : 'great_horned'].heartRegenMinutes;
+  return mins * 60 * 1000;
+}
 
 export interface ResolvedAeroOwlColors {
   body: string;
@@ -19,6 +106,7 @@ export interface AeroOwlColorPreset {
   id: AeroOwlColorPresetId;
   name: string;
   tagline: string;
+  speciesGroup?: 'shared' | OwlSpeciesId;
   colors: {
     body: string;
     wingtips: string;
@@ -30,6 +118,7 @@ export interface AeroOwlColorPreset {
 }
 
 export const DEFAULT_AERO_OWL_APPEARANCE: AeroOwlAppearance = {
+  species: 'great_horned',
   presetId: 'theme',
 };
 
@@ -129,6 +218,7 @@ export const AERO_OWL_PRESETS: AeroOwlColorPreset[] = [
     id: 'midnight_plum',
     name: 'Spooky Plum',
     tagline: 'Plum, pumpkin & moon glow',
+    speciesGroup: 'great_horned',
     colors: {
       body: '#4c1d95',
       wingtips: '#f97316',
@@ -138,7 +228,84 @@ export const AERO_OWL_PRESETS: AeroOwlColorPreset[] = [
       trailSecondary: '#a855f7',
     },
   },
+  // Barn Owl Stealth & Detection presets
+  {
+    id: 'moonlight_silver',
+    name: 'Moonlight Silver',
+    tagline: 'Pearl ivory, slate & mist cyan',
+    speciesGroup: 'barn_owl',
+    colors: {
+      body: '#cbd5e1',
+      wingtips: '#38bdf8',
+      accent: '#f8fafc',
+      coreGlow: '#7dd3fc',
+      trailPrimary: '#e2e8f0',
+      trailSecondary: '#38bdf8',
+    },
+  },
+  {
+    id: 'phantom_stealth',
+    name: 'Phantom Stealth',
+    tagline: 'Obsidian armor & neon sonar',
+    speciesGroup: 'barn_owl',
+    colors: {
+      body: '#1e293b',
+      wingtips: '#06b6d4',
+      accent: '#94a3b8',
+      coreGlow: '#22d3ee',
+      trailPrimary: '#22d3ee',
+      trailSecondary: '#64748b',
+    },
+  },
+  {
+    id: 'amber_ghost',
+    name: 'Amber Ghost',
+    tagline: 'Warm cream, honey buff & gold',
+    speciesGroup: 'barn_owl',
+    colors: {
+      body: '#d6a46c',
+      wingtips: '#f5f0e6',
+      accent: '#fbbf24',
+      coreGlow: '#fde68a',
+      trailPrimary: '#fef3c7',
+      trailSecondary: '#f59e0b',
+    },
+  },
+  {
+    id: 'frost_recon',
+    name: 'Frost Recon',
+    tagline: 'Glacier white, iris blue & violet',
+    speciesGroup: 'barn_owl',
+    colors: {
+      body: '#93c5fd',
+      wingtips: '#e0f2fe',
+      accent: '#a78bfa',
+      coreGlow: '#c4b5fd',
+      trailPrimary: '#bae6fd',
+      trailSecondary: '#a78bfa',
+    },
+  },
+  {
+    id: 'night_specter',
+    name: 'Night Specter',
+    tagline: 'Deep indigo & emerald radar',
+    speciesGroup: 'barn_owl',
+    colors: {
+      body: '#312e81',
+      wingtips: '#34d399',
+      accent: '#a5b4fc',
+      coreGlow: '#6ee7b7',
+      trailPrimary: '#34d399',
+      trailSecondary: '#818cf8',
+    },
+  },
 ];
+
+export function getPresetsForSpecies(species: OwlSpeciesId): AeroOwlColorPreset[] {
+  return AERO_OWL_PRESETS.filter(
+    (p) => !p.speciesGroup || p.speciesGroup === 'shared' || p.speciesGroup === species
+  );
+}
 
 export const HERO_PLAYSTYLES: {
   id: HeroPlaystyleId;
@@ -237,16 +404,34 @@ export function resolveAeroOwlColors(
   };
 }
 
-export function getAeroOwlPaletteKey(colors: ResolvedAeroOwlColors, naturalMode?: boolean): string {
-  return `${naturalMode ? 'nat' : 'col'}|${colors.body}|${colors.wingtips}|${colors.accent}|${colors.coreGlow}|${colors.trailPrimary}|${colors.trailSecondary}`;
+export function getAeroOwlPaletteKey(
+  colors: ResolvedAeroOwlColors,
+  naturalMode?: boolean,
+  appearance?: Pick<AeroOwlAppearance, 'species' | 'moduleStyle' | 'wingPattern'>
+): string {
+  const sp = appearance?.species ?? 'great_horned';
+  const mod = appearance?.moduleStyle ?? 'standard';
+  const pat = appearance?.wingPattern ?? (sp === 'barn_owl' ? 'minimal' : 'barred');
+  return `${sp}|${mod}|${pat}|${naturalMode ? 'nat' : 'col'}|${colors.body}|${colors.wingtips}|${colors.accent}|${colors.coreGlow}|${colors.trailPrimary}|${colors.trailSecondary}`;
 }
 
 export function normalizeAeroOwlAppearance(
   raw?: Partial<AeroOwlAppearance> | null
 ): AeroOwlAppearance {
+  const species: OwlSpeciesId = raw?.species === 'barn_owl' ? 'barn_owl' : 'great_horned';
   const validPreset = AERO_OWL_PRESETS.some((p) => p.id === raw?.presetId)
     ? (raw!.presetId as AeroOwlColorPresetId)
     : 'theme';
+  const validModules: OwlModuleStyleId[] = ['standard', 'thruster', 'sonar_dish'];
+  const moduleStyle: OwlModuleStyleId =
+    raw?.moduleStyle && validModules.includes(raw.moduleStyle)
+      ? raw.moduleStyle
+      : 'standard';
+  const validPatterns: OwlWingPatternId[] = ['barred', 'minimal', 'stealth_edge'];
+  const wingPattern: OwlWingPatternId | undefined =
+    raw?.wingPattern && validPatterns.includes(raw.wingPattern)
+      ? raw.wingPattern
+      : undefined;
   const c = raw?.customColors;
   const customColors =
     c && typeof c === 'object'
@@ -260,8 +445,11 @@ export function normalizeAeroOwlAppearance(
         }
       : undefined;
   return {
+    species,
     presetId: validPreset,
     ...(customColors && Object.keys(customColors).length > 0 ? { customColors } : {}),
     ...(raw?.naturalMode ? { naturalMode: true } : {}),
+    ...(moduleStyle !== 'standard' ? { moduleStyle } : {}),
+    ...(wingPattern ? { wingPattern } : {}),
   };
 }

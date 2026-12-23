@@ -1,4 +1,5 @@
 import { INITIAL_ECR_DATA } from '../data/initialEcrData';
+import { OWL_SPECIES_PROFILES } from './aeroOwlPalette';
 import type {
   AchievementBadge,
   CareerMomentumState,
@@ -741,6 +742,7 @@ export interface HeartRecoverySnapshot {
   heartRegenStartedAt: number | null;
   nextHeartMs: number;
   nextHeartLabel: string | null;
+  regenIntervalLabel: string;
   recoveredCount: number;
 }
 
@@ -757,13 +759,19 @@ export function formatRegenDuration(ms: number): string {
 }
 
 /**
- * Pure timestamp catch-up calculation for Focus Hearts (1h per heart).
+ * Pure timestamp catch-up calculation for Focus Hearts (45m for Great Horned Owl, 1h for Barn Owl).
  * Preserves partial progress across reloads and clears `heartRegenStartedAt` at full hearts.
  */
 export function computeRecoveredHearts(
   rewards: Pick<CareerMomentumState, 'hearts' | 'maxHearts' | 'heartRegenStartedAt'>,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  regenIntervalMs: number = HEART_REGEN_MS
 ): HeartRecoverySnapshot {
+  const safeIntervalMs =
+    typeof regenIntervalMs === 'number' && Number.isFinite(regenIntervalMs) && regenIntervalMs > 0
+      ? regenIntervalMs
+      : HEART_REGEN_MS;
+  const regenIntervalLabel = formatRegenDuration(safeIntervalMs);
   const rawMax = rewards.maxHearts;
   const maxHearts =
     typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax >= 1
@@ -783,6 +791,7 @@ export function computeRecoveredHearts(
       heartRegenStartedAt: null,
       nextHeartMs: 0,
       nextHeartLabel: null,
+      regenIntervalLabel,
       recoveredCount: 0,
     };
   }
@@ -794,7 +803,7 @@ export function computeRecoveredHearts(
       : nowMs;
 
   const elapsed = Math.max(0, nowMs - startedAt);
-  const rawRecovered = Math.floor(elapsed / HEART_REGEN_MS);
+  const rawRecovered = Math.floor(elapsed / safeIntervalMs);
   const nextHearts = Math.min(maxHearts, currentHearts + rawRecovered);
   const recoveredCount = Math.max(0, nextHearts - currentHearts);
 
@@ -805,13 +814,14 @@ export function computeRecoveredHearts(
       heartRegenStartedAt: null,
       nextHeartMs: 0,
       nextHeartLabel: null,
+      regenIntervalLabel,
       recoveredCount,
     };
   }
 
-  const nextRegenStartedAt = startedAt + recoveredCount * HEART_REGEN_MS;
+  const nextRegenStartedAt = startedAt + recoveredCount * safeIntervalMs;
   const elapsedIntoCurrent = Math.max(0, nowMs - nextRegenStartedAt);
-  const nextHeartMs = Math.max(0, HEART_REGEN_MS - elapsedIntoCurrent);
+  const nextHeartMs = Math.max(0, safeIntervalMs - elapsedIntoCurrent);
 
   return {
     hearts: nextHearts,
@@ -819,12 +829,14 @@ export function computeRecoveredHearts(
     heartRegenStartedAt: nextRegenStartedAt,
     nextHeartMs,
     nextHeartLabel: formatRegenDuration(nextHeartMs),
+    regenIntervalLabel,
     recoveredCount,
   };
 }
 
 export interface StatusEffectBadge {
   id:
+    | 'species_build'
     | 'grounded_shield'
     | 'focused_flow'
     | 'momentum'
@@ -908,11 +920,15 @@ export function computeEffectivePlayerStats(
   const intPenalty = failStreak * 6;
   const dexPenalty = failStreak >= 3 ? 4 : 0;
 
+  // Species Build Perk (Great Horned = Speed & Power; Barn Owl = Stealth & Detection)
+  const speciesId = ecr.learner.owlAppearance?.species === 'barn_owl' ? 'barn_owl' : 'great_horned';
+  const speciesProfile = OWL_SPECIES_PROFILES[speciesId];
+
   // Buff bonuses
-  const defBuff = groundedShieldActive ? 15 : 0;
-  const atkBuff = sessionCombo >= 3 ? 10 : sessionCombo === 2 ? 5 : 0;
-  const intBuff = focusedFlowActive ? 10 : 0;
-  const dexBuff = streakDays >= 3 ? 5 : 0;
+  const defBuff = (groundedShieldActive ? 15 : 0) + speciesProfile.defBonus;
+  const atkBuff = (sessionCombo >= 3 ? 10 : sessionCombo === 2 ? 5 : 0) + speciesProfile.atkBonus;
+  const intBuff = (focusedFlowActive ? 10 : 0) + speciesProfile.intBonus;
+  const dexBuff = (streakDays >= 3 ? 5 : 0) + speciesProfile.dexBonus;
 
   const effectiveAtk = Math.min(100, Math.max(15, baseAtk - atkPenalty + atkBuff));
   const effectiveDef = Math.min(100, Math.max(10, baseDef - defPenalty + defBuff));
@@ -957,6 +973,13 @@ export function computeEffectivePlayerStats(
   };
 
   const activeBuffs: StatusEffectBadge[] = [];
+  activeBuffs.push({
+    id: 'species_build',
+    label: `${speciesProfile.shortName} · ${speciesProfile.buildTitle}`,
+    statTag: speciesProfile.statSummary,
+    tone: 'buff',
+    description: speciesProfile.buildTagline,
+  });
   if (groundedShieldActive) {
     activeBuffs.push({
       id: 'grounded_shield',
