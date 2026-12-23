@@ -414,19 +414,28 @@ export const SkillAcademy2DMap: React.FC<SkillAcademy2DMapProps> = ({
             )}) rotate(${isFlying ? owlPos.angle.toFixed(1) : '0'})`}
             pointerEvents="none"
           >
-            <circle r="5.2" fill={owlColors.coreGlow} fillOpacity="0.3" />
+            <circle
+              r="5.2"
+              fill={owlAppearance?.naturalMode ? '#f5d08a' : owlColors.coreGlow}
+              fillOpacity="0.3"
+            />
             <path
               d={
                 isFlying
                   ? 'M 0,-4.4 L 6.2,1.1 L 1.8,1.5 L 0,3.8 L -1.8,1.5 L -6.2,1.1 Z'
                   : 'M 0,-3.8 L 3.8,1.6 L 1.3,1.2 L 0,3.2 L -1.3,1.2 L -3.8,1.6 Z'
               }
-              fill={owlColors.wingtips}
-              stroke={owlColors.accent}
+              fill={owlAppearance?.naturalMode ? '#b39268' : owlColors.wingtips}
+              stroke={owlAppearance?.naturalMode ? '#e6b87c' : owlColors.accent}
               strokeWidth="0.7"
               strokeLinejoin="round"
             />
-            <circle cx="0" cy="-0.6" r="1.4" fill={owlColors.body} />
+            <circle
+              cx="0"
+              cy="-0.6"
+              r="1.4"
+              fill={owlAppearance?.naturalMode ? '#4a3625' : owlColors.body}
+            />
           </g>
         </svg>
       </div>

@@ -59,6 +59,7 @@ export interface AeroOwlCustomColors {
 export interface AeroOwlAppearance {
   presetId: AeroOwlColorPresetId;
   customColors?: AeroOwlCustomColors;
+  naturalMode?: boolean;
 }
 
 export interface LearnerProfile {

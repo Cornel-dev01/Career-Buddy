@@ -237,8 +237,8 @@ export function resolveAeroOwlColors(
   };
 }
 
-export function getAeroOwlPaletteKey(colors: ResolvedAeroOwlColors): string {
-  return `${colors.body}|${colors.wingtips}|${colors.accent}|${colors.coreGlow}|${colors.trailPrimary}|${colors.trailSecondary}`;
+export function getAeroOwlPaletteKey(colors: ResolvedAeroOwlColors, naturalMode?: boolean): string {
+  return `${naturalMode ? 'nat' : 'col'}|${colors.body}|${colors.wingtips}|${colors.accent}|${colors.coreGlow}|${colors.trailPrimary}|${colors.trailSecondary}`;
 }
 
 export function normalizeAeroOwlAppearance(
@@ -262,5 +262,6 @@ export function normalizeAeroOwlAppearance(
   return {
     presetId: validPreset,
     ...(customColors && Object.keys(customColors).length > 0 ? { customColors } : {}),
+    ...(raw?.naturalMode ? { naturalMode: true } : {}),
   };
 }

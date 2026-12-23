@@ -269,11 +269,12 @@ export const CharacterHubView: React.FC = () => {
               owlAppearance={owlAppearance}
               colorThemeId={appearance?.colorTheme}
               pose={pose}
+              naturalFeatherMode={Boolean(owlAppearance.naturalMode)}
               reducedMotion={rewards.reducedMotion3D}
             />
 
-            {/* Pose Controls */}
-            <div className="flex items-center justify-center gap-2">
+            {/* Pose & Feather Style Controls */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {(
                 [
                   { id: 'hover', label: 'Hover', icon: Sparkles },
@@ -300,6 +301,27 @@ export const CharacterHubView: React.FC = () => {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() =>
+                  updateLearnerProfile({
+                    owlAppearance: {
+                      ...owlAppearance,
+                      naturalMode: !owlAppearance.naturalMode,
+                    },
+                  })
+                }
+                aria-pressed={Boolean(owlAppearance.naturalMode)}
+                title="Toggle authentic brown & cream Great Horned Owl feathers"
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-game text-xs font-bold transition ${
+                  owlAppearance.naturalMode
+                    ? 'bg-amber-700 text-white shadow-xs'
+                    : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-amber-500'
+                }`}
+              >
+                <Feather className="h-3.5 w-3.5" />
+                <span>Natural</span>
+              </button>
             </div>
           </div>
 
