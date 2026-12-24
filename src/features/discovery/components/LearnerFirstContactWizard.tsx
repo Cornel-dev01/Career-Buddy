@@ -34,7 +34,9 @@ export const LearnerFirstContactWizard: React.FC = () => {
   const { intake, emotionalMapping, firstContactCompleted, aiDoctorGuidance } =
     ecr.discovery;
 
-  const [step, setStep] = useState<WizardStep>(1);
+  const [step, setStep] = useState<WizardStep>(firstContactCompleted ? 3 : 1);
+  const [isEditing, setIsEditing] = useState(false);
+  const showSummaryOnly = firstContactCompleted && !isEditing;
 
   // Local draft state initialized from mockStore so learner can edit smoothly & commit on Step 3
   const [hobbies, setHobbies] = useState<string[]>(intake.hobbies);
@@ -93,6 +95,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
       },
     });
     setJustSaved(true);
+    setIsEditing(false);
     setStep(3);
     window.setTimeout(() => setJustSaved(false), 3000);
   };
@@ -120,30 +123,52 @@ export const LearnerFirstContactWizard: React.FC = () => {
                 Stage 1 · Discovery Consultation
               </span>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                &ldquo;First Contact&rdquo; Intake
+                {showSummaryOnly ? 'Stage 1 Completed' : '“First Contact” Intake'}
               </span>
             </div>
             <h1 className="mt-2 font-display text-2xl font-bold text-slate-900">
-              First Contact: Let&apos;s Map Your Story &amp; Headspace
+              {showSummaryOnly
+                ? 'Your Discovery Story & Baseline Summary'
+                : 'First Contact: Let’s Map Your Story & Headspace'}
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Not a test, and nothing here locks you in. Share what makes you curious in your own words—so {ecr.learner.companionName || 'Dr. Hoot'} · your AI Career Doctor can craft Zone 2 (Career Village) around the real you.
+              {showSummaryOnly
+                ? `You’ve unlocked your career matches! Here is your saved snapshot for ${ecr.learner.companionName || 'Dr. Hoot'} — update it anytime if your interests or mood change.`
+                : `Not a test, and nothing here locks you in. Share what makes you curious in your own words—so ${ecr.learner.companionName || 'Dr. Hoot'} · your AI Career Doctor can craft Zone 2 (Career Village) around the real you.`}
             </p>
           </div>
 
-          {firstContactCompleted && step !== 3 && (
+          {showSummaryOnly && (
             <button
               type="button"
-              onClick={() => setStep(3)}
+              onClick={() => {
+                setIsEditing(true);
+                setStep(1);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
+            >
+              <PencilLine className="h-3.5 w-3.5" />
+              Update My Story
+            </button>
+          )}
+
+          {firstContactCompleted && isEditing && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(false);
+                setStep(3);
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              View Baseline Profile
+              Back to Summary
             </button>
           )}
         </div>
 
-        {/* 3-Step Interactive Progress Bar */}
+        {/* 3-Step Interactive Progress Bar (hidden in completed summary-only mode) */}
+        {!showSummaryOnly && (
         <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
           {(
             [
@@ -186,10 +211,11 @@ export const LearnerFirstContactWizard: React.FC = () => {
             );
           })}
         </div>
+        )}
       </section>
 
       {/* STEP 1: INTERESTS & STORY (ANIME STREET RACING 3D) */}
-      {step === 1 && (
+      {!showSummaryOnly && step === 1 && (
         <StreetStoryWizard
           hobbies={hobbies}
           setHobbies={setHobbies}
@@ -208,7 +234,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
       )}
 
       {/* STEP 2: EMOTIONAL MAPPING (3D MINDSCAPE ISLAND) */}
-      {step === 2 && (
+      {!showSummaryOnly && step === 2 && (
         <EmotionalMappingWizard
           selectedMood={selectedMood}
           setSelectedMood={setSelectedMood}
@@ -466,7 +492,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
                   <p className="mt-2 text-xs leading-relaxed text-teal-900 dark:text-teal-100">
                     {intake.farFetchedDreams
                       ? `“${intake.farFetchedDreams}”`
-                      : 'No dream shared yet — add one anytime in Step 1.'}
+                      : 'No dream shared yet — add one anytime with Update My Story.'}
                   </p>
                 </div>
 
