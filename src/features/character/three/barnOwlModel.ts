@@ -9,6 +9,11 @@ import type {
   CharacterHubOwlMode,
   CharacterHubOwlPalette,
 } from './characterHubOwl';
+import {
+  createOwlDorsalArmor,
+  paintRoboticTailFeather,
+  paintRoboticWingFeather,
+} from './owlDorsalArmor';
 
 function darkenHex(hex: string, factor: number): number {
   return new THREE.Color(hex).multiplyScalar(factor).getHex();
@@ -100,9 +105,9 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
   const ball = trackGeo(new THREE.SphereGeometry(1, 26, 18));
 
   // Cambered silent-hunter feather geometry
-  type BarnFeatherKind = 'body' | 'wing' | 'prim' | 'tail' | 'belly';
+  type BarnFeatherKind = 'body' | 'lead' | 'cov' | 'mid' | 'wing' | 'prim' | 'tail' | 'belly';
   const F = {} as Record<BarnFeatherKind, THREE.BufferGeometry>;
-  (['body', 'wing', 'prim', 'tail', 'belly'] as BarnFeatherKind[]).forEach((name) => {
+  (['body', 'lead', 'cov', 'mid', 'wing', 'prim', 'tail', 'belly'] as BarnFeatherKind[]).forEach((name) => {
     const g = trackGeo(new THREE.PlaneGeometry(1, 1, 6, 16));
     const pos = g.attributes.position as THREE.BufferAttribute;
     const uvs: [number, number][] = [];
@@ -148,21 +153,36 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
   const applyFeatherColors = (
     bodyHex: string,
     wingtipHex: string,
-    accentHex: string,
+    _accentHex: string,
     natural: boolean,
     pattern: OwlWingPatternId
   ) => {
     const bCol = natural ? 0xc2935d : new THREE.Color(bodyHex).getHex();
     const dCol = natural ? 0x6e5136 : darkenHex(bodyHex, 0.56);
     const wCol = natural ? 0xf5efe2 : new THREE.Color(wingtipHex).getHex();
-    const aCol = natural ? 0xdcb989 : new THREE.Color(accentHex).getHex();
     const edgeAccent = pattern === 'stealth_edge';
     const speckle = pattern === 'barred' || natural;
 
+    const wingColors = {
+      dark: natural ? 0x3a2818 : darkenHex(bodyHex, 0.26),
+      primary: bCol,
+      mid: natural ? 0x9c7850 : mixHex(bodyHex, wingtipHex, 0.42),
+      lightTip: natural ? 0xf5ebd8 : mixHex(wingtipHex, '#ffffff', 0.72),
+      isNatural: natural,
+    };
+
     paintFeather(F.body, [dCol, bCol, wCol], edgeAccent, speckle);
-    paintFeather(F.wing, [dCol, bCol, wCol, aCol], edgeAccent, speckle);
-    paintFeather(F.prim, [dCol, bCol, wCol, aCol], edgeAccent, false);
-    paintFeather(F.tail, [bCol, wCol, aCol], edgeAccent, speckle);
+    paintRoboticWingFeather(F.lead, 'lead', wingColors);
+    paintRoboticWingFeather(F.cov, 'cov', wingColors);
+    paintRoboticWingFeather(F.mid, 'mid', wingColors);
+    paintRoboticWingFeather(F.wing, 'sec', wingColors);
+    paintRoboticWingFeather(F.prim, 'prim', wingColors);
+    paintRoboticTailFeather(F.tail, {
+      base: natural ? 0x45311f : darkenHex(bodyHex, 0.32),
+      primary: natural ? 0x8f6942 : bCol,
+      lightBand: natural ? 0xf5ebd8 : mixHex(wingtipHex, '#ffffff', 0.72),
+      tip: natural ? 0x3a2818 : darkenHex(bodyHex, 0.24),
+    });
     paintFeather(F.belly, [wCol, 0xffffff, 0xffffff], false, natural);
   };
 
@@ -192,17 +212,20 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
     n: number,
     len: number,
     wid: number,
-    pick: (sinA: number) => THREE.BufferGeometry
+    pick: (sinA: number) => THREE.BufferGeometry,
+    skip?: (sinA: number, t: number) => boolean
   ) => {
     for (let j = 0; j < rows; j++) {
       const t = 0.82 - (j / (rows - 1)) * 1.64;
       const q = Math.sqrt(1 - t * t);
       for (let i = 0; i < n; i++) {
         const a = ((i + (j % 2) * 0.5) / n) * PI * 2;
-        const pos = V(Math.cos(a) * q * rx, Math.sin(a) * q * ry, t * rz);
+        const sinA = Math.sin(a);
+        if (skip && skip(sinA, t)) continue;
+        const pos = V(Math.cos(a) * q * rx, sinA * q * ry, t * rz);
         const nor = V(pos.x / rx / rx, pos.y / ry / ry, pos.z / rz / rz).normalize();
         const fwd = V(0, 0, 1).addScaledVector(nor, -nor.z).normalize();
-        const m = add(p, pick(Math.sin(a)), featherMat);
+        const m = add(p, pick(sinA), featherMat);
         m.position.copy(pos).addScaledVector(nor, 0.022);
         m.scale.set(wid, len, len);
         m.quaternion.setFromRotationMatrix(
@@ -213,16 +236,49 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
     }
   };
 
+  // Sculpted 1:1 surface-projected metallic robotic dorsal carapace, crown chevrons & wing servo hinges
+  const dorsalArmor = createOwlDorsalArmor({
+    bodyRadius: { rx: 0.43, ry: 0.41, rz: 0.82 },
+    headRadius: { rx: 0.36, ry: 0.35, rz: 0.32 },
+    spinePlateCount: 7,
+    widthScale: 0.96,
+    includeRivets: true,
+  });
+
   // ==================== SLEEK STREAMLINED BARN OWL BODY ====================
   const bird = new THREE.Group();
   const body = grp(bird);
-  add(body, ball, bodyArmorMat, 0, 0, 0, 0.42, 0.4, 0.82);
-  coat(body, 0.43, 0.41, 0.82, 10, 18, 0.28, 0.16, (s) => (s < -0.15 ? F.belly : F.body));
+  add(body, ball, dorsalArmor.seamMat, 0, 0, 0, 0.42, 0.4, 0.82);
+  coat(
+    body,
+    0.43,
+    0.41,
+    0.82,
+    10,
+    18,
+    0.28,
+    0.16,
+    (s) => (s < -0.15 ? F.belly : F.body),
+    (s, t) => s > -0.02 && t < 0.78
+  );
+  body.add(dorsalArmor.bodyArmorGroup);
 
   // ==================== ICONIC HEART-SHAPED, TUFTLESS HEAD ====================
   const head = grp(body, 0, 0.32, 0.76);
-  add(head, ball, bodyArmorMat, 0, 0, 0, 0.35, 0.34, 0.31);
-  coat(head, 0.36, 0.35, 0.32, 7, 18, 0.16, 0.09, (s) => (s < -0.35 ? F.belly : F.body));
+  add(head, ball, dorsalArmor.seamMat, 0, 0, 0, 0.35, 0.34, 0.31);
+  coat(
+    head,
+    0.36,
+    0.35,
+    0.32,
+    7,
+    18,
+    0.16,
+    0.09,
+    (s) => (s < -0.35 ? F.belly : F.body),
+    (s, t) => s > 0.05 && t < 0.35
+  );
+  head.add(dorsalArmor.headArmorGroup);
 
   // Sculpted Heart-Shaped Facial Disc (unmistakable Barn Owl silhouette!)
   const heartShape = new THREE.Shape();
@@ -317,40 +373,62 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
 
     (
       [
-        [sh, 1.06, 0, 7, () => -0.08],
-        [el, 1.18, 1, 9, (t: number) => -0.08 - t * 0.3],
+        [sh, 1.06, 0, 8, (t: number) => -0.04 - t * 0.06],
+        [el, 1.18, 1, 10, (t: number) => -0.10 - t * 0.24],
       ] as [THREE.Group, number, number, number, (t: number) => number][]
     ).forEach(([p, L, seg, n, ang]) => {
-      add(p, ball, bodyArmorMat, L / 2, 0, 0.02, L * 0.56, 0.068, 0.095);
+      // Sleek armored leading-edge spar framing the silent-hunter wing segment
+      p.add(dorsalArmor.createWingSparSegment(L, 0.05));
       for (let i = 0; i < n; i++) {
         const t = i / n;
         const x = ((i + 0.5) / n) * L;
         const a = ang(t);
-        f(seg, p, F.wing, 1.04 + seg * t * 0.14, 0.28, x, i * 0.002, -0.08, a);
-        f(seg, p, F.body, 0.58, 0.2, x, 0.04, 0, a * 0.8);
+        const secLen = 1.0 + seg * t * 0.18 + (1 - seg) * t * 0.04;
+        f(seg, p, F.wing, secLen, 0.26, x, i * 0.002, -0.06, a);
+        f(seg, p, F.mid, 0.60, 0.21, x, 0.04, 0.0, a * 0.8);
+        f(seg, p, F.cov, 0.40, 0.19, x + 0.02, 0.068 + i * 0.002, 0.052, a * 0.72);
+        f(seg, p, F.lead, 0.26, 0.16, x, 0.094 + i * 0.002, 0.098, a * 0.6);
         f(seg, p, F.belly, 0.48, 0.2, x, -0.05, 0.05, a);
       }
     });
 
-    add(wr, ball, bodyArmorMat, 0.24, 0, 0.02, 0.3, 0.055, 0.075);
+    wr.add(dorsalArmor.createWingSparSegment(0.54, 0.042));
     for (let i = 0; i < 11; i++) {
       const t = i / 10;
       f(
         2,
         wr,
         F.prim,
-        1.18 + Math.sin(t * 2.4) * 0.48,
+        1.18 + Math.sin(t * 2.35) * 0.48,
         0.24 - t * 0.03,
         t * 0.48,
         -i * 0.003,
-        -0.03,
-        -0.36 - t * 1.12
+        -0.02,
+        -0.30 - t * 1.12
       ).rotation.x = t * 0.06;
+      if (i < 9) {
+        f(2, wr, F.mid, 0.60 - t * 0.08, 0.17, t * 0.46, 0.04, 0.032, -0.40 - t * 0.92);
+        f(2, wr, F.lead, 0.29, 0.13, t * 0.46, 0.074, 0.08, -0.45 - t * 0.88);
+      }
     }
 
     const tipAnchor = new THREE.Object3D();
     tipAnchor.position.set(1.62, 0.02, -0.06);
     wr.add(tipAnchor);
+
+    // Circular metallic mechanical hinge/servo joints bridging the wing arm pivots
+    const shJoint = dorsalArmor.createWingHingeJoint(0.078, 0.054);
+    shJoint.position.set(0.05, 0.058, 0.042);
+    sh.add(shJoint);
+
+    const elJoint = dorsalArmor.createWingHingeJoint(0.066, 0.048);
+    elJoint.position.set(0, 0.055, 0.042);
+    el.add(elJoint);
+
+    const wrJoint = dorsalArmor.createWingHingeJoint(0.058, 0.044);
+    wrJoint.position.set(0, 0.048, 0.038);
+    wr.add(wrJoint);
+
     wings.push({ sh, el, wr, tipAnchor, fs });
   };
   wing(1);
@@ -367,7 +445,8 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
   }
 
   // ==================== STEALTH SONAR PACK + ROTATING DISH + TELEMETRY ORB ====================
-  const fairing = grp(body, 0, 0.48, -0.02);
+  const fairing = grp(body, 0, 0.44, 0.16);
+  fairing.scale.set(0.76, 0.72, 0.72);
   add(fairing, ball, rimDarkMat, 0, 0, 0, 0.22, 0.11, 0.36);
   add(fairing, ball, glowMat, 0, 0.06, -0.18, 0.12, 0.03, 0.08);
   const sonarDishGroup = grp(fairing, 0, 0.22, -0.08);
@@ -564,6 +643,7 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
       orbGlassMat.color.set(lastCustomPalette.coreGlow);
       orbGlassMat.emissive.set(lastCustomPalette.coreGlow);
     }
+    dorsalArmor.updateColors(lastCustomPalette, isNatural);
   };
   refreshMaterials();
 
@@ -649,6 +729,7 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
       const isDark = themeMode !== 'light';
       glowMat.emissiveIntensity = isDark ? 1.35 : 0.95;
       orbGlassMat.emissiveIntensity = isDark ? 0.95 : 0.6;
+      dorsalArmor.setThemeLighting(themeMode);
     },
     getWingTipWorldPositions: (leftOut, rightOut) => {
       wings[1].tipAnchor.getWorldPosition(leftOut);
@@ -667,6 +748,7 @@ export function createBarnOwlModel(): CharacterHubOwlHandle {
     update,
     dispose: () => {
       clearCosmetic();
+      dorsalArmor.dispose();
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
     },
