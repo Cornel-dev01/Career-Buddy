@@ -5,17 +5,19 @@
 <h1 align="center">Career Buddy — Career Quest LMS</h1>
 
 <p align="center">
-  A gamified, youth-safe career discovery and learning platform built with React 19, TypeScript, Tailwind CSS v4, Zustand, and interactive Three.js 3D worlds.
+  An AI-powered, youth-safe career exploration, school subject planning, and personal learning roadmap platform for Grades 4–12 — built with React 19, TypeScript, Tailwind CSS v4, Zustand, and interactive Three.js 3D worlds.
 </p>
 
 ---
 
 ## Overview
 
-**Career Buddy** (`career-doctor-lms`) helps learners explore interests, build growth plans, and track career momentum alongside a customizable **3D robotic Aero-Owl companion**. It supports two distinct roles inside a single client-side application:
+**Career Buddy** (`career-doctor-lms`) helps primary and high school learners explore real careers, align school subjects, follow a calm step-by-step roadmap, and collect milestones in a private learning record alongside **Dr Who's-Who AI** and a customizable **3D robotic Aero-Owl companion**.
 
-- **Learner Workspace** — Friendly, quest-driven discovery, interactive 3D worlds, customizable owl companion, course modules, check-ins, and career toolkit generation.
-- **Career Doctor Workspace** — Mentor-facing Electronic Career Record (ECR) views, diagnosis tools, check-in review, and private clinical notes strictly isolated from learner views.
+It supports two distinct roles inside a single client-side application:
+
+- **Learner Workspace** — Quest-driven career discovery, interactive 3D and Simple 2D worlds, customizable owl companion, skill modules, mood check-ins, **Dr Who's-Who AI** guidance, and a personal career toolkit.
+- **Career Doctor Console** — Structured Electronic Career Record (ECR) views, diagnosis tools, check-in review, and private clinical notes strictly isolated from learner views.
 
 No backend server is required to run locally — all state is powered by Zustand with seeded mock data and persisted to `localStorage`.
 
@@ -23,41 +25,40 @@ No backend server is required to run locally — all state is powered by Zustand
 
 ## Key Features
 
-### Dual-Role Experience & Role Isolation
-- Switch cleanly between **Learner** and **Career Doctor** workflows with dedicated URL structures (`src/app/router.ts`).
-- Strict separation ensures private clinical/mentor notes remain hidden from learners.
+### Responsive Landing Page & 5 Quest Zones
+- **Accessible Sticky Navigation** — Single-line section links (**How It Works**, **Quest Zones**, **Parents & Safety**), smooth scrolling with active-section highlighting, translucent theme-aware glass styling across all 8 themes, a mobile menu drawer (`320px+`), and a signed-in **Back to Workspace** shortcut.
+- **Interactive How It Works** — Scroll-driven orbital card ring (`OrbitalCards`) explaining the 6-step student journey in plain, encouraging language.
+- **The 5 Quest Zones** — **Origin Camp → Career Village → Skill Academy → Mentor Tower → Hall of Vanguards**, featuring scroll-linked left/right magnetic docking animations into visible slots plus hover lift and icon bounce effects (active in both 3D and Simple 2D modes, while respecting OS `prefers-reduced-motion`).
+- **Mobile-First Fit** — Responsive typography, spacing, and compact touch targets verified down to `320×568` viewports.
+
+### Dr Who's-Who AI Assistant & A2A Orchestration
+- **Dr Who's-Who AI Chat Widget** — Floating, context-aware student helper with stage-appropriate quick prompts, unauthenticated landing-safe FAQ mode, compact `44px` mobile launcher, and `100dvh` responsive chat dialog.
+- **Client-Side A2A Orchestration** — Coordinates discovery gathering, path selection planning, pulse-check guidance, and toolkit synthesis while keeping learner-facing payloads cleanly separated from private notes.
+- **Electronic Career Record (ECR)** — Discovery wizards, emotional mapping, first-contact intake, diagnosis views, check-in hubs, curriculum roadmap, course workspace, and graduation toolkit generator.
 
 ### Customizable 3D Robotic Aero-Owls
 Two articulated Three.js owl builds sharing a procedural metallic armor module:
-- **Great Horned Owl** (*Speed & Power*) — `src/features/character/three/characterHubOwl.ts` — faster soaring frame, Aero Pack with warm harness strap, and optional **Twin Thrusters**.
-- **Barn Owl** (*Stealth & Detection*) — `src/features/character/three/barnOwlModel.ts` — iconic heart-shaped pearl facial disc, sleek fairing, and optional rotating **Sonar Halo**.
-- **Shared Robotic Dorsal & Wing Armor** — `src/features/character/three/owlDorsalArmor.ts` — surface-projected closed-shell chevron spine carapace, tiered crown armor, circular shoulder/elbow/wrist servo hinge joints, armored leading-edge wing spars, crisp dark-outlined wing blades, and banded tail feathers.
+- **Great Horned Owl** (*Speed & Power*) — faster soaring frame, Aero Pack with warm harness strap, and optional **Twin Thrusters**.
+- **Barn Owl** (*Stealth & Detection*) — iconic heart-shaped pearl facial disc, sleek fairing, and optional rotating **Sonar Halo**.
+- **Shared Robotic Dorsal & Wing Armor** — surface-projected closed-shell chevron spine carapace, tiered crown armor, circular shoulder/elbow/wrist servo hinge joints, armored leading-edge wing spars, crisp dark-outlined wing blades, and banded tail feathers.
 - Live support for **color presets**, **Match App Theme**, **Natural Feather Mode**, **cosmetics**, and **Hover / Glide / Perch** poses.
 
 ### Interactive 3D Worlds & Onboarding
-- Built with **Three.js**:
-  - `SkillAcademyWorld3D` (plus 2D map & minimap fallback)
-  - `StreetStoryWorld3D`
-  - `CareerBasecamp3D`
-  - `CareerWorldMap3D`
-  - `EmotionalMindscape3D`
-  - `TrophyVault3D`
-  - `OwlEvolution3D`
-- Guided **Owl Origin Cutscene**, **Species Picker**, and **Onboarding Tour** (`src/features/intro/`, `src/features/onboarding/`).
+- Built with **Three.js**: `SkillAcademyWorld3D` (with 2D map & minimap), `StreetStoryWorld3D`, `CareerBasecamp3D`, `CareerWorldMap3D`, `EmotionalMindscape3D`, `TrophyVault3D`, and `OwlEvolution3D`.
+- Guided **Owl Origin Cutscene**, **Species Picker**, and interactive **Onboarding Tour**.
 
-### Gamified Progression Engine
-- Unified XP, levels, rank titles, badges, dynamic achievements, and progressive stage quests (`src/shared/game/progressionEngine.ts`).
-- Youth-safe **Focus Hearts** with automatic regeneration and **Grounded Shield** mechanics (no punishing timers, FOMO, or pay-to-win elements).
+### Youth-Safe Gamified Progression
+- Unified XP, levels, rank titles, badges, dynamic achievements, and progressive stage quests.
+- Auto-regenerating **Focus Hearts** and **Grounded Shield** mechanics with zero countdown timers — every badge and quest is earned purely through exploration and effort.
 
-### Electronic Career Record (ECR) & A2A Orchestration
-- Discovery wizards, emotional mapping, first-contact intake, diagnosis views, check-in hubs, curriculum roadmap, Moodle-style course workspace, and year-end summary / toolkit generator.
-- Client-side **Agent-to-Agent (A2A) orchestration** (`src/shared/a2a/`) supporting discovery gathering, path selection planning, pulse-check guidance, and toolkit synthesis.
-- Embedded **Student AI Chat Widget** (`src/features/assistant/`).
+### Dual-Role Architecture & Role Isolation
+- Clean separation between **Learner** and **Career Doctor** workflows with dedicated URL structures ([`src/app/router.ts`](src/app/router.ts)).
+- Strict isolation ensures private clinical notes remain hidden from learner views.
 
 ### Themes, Audio & Accessibility
-- **8 built-in color themes**: `classic`, `rose`, `forest`, `sunset`, `aurora`, `ocean`, `halloween`, and `dark` (`src/shared/theme/themes.ts`).
+- **8 built-in color themes**: `classic`, `rose`, `forest`, `sunset`, `aurora`, `ocean`, `halloween`, and `dark`.
 - Dynamic CSS variables mapped onto Tailwind CSS v4 scales (`--cb-*`, `teal-*`, `cyan-*`).
-- Optional falling visual effects overlay, Web Audio sound engine, and reduced-motion support.
+- One-tap **3D View / Simple 2D** toggle for lightweight 3D scenes, optional falling visual effects overlay, Web Audio sound engine, and `prefers-reduced-motion` support.
 
 ---
 
@@ -102,46 +103,6 @@ npm run preview
 
 ---
 
-## Project Structure
-
-```text
-Career_BDEE/
-├── public/
-│   ├── assets/                 # Species imagery & supporting media
-│   ├── logo/                   # owl-doctor.svg / owl-doctor.png
-│   └── owl-forest/             # 3D forest textures & evolution phase assets
-├── src/
-│   ├── app/                    # App root, router, AppShell, SidebarNav, TopHeader
-│   ├── features/
-│   │   ├── assistant/          # Student AI chat widget & engine
-│   │   ├── character/          # Character Hub, AeroOwlPreview3D, owl 3D models & armor
-│   │   ├── checkins/           # Learner & Career Doctor check-in hubs
-│   │   ├── curriculum/         # Skill Academy (3D/2D), roadmap, course workspace
-│   │   ├── diagnosis/          # Learner & Doctor diagnosis views
-│   │   ├── discovery/          # Emotional mapping, Street Story, first-contact wizards
-│   │   ├── home/               # HomePage entry view
-│   │   ├── intro/              # Owl origin cutscene & species picker
-│   │   ├── onboarding/         # Guided onboarding & Character Hub tour overlays
-│   │   ├── overview/           # Landing page & game hub dashboard
-│   │   ├── profile/            # Profile view
-│   │   └── toolkit/            # Career toolkit generator & year-end summary
-│   └── shared/
-│       ├── a2a/                # A2A agent cards, orchestrator, transports, types
-│       ├── components/         # Shared UI & Three.js worlds (Basecamp, Map, Vault, etc.)
-│       ├── data/               # Seeded ECR data, career database, roadmap milestones
-│       ├── game/               # Aero-Owl palettes & unified progression engine
-│       ├── store/              # Zustand mockStore with localStorage persistence
-│       ├── theme/              # Theme definitions, ThemeSync, effects
-│       ├── types/              # Shared TypeScript definitions (ecr.ts)
-│       └── utils/              # Web Audio sound engine & helpers
-├── index.html
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
-```
-
----
-
 ## Routes
 
 Routes are defined in [`src/app/router.ts`](src/app/router.ts):
@@ -163,19 +124,17 @@ Routes are defined in [`src/app/router.ts`](src/app/router.ts):
 ## State Management & Persistence
 
 - Application state lives in `useMockStore` (`src/shared/store/mockStore.ts`) using **Zustand** with `persist` middleware backed by `localStorage`.
-- Initial data is seeded from:
-  - `src/shared/data/initialEcrData.ts`
-  - `src/shared/data/careerDatabase.ts`
-  - `src/shared/data/roadmapMilestones.ts`
+- Persisted saves are normalized on rehydration (including automatic upgrades of legacy default companion names to `"Dr Who's-Who"` without losing student progress).
+- Initial data is seeded from `src/shared/data/initialEcrData.ts`, `src/shared/data/careerDatabase.ts`, and `src/shared/data/roadmapMilestones.ts`.
 - Because persistence is browser-local, clearing site storage resets progress back to the seeded state.
 
 ---
 
 ## Design Principles
 
-- **Primary & High School Simplicity** — Clear, encouraging, jargon-free copy with intuitive navigation and one obvious primary action per view.
-- **Youth-Safe Gamification** — Positive progression loops, tactile 3D interactions, and meaningful rewards with no dark patterns, FOMO mechanics, or real-money elements.
-- **Privacy & Role Isolation** — Strict separation between learner-visible data and private clinical/mentor notes.
+- **Primary & High School Simplicity** — Plain, encouraging, jargon-free copy with intuitive navigation, generous tap targets, and one obvious primary action per view.
+- **Youth-Safe Gamification** — Positive progression loops, tactile interactions, and meaningful rewards earned purely through curiosity and learning, with zero countdown pressure.
+- **Privacy & Role Isolation** — Strict separation between learner-visible data and private console notes.
 - **Progressive Disclosure** — Surface the active quest and essential stats upfront while tucking secondary details into drawers, tabs, or interactive previews.
 
 ---
