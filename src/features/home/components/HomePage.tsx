@@ -99,6 +99,14 @@ const QUEST_ZONES = [
   },
 ] as const;
 
+const ZONE_FLIGHT_VECTORS = [
+  { x: -230, y: -14, rot: -10, start: 0.0, end: 0.56 },
+  { x: -120, y: -30, rot: -6, start: 0.08, end: 0.64 },
+  { x: 0, y: -40, rot: 3, start: 0.14, end: 0.7 },
+  { x: 120, y: -30, rot: 6, start: 0.08, end: 0.64 },
+  { x: 230, y: -14, rot: 10, start: 0.0, end: 0.56 },
+] as const;
+
 const YOUTH_SAFETY_PROMISES = [
   {
     icon: Clock3,
@@ -142,9 +150,11 @@ export const HomePage: React.FC = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNavId, setActiveNavId] = useState<string>('');
-  const [zonesInView, setZonesInView] = useState<boolean>(false);
-  const [zonesSettled, setZonesSettled] = useState<boolean>(false);
   const zonesRef = useRef<HTMLElement | null>(null);
+  const zoneGridRef = useRef<HTMLDivElement | null>(null);
+  const zoneSlotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const zoneMoverRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const zoneChevronRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
   const [authRole, setAuthRole] = useState<UserRole>('learner');
@@ -228,34 +238,122 @@ export const HomePage: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  // One-shot staggered entrance for the 5 Quest Zone cards
+  // Scroll-linked "attach to the site" assembly for the 5 Quest Zone cards
   useEffect(() => {
-    const el = zonesRef.current;
-    if (!el) return;
-    if (reducedMotion3D || typeof IntersectionObserver === 'undefined') {
-      setZonesInView(true);
-      setZonesSettled(true);
+    const section = zonesRef.current;
+    if (!section) return;
+
+    const snapAllDocked = () => {
+      zoneMoverRefs.current.forEach((mover) => {
+        if (!mover) return;
+        mover.style.transform = '';
+        mover.style.opacity = '1';
+        mover.style.boxShadow = '';
+        mover.dataset.docked = 'true';
+      });
+      zoneChevronRefs.current.forEach((chevron) => {
+        if (!chevron) return;
+        chevron.style.opacity = '1';
+      });
+    };
+
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      snapAllDocked();
       return;
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setZonesInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.14 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [reducedMotion3D]);
 
-  // Clear entrance animation class after stagger finishes so hover/unhover never replays drop-in
-  useEffect(() => {
-    if (!zonesInView || zonesSettled) return;
-    const timer = window.setTimeout(() => setZonesSettled(true), 1100);
-    return () => window.clearTimeout(timer);
-  }, [zonesInView, zonesSettled]);
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const easeOutBackSoft = (t: number) => {
+      const c1 = 0.95;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    let rafId = 0;
+
+    const paint = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 900;
+      const vw = window.innerWidth || 1280;
+      const isDesktopRow = vw >= 1024;
+      const motionScale = vw < 640 ? 0.52 : vw < 1024 ? 0.72 : 1;
+
+      const gridEl = zoneGridRef.current ?? section;
+      const gridRect = gridEl.getBoundingClientRect();
+      const enterStart = vh * 0.95;
+      const enterEnd = vh * 0.3;
+      const sectionRaw = clamp01((enterStart - gridRect.top) / Math.max(1, enterStart - enterEnd));
+
+      ZONE_FLIGHT_VECTORS.forEach((vec, idx) => {
+        const mover = zoneMoverRefs.current[idx];
+        const slot = zoneSlotRefs.current[idx];
+        if (!mover || !slot) return;
+
+        let local: number;
+        if (isDesktopRow) {
+          local = clamp01((sectionRaw - vec.start) / (vec.end - vec.start));
+        } else {
+          const rect = slot.getBoundingClientRect();
+          const cardStart = vh * 0.98;
+          const cardEnd = vh * 0.58;
+          local = clamp01((cardStart - rect.top) / Math.max(1, cardStart - cardEnd));
+        }
+
+        const docked = local >= 0.96;
+        if (docked) {
+          mover.style.transform = 'translate3d(0px, 0px, 0px) scale(1) rotate(0deg)';
+          mover.style.opacity = '1';
+          mover.style.boxShadow = '';
+          if (mover.dataset.docked !== 'true') {
+            mover.dataset.docked = 'true';
+          }
+        } else {
+          const eased = easeOutBackSoft(local);
+          const remain = 1 - eased;
+          const tx = vec.x * motionScale * remain;
+          const ty = vec.y * motionScale * remain;
+          const rot = vec.rot * remain;
+          const scale = 1 + 0.065 * Math.max(0, 1 - local);
+          const opacity = Math.min(1, 0.12 + local * 1.45);
+          const lift = Math.max(0, 1 - local);
+          const blurPx = 18 + lift * 28;
+          const spreadY = 8 + lift * 18;
+          const shadowAlpha = (0.04 + lift * 0.18).toFixed(3);
+
+          mover.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0px) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+          mover.style.opacity = opacity.toFixed(3);
+          mover.style.boxShadow = `0 ${spreadY.toFixed(0)}px ${blurPx.toFixed(0)}px -12px rgba(15, 23, 42, ${shadowAlpha})`;
+          if (mover.dataset.docked === 'true') {
+            mover.dataset.docked = 'false';
+          }
+        }
+
+        const chevron = zoneChevronRefs.current[idx];
+        if (chevron) {
+          chevron.style.opacity = docked ? '1' : '0';
+        }
+      });
+    };
+
+    const schedulePaint = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(paint);
+      }
+    };
+
+    paint();
+    window.addEventListener('scroll', schedulePaint, { passive: true });
+    window.addEventListener('resize', schedulePaint, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedulePaint);
+      window.removeEventListener('resize', schedulePaint);
+    };
+  }, []);
 
   const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -366,14 +464,14 @@ export const HomePage: React.FC = () => {
   return (
     <div id="top" className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/90">
-        <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10 xl:px-14">
+        <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10 xl:px-14">
           <a
             href="#top"
             onClick={handleLogoClick}
             className="flex min-w-0 items-center gap-2 sm:gap-3"
             aria-label="Career Buddy — back to top"
           >
-            <span className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs sm:h-10 sm:w-10 dark:border-teal-500/40 dark:bg-slate-800">
+            <span className="h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs min-[360px]:h-9 min-[360px]:w-9 sm:h-10 sm:w-10 dark:border-teal-500/40 dark:bg-slate-800">
               <img
                 src="/logo/owl-doctor.svg"
                 alt=""
@@ -381,7 +479,7 @@ export const HomePage: React.FC = () => {
               />
             </span>
             <span className="min-w-0">
-              <span className="block whitespace-nowrap font-display text-[15px] font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white">
+              <span className="block whitespace-nowrap font-display text-[14px] font-bold tracking-tight text-slate-900 min-[360px]:text-[15px] sm:text-lg dark:text-white">
                 Career Buddy
               </span>
               <span className="hidden truncate text-[11px] font-medium text-teal-700 sm:block md:hidden lg:block dark:text-teal-300">
@@ -501,15 +599,18 @@ export const HomePage: React.FC = () => {
 
       <main>
         {/* HERO */}
-        <section id="hero" className="mx-auto w-full max-w-[1760px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16 xl:px-14">
-          <div className="grid items-center gap-7 sm:gap-10 lg:grid-cols-12">
-            <div className="space-y-5 sm:space-y-6 lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 sm:px-3.5 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
+        <section id="hero" className="mx-auto w-full max-w-[1760px] px-4 py-5 sm:px-6 sm:py-12 lg:px-10 lg:py-16 xl:px-14">
+          <div className="grid items-center gap-6 sm:gap-10 lg:grid-cols-12">
+            <div className="space-y-4 sm:space-y-6 lg:col-span-7">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold text-teal-800 sm:gap-2 sm:px-3.5 sm:text-xs dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
                 <Compass className="h-3.5 w-3.5 shrink-0" />
-                Grades 4–12 · Career Explorer &amp; Quest Companion
+                <span className="min-[380px]:hidden">Grades 4–12 · Career Quest</span>
+                <span className="hidden min-[380px]:inline">
+                  Grades 4–12 · Career Explorer &amp; Quest Companion
+                </span>
               </span>
 
-              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1] dark:text-white">
+              <h1 className="font-display text-[26px] font-extrabold leading-[1.15] tracking-tight text-slate-900 min-[380px]:text-3xl sm:text-5xl lg:leading-[1.1] dark:text-white">
                 Discover careers you&apos;ll love —{' '}
                 <span className="bg-gradient-to-r from-teal-700 via-cyan-600 to-amber-600 bg-clip-text text-transparent dark:from-teal-300 dark:via-cyan-300 dark:to-amber-300">
                   one quest at a time.
@@ -556,16 +657,16 @@ export const HomePage: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 sm:gap-2.5 sm:pt-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 sm:px-3 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
                   <BookOpen className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
                   Career &amp; Subject Planning
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 sm:px-3 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
                   <MessageCircleHeart className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
                   Real Mentor Support
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 sm:px-3 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
                   <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                   Safe &amp; Ad-Free Play
                 </span>
@@ -615,47 +716,11 @@ export const HomePage: React.FC = () => {
                     onClick={toggleReducedMotion3D}
                     aria-pressed={reducedMotion3D}
                     title={reducedMotion3D ? 'Switch to 3D view' : 'Switch to Simple 2D view'}
-                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-teal-300/70 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-teal-300/70 bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     {reducedMotion3D ? 'Simple 2D' : '3D View'}
                   </button>
-                </div>
-
-                {/* Live Theme Mood Switcher */}
-                <div className="mt-4 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                      <Palette className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                      Try a World Theme
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      {COLOR_THEMES.find((t) => t.id === appearance.colorTheme)?.name ?? 'Ocean'}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {COLOR_THEMES.map((theme) => {
-                      const active = appearance.colorTheme === theme.id;
-                      return (
-                        <button
-                          key={theme.id}
-                          type="button"
-                          onClick={() => setColorTheme(theme.id)}
-                          aria-label={`Switch to ${theme.name} theme`}
-                          aria-pressed={active}
-                          title={`${theme.name} — ${theme.tagline}`}
-                          className={`h-7 w-7 rounded-full border transition ${
-                            active
-                              ? 'scale-110 border-teal-700 ring-2 ring-teal-500/40 dark:border-teal-300'
-                              : 'border-black/15 hover:scale-105'
-                          }`}
-                          style={{
-                            background: `linear-gradient(135deg, ${theme.swatches[0]} 50%, ${theme.swatches[1]} 50%)`,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
                 </div>
               </div>
             </div>
@@ -668,7 +733,6 @@ export const HomePage: React.FC = () => {
             eyebrow="How It Works"
             headline='From "I have no idea yet" to a clear, step-by-step career quest.'
             cardCount={6}
-            simple2D={reducedMotion3D}
             radiusX={36}
             radiusY={20}
             farFade={0.42}
@@ -698,75 +762,87 @@ export const HomePage: React.FC = () => {
         <section
           ref={zonesRef}
           id="zones"
-          className="scroll-mt-20 border-y border-[var(--cb-border)] bg-[var(--cb-surface-alt)]/55 py-12 sm:py-16 lg:py-20"
+          className="scroll-mt-20 overflow-x-clip border-y border-[var(--cb-border)] bg-[var(--cb-surface-alt)]/55 py-10 sm:py-16 lg:py-20"
         >
           <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14">
-            <div className="mx-auto max-w-2xl text-center">
+            <div className="mx-auto max-w-3xl text-center">
               <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                 The 5 Quest Zones
               </p>
-              <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+              <h2 className="mt-2 text-balance font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
                 Your path unlocks one calm step at a time
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+              <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
                 No giant wall of menus on day one. Every zone opens naturally as
                 you share your story and try a few fun activities.
               </p>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5">
+            <div
+              ref={zoneGridRef}
+              className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5"
+            >
               {QUEST_ZONES.map((item, idx) => {
                 const Icon = item.icon;
                 const tilt = idx % 2 === 0 ? '-1.2deg' : '1.2deg';
-                const motionClass = reducedMotion3D
-                  ? ''
-                  : `quest-zone-card--animated ${
-                      zonesSettled
-                        ? 'quest-zone-card--ready'
-                        : zonesInView
-                        ? 'quest-zone-card--enter'
-                        : 'quest-zone-card--pending'
-                    }`;
                 return (
-                  <article
+                  <div
                     key={item.name}
-                    tabIndex={0}
-                    style={
-                      {
-                        '--qz-delay': `${idx * 90}ms`,
-                        '--qz-tilt': tilt,
-                      } as React.CSSProperties
-                    }
-                    className={`relative flex flex-col rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 ${motionClass}`}
+                    ref={(el) => {
+                      zoneSlotRefs.current[idx] = el;
+                    }}
+                    className="relative flex flex-col"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`quest-zone-icon inline-flex h-10 w-10 items-center justify-center rounded-xl border ${item.accent}`}
+                    {/* Visible dashed docking slot that the card attaches into */}
+                    <span
+                      aria-hidden="true"
+                      className="quest-zone-slot pointer-events-none absolute inset-[2px] rounded-2xl"
+                    />
+                    <div
+                      ref={(el) => {
+                        zoneMoverRefs.current[idx] = el;
+                      }}
+                      data-docked="false"
+                      className="quest-zone-mover relative flex h-full flex-col"
+                    >
+                      <article
+                        tabIndex={0}
+                        style={{ '--qz-tilt': tilt } as React.CSSProperties}
+                        className="quest-zone-card--animated relative flex h-full flex-col rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60"
                       >
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {idx + 1}/5 · {item.tag}
-                      </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`quest-zone-icon inline-flex h-10 w-10 items-center justify-center rounded-xl border ${item.accent}`}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {idx + 1}/5 · {item.tag}
+                          </span>
+                        </div>
+                        <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                          {item.zone}
+                        </p>
+                        <h3 className="mt-0.5 font-display text-base font-bold text-slate-900 dark:text-white">
+                          {item.name}
+                        </h3>
+                        <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px] dark:text-slate-300">
+                          {item.desc}
+                        </p>
+                      </article>
                     </div>
-                    <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                      {item.zone}
-                    </p>
-                    <h3 className="mt-0.5 font-display text-base font-bold text-slate-900 dark:text-white">
-                      {item.name}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px] dark:text-slate-300">
-                      {item.desc}
-                    </p>
                     {idx < QUEST_ZONES.length - 1 && (
                       <span
+                        ref={(el) => {
+                          zoneChevronRefs.current[idx] = el;
+                        }}
                         aria-hidden="true"
                         className="quest-zone-chevron pointer-events-none absolute -right-4 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)] text-slate-400 shadow-xs lg:flex dark:text-slate-500"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </span>
                     )}
-                  </article>
+                  </div>
                 );
               })}
             </div>
@@ -776,7 +852,7 @@ export const HomePage: React.FC = () => {
         {/* FOR STUDENTS, PARENTS & MENTORS + YOUTH SAFETY */}
         <section
           id="roles"
-          className="scroll-mt-20 border-b border-[var(--cb-border)] py-12 sm:py-16 lg:py-20"
+          className="scroll-mt-20 border-b border-[var(--cb-border)] py-10 sm:py-16 lg:py-20"
         >
           <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14">
             <div className="mx-auto max-w-2xl text-center">
@@ -872,7 +948,7 @@ export const HomePage: React.FC = () => {
         {/* ACCOUNT PORTAL */}
         <section
           id="auth"
-          className="scroll-mt-20 mx-auto flex w-full max-w-[1760px] items-center px-4 py-12 sm:px-6 sm:py-14 lg:px-10 lg:py-20 xl:px-14"
+          className="scroll-mt-20 mx-auto flex w-full max-w-[1760px] items-center px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20 xl:px-14"
         >
           <div className="grid w-full items-center gap-8 sm:gap-10 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-5">
@@ -1110,10 +1186,13 @@ export const HomePage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={!canAdvanceStep1}
-                        className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 font-game text-xs font-bold uppercase tracking-wider text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${primaryButtonColor}`}
+                        className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center font-game text-[11px] font-bold uppercase leading-snug tracking-wider text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-xs ${primaryButtonColor}`}
                       >
-                        <span>Next: Style Your World &amp; Companion</span>
-                        <ArrowRight className="h-4 w-4" />
+                        <span className="min-[380px]:hidden">Next: Customize Your Owl</span>
+                        <span className="hidden min-[380px]:inline">
+                          Next: Style Your World &amp; Companion
+                        </span>
+                        <ArrowRight className="h-4 w-4 shrink-0" />
                       </button>
                     </div>
                   )}
@@ -1463,7 +1542,7 @@ export const HomePage: React.FC = () => {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white px-4 pb-24 pt-8 sm:pb-8 sm:pr-24 lg:pr-28 dark:border-slate-800 dark:bg-slate-900/90">
+      <footer className="border-t border-slate-200 bg-white px-4 pb-20 pt-8 sm:pb-8 sm:pr-24 lg:pr-28 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-6 sm:px-2 lg:px-6 xl:px-10">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">

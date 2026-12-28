@@ -127,22 +127,22 @@ html.dark .hud-panel {
   animation: questPulse 2.4s infinite;
 }
 
-@keyframes questZoneDropIn {
+@keyframes questZoneDockPulse {
   0% {
-    opacity: 0;
-    transform: translate3d(-14px, -30px, 0) scale(0.92) rotate(-2.2deg);
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--cb-primary) 42%, transparent),
+      0 12px 24px -14px color-mix(in srgb, var(--cb-primary) 30%, transparent);
+    border-color: color-mix(in srgb, var(--cb-primary) 72%, transparent);
   }
-  58% {
-    opacity: 1;
-    transform: translate3d(2px, 8px, 0) scale(1.025) rotate(0.8deg);
-  }
-  78% {
-    opacity: 1;
-    transform: translate3d(-1px, -4px, 0) scale(0.995) rotate(-0.35deg);
+  55% {
+    box-shadow:
+      0 0 0 8px color-mix(in srgb, var(--cb-primary) 0%, transparent),
+      0 4px 10px -6px rgba(15, 23, 42, 0.1);
+    border-color: color-mix(in srgb, var(--cb-primary) 48%, transparent);
   }
   100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+    border-color: var(--cb-border);
   }
 }
 
@@ -176,7 +176,33 @@ html.dark .hud-panel {
   }
 }
 
+.quest-zone-slot {
+  border: 1.5px dashed color-mix(in srgb, var(--cb-primary) 34%, var(--cb-border));
+  background: color-mix(in srgb, var(--cb-primary) 4%, transparent);
+}
+
+.quest-zone-mover {
+  border-radius: 1rem;
+  transform-origin: center center;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .quest-zone-mover {
+    will-change: transform, opacity;
+  }
+
+  .quest-zone-slot {
+    transition: opacity 240ms ease, border-color 240ms ease;
+  }
+
+  .quest-zone-slot:has(+ .quest-zone-mover[data-docked='true']) {
+    opacity: 0;
+  }
+
+  .quest-zone-mover[data-docked='true'] .quest-zone-card--animated {
+    animation: questZoneDockPulse 540ms ease-out 1;
+  }
+
   .quest-zone-card--animated {
     transition:
       transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -185,15 +211,8 @@ html.dark .hud-panel {
     will-change: transform;
   }
 
-  .quest-zone-card--pending {
-    opacity: 0;
-    transform: translate3d(-14px, -30px, 0) scale(0.92) rotate(-2.2deg);
-  }
-
-  .quest-zone-card--enter {
-    animation: questZoneDropIn 660ms cubic-bezier(0.22, 1, 0.36, 1) var(--qz-delay, 0ms) both;
-  }
-
+  .quest-zone-mover[data-docked='true'] .quest-zone-card--animated:hover,
+  .quest-zone-mover[data-docked='true'] .quest-zone-card--animated:focus-visible,
   .quest-zone-card--animated:hover,
   .quest-zone-card--animated:focus-visible {
     animation: questZoneHoverBounce 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -204,17 +223,24 @@ html.dark .hud-panel {
     z-index: 2;
   }
 
+  .quest-zone-mover[data-docked='true'] .quest-zone-card--animated:hover .quest-zone-icon,
+  .quest-zone-mover[data-docked='true'] .quest-zone-card--animated:focus-visible .quest-zone-icon,
   .quest-zone-card--animated:hover .quest-zone-icon,
   .quest-zone-card--animated:focus-visible .quest-zone-icon {
     animation: questZoneIconPop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
   }
 
   .quest-zone-chevron {
-    transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), color 220ms ease;
+    transition: opacity 280ms ease, transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), color 220ms ease;
   }
 
-  .quest-zone-card--animated:hover .quest-zone-chevron,
-  .quest-zone-card--animated:focus-visible .quest-zone-chevron {
+  .quest-zone-mover:has(.quest-zone-card--animated:hover),
+  .quest-zone-mover:has(.quest-zone-card--animated:focus-visible) {
+    z-index: 20;
+  }
+
+  .quest-zone-mover:has(.quest-zone-card--animated:hover) + .quest-zone-chevron,
+  .quest-zone-mover:has(.quest-zone-card--animated:focus-visible) + .quest-zone-chevron {
     transform: translateX(3px) scale(1.1);
     color: var(--cb-primary);
   }
