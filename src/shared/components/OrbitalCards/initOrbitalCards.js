@@ -99,6 +99,9 @@ function mountMode(root, { radiusX: radiusXcqw, radiusY: radiusYcqw, steps, entr
     fullyOut = rect.bottom <= 0 || rect.top >= viewport;
     const travel = root.offsetHeight - viewport;
     target = travel <= 0 ? 0 : clamp(-rect.top / travel, 0, 1);
+    if (introActive && !fullyOut && intro < 0.92) {
+      intro = 0.92;
+    }
   };
 
   // p: smoothed scroll progress; it: intro progress; seat (reduced motion only): a whole seat, no exit.
@@ -203,7 +206,11 @@ function mountMode(root, { radiusX: radiusXcqw, radiusY: radiusYcqw, steps, entr
     observers.push(observer);
     observer.observe(root);
     resize();
-    paint(0, 0);
+    if (introActive && !fullyOut) {
+      intro = 1;
+      current = target;
+    }
+    paint(current, intro);
   } catch (error) {
     dispose();
     throw error;

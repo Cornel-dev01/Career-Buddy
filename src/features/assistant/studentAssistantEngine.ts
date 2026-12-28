@@ -237,7 +237,7 @@ function safeActionIfUnlocked(
   ctx: SafeLearnerContext,
   action?: AssistantActionLink
 ): AssistantActionLink | undefined {
-  if (!action) return undefined;
+  if (!action || ctx.activeSection === 'home') return undefined;
   const stageIds: NavSectionId[] = [
     'discovery',
     'diagnosis',
@@ -504,7 +504,10 @@ export async function askDrHootAssistant(
           action?: AssistantActionLink;
         };
         if (typeof data.text === 'string' && data.text.trim().length > 0) {
-          return { text: data.text.trim(), action: data.action };
+          return {
+            text: data.text.trim(),
+            action: context.activeSection === 'home' ? undefined : data.action,
+          };
         }
       }
     } catch {
@@ -514,5 +517,6 @@ export async function askDrHootAssistant(
 
   // Gentle natural typing delay so replies feel calm and conversational
   await new Promise((resolve) => window.setTimeout(resolve, 360));
-  return generateLocalYouthSafeReply(question, context);
+  const reply = generateLocalYouthSafeReply(question, context);
+  return context.activeSection === 'home' ? { text: reply.text } : reply;
 }

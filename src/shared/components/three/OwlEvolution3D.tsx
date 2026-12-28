@@ -1399,7 +1399,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
             <p className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
               {showBadge
                 ? `Phase ${currentPhase.num}: ${currentPhase.name}`
-                : 'Adult Great Horned Owl · Dr. Hoot'}
+                : currentPhase.title}
             </p>
             <p className="mt-0.5 text-xs leading-snug text-slate-600 dark:text-slate-300">
               {showBadge ? currentPhase.levelRange : currentPhase.desc}

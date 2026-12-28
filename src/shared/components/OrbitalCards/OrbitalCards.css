@@ -94,8 +94,8 @@ html.dark .velox-orbital-cards__card {
 }
 /* A container query styles the root's children, never the root itself. */
 @container (max-width: 560px) {
-  .velox-orbital-cards__card { --card-width: min(300px, 76cqw); flex-direction: column; gap: 20px; }
-  .velox-orbital-cards__center { width: 72cqw; }
+  .velox-orbital-cards__card { --card-width: min(300px, 82cqw); flex-direction: row; align-items: flex-start; gap: 12px; padding: 16px; }
+  .velox-orbital-cards__center { width: 82cqw; }
   .velox-orbital-cards__headline {
     font-size: clamp(calc(var(--orbital-cards-headline-font-size) * 0.55), calc(var(--orbital-cards-headline-font-size-value) * 0.1775cqw), calc(var(--orbital-cards-headline-font-size) * 0.75));
   }

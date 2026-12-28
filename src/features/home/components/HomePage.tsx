@@ -1,20 +1,30 @@
-import React, { Suspense, useCallback, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookOpen,
   Camera,
   Check,
   CheckCircle2,
+  ChevronRight,
+  Clock3,
+  Compass,
+  Eye,
   Gamepad2,
   GraduationCap,
-  HeartPulse,
+  Heart,
   LockKeyhole,
+  LogOut,
+  Menu,
+  MessageCircleHeart,
   Palette,
   Play,
   ShieldCheck,
   Sparkles,
+  UserCheck,
   UserPlus,
+  X,
 } from 'lucide-react';
 import OrbitalCards from '../../../shared/components/OrbitalCards/OrbitalCards';
 import { useMockStore } from '../../../shared/store/mockStore';
@@ -40,24 +50,101 @@ const GRADE_OPTIONS = [
   'Grade 12',
 ];
 
-const RPG_LAUNCH_STEPS = [
-  'Forging your Level 1 Hero Card...',
-  'Waking up Dr. Hoot · AI Career Doctor...',
-  'Unlocking Zone 1: Origin Camp!',
+const NAV_LINKS = [
+  { id: 'how-it-works', label: 'How It Works', href: '#how-it-works' },
+  { id: 'zones', label: 'Quest Zones', href: '#zones' },
+  { id: 'roles', label: 'For Mentors', href: '#roles' },
+] as const;
+
+const QUEST_ZONES = [
+  {
+    zone: 'Zone 1',
+    name: 'Origin Camp',
+    tag: 'Start Here',
+    desc: 'Share your hobbies, favorite subjects, and dreams in your own words — and start with your cozy owl egg.',
+    icon: Compass,
+    accent: 'text-teal-700 bg-teal-50 border-teal-200 dark:text-teal-300 dark:bg-teal-500/15 dark:border-teal-500/35',
+  },
+  {
+    zone: 'Zone 2',
+    name: 'Career Village',
+    tag: 'Explore',
+    desc: 'Visit real-world career paths matched to you, see what a typical day looks like, and try quick mini-quests.',
+    icon: Sparkles,
+    accent: 'text-cyan-700 bg-cyan-50 border-cyan-200 dark:text-cyan-300 dark:bg-cyan-500/15 dark:border-cyan-500/35',
+  },
+  {
+    zone: 'Zone 3',
+    name: 'Skill Academy',
+    tag: 'Build',
+    desc: 'Line up high school subjects with calm, bite-sized quests and projects that build real confidence.',
+    icon: BookOpen,
+    accent: 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-500/35',
+  },
+  {
+    zone: 'Zone 4',
+    name: 'Mentor Tower',
+    tag: 'Support',
+    desc: 'Check in with a real mentor, share how school feels, ask big questions, and update your plan anytime.',
+    icon: MessageCircleHeart,
+    accent: 'text-indigo-700 bg-indigo-50 border-indigo-200 dark:text-indigo-300 dark:bg-indigo-500/15 dark:border-indigo-500/35',
+  },
+  {
+    zone: 'Zone 5',
+    name: 'Hall of Vanguards',
+    tag: 'Celebrate',
+    desc: 'Collect badges, milestones, and a printable student career record you can take to school or applications.',
+    icon: Award,
+    accent: 'text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-500/15 dark:border-amber-500/35',
+  },
+] as const;
+
+const YOUTH_SAFETY_PROMISES = [
+  {
+    icon: Clock3,
+    title: 'Zero Countdown Pressure',
+    desc: 'No stressful timers — explore at your own calm pace.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Earned by Exploring',
+    desc: 'Every badge and quest is unlocked through curiosity and effort.',
+  },
+  {
+    icon: Heart,
+    title: 'Auto-Refilling Focus Hearts',
+    desc: 'Mistakes are part of growing — hearts gently recharge on their own.',
+  },
+  {
+    icon: Eye,
+    title: 'Simple 2D Option Anytime',
+    desc: 'Switch between 3D scenes and clean 2D cards with one tap.',
+  },
 ] as const;
 
 export const HomePage: React.FC = () => {
   const {
+    authSession,
     loginAccount,
     loadDemoHeroAccount,
+    logoutToHome,
     registerAccount,
+    setActiveSection,
     startOwlIntro,
     rewards,
     appearance,
     setColorTheme,
+    toggleReducedMotion3D,
   } = useMockStore();
+  const isSignedIn = authSession.isAuthenticated;
   const reducedMotion3D = rewards?.reducedMotion3D ?? false;
-  const primaryButtonColor = 'bg-teal-600 hover:bg-teal-700';
+  const primaryButtonColor = 'bg-teal-700 hover:bg-teal-800';
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeNavId, setActiveNavId] = useState<string>('');
+  const [zonesInView, setZonesInView] = useState<boolean>(false);
+  const [zonesSettled, setZonesSettled] = useState<boolean>(false);
+  const zonesRef = useRef<HTMLElement | null>(null);
 
   const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
   const [authRole, setAuthRole] = useState<UserRole>('learner');
@@ -80,6 +167,108 @@ export const HomePage: React.FC = () => {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [registrationInProgress, setRegistrationInProgress] = useState(false);
+
+  // Close mobile nav on Escape
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  // Honor direct hash links (e.g., /#how-it-works) after client-side mount
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (!hash || hash === 'top') return;
+    const raf = window.requestAnimationFrame(() => {
+      const target = document.getElementById(hash);
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto' });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  // Highlight active section in sticky navbar while scrolling (clear on hero & auth)
+  useEffect(() => {
+    const navIds = new Set<string>(NAV_LINKS.map((link) => link.id));
+    const observedIds = ['hero', ...NAV_LINKS.map((link) => link.id), 'auth'];
+    const sections = observedIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (sections.length === 0) return;
+
+    const visibleRatios = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            visibleRatios.set(entry.target.id, entry.intersectionRatio);
+          } else {
+            visibleRatios.delete(entry.target.id);
+          }
+        });
+
+        if (window.scrollY < 120) {
+          setActiveNavId('');
+          return;
+        }
+        const best = Array.from(visibleRatios.entries()).sort((a, b) => b[1] - a[1])[0];
+        if (!best) return;
+        setActiveNavId(navIds.has(best[0]) ? best[0] : '');
+      },
+      { rootMargin: '-22% 0px -55% 0px', threshold: [0.05, 0.25, 0.5] }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
+
+  // One-shot staggered entrance for the 5 Quest Zone cards
+  useEffect(() => {
+    const el = zonesRef.current;
+    if (!el) return;
+    if (reducedMotion3D || typeof IntersectionObserver === 'undefined') {
+      setZonesInView(true);
+      setZonesSettled(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setZonesInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.14 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reducedMotion3D]);
+
+  // Clear entrance animation class after stagger finishes so hover/unhover never replays drop-in
+  useEffect(() => {
+    if (!zonesInView || zonesSettled) return;
+    const timer = window.setTimeout(() => setZonesSettled(true), 1100);
+    return () => window.clearTimeout(timer);
+  }, [zonesInView, zonesSettled]);
+
+  const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    setMobileMenuOpen(false);
+    setActiveNavId('');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+  };
+
+  const handleReturnToWorkspace = () => {
+    setMobileMenuOpen(false);
+    setActiveSection('overview');
+  };
 
   const handleRoleSelection = (selectedRole: UserRole) => {
     if (selectedRole === authRole) return;
@@ -175,10 +364,15 @@ export const HomePage: React.FC = () => {
       .join('') || 'CB';
 
   return (
-    <div className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
+    <div id="top" className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/90">
-        <div className="flex w-full items-center justify-between gap-2.5 px-4 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10 xl:px-14">
-          <a href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label="Career Buddy home">
+        <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10 xl:px-14">
+          <a
+            href="#top"
+            onClick={handleLogoClick}
+            className="flex min-w-0 items-center gap-2 sm:gap-3"
+            aria-label="Career Buddy — back to top"
+          >
             <span className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-xs sm:h-10 sm:w-10 dark:border-teal-500/40 dark:bg-slate-800">
               <img
                 src="/logo/owl-doctor.svg"
@@ -187,84 +381,199 @@ export const HomePage: React.FC = () => {
               />
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-display text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white">
+              <span className="block whitespace-nowrap font-display text-[15px] font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                 Career Buddy
               </span>
-              <span className="block truncate font-game text-[10px] uppercase tracking-wider text-teal-700 sm:text-[11px] dark:text-teal-300">
-                Career Quest · Mentorship RPG
+              <span className="hidden truncate text-[11px] font-medium text-teal-700 sm:block md:hidden lg:block dark:text-teal-300">
+                Career Explorer · Grades 4–12
               </span>
             </span>
           </a>
-          <nav className="hidden items-center gap-6 text-xs font-semibold text-slate-600 sm:flex dark:text-slate-300">
-            <a href="#method" className="transition hover:text-teal-700 dark:hover:text-teal-300">
-              The Method
-            </a>
-            <a href="#journey" className="transition hover:text-teal-700 dark:hover:text-teal-300">
-              Quest Map
-            </a>
-            <a href="#auth" className="transition hover:text-teal-700 dark:hover:text-teal-300">
-              Press Start
-            </a>
+
+          <nav aria-label="Landing page sections" className="hidden items-center gap-1 md:flex lg:gap-2">
+            {NAV_LINKS.map((link) => {
+              const isActive = activeNavId === link.id;
+              return (
+                <a
+                  key={link.id}
+                  href={link.href}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition lg:px-3 lg:text-sm ${
+                    isActive
+                      ? 'bg-teal-50 text-teal-800 dark:bg-teal-500/15 dark:text-teal-200'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-teal-800 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-200'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
           </nav>
-          <a
-            href="#auth"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow-xs transition hover:bg-teal-800 sm:px-4 sm:text-xs"
-          >
-            Press Start
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {isSignedIn ? (
+              <button
+                type="button"
+                onClick={handleReturnToWorkspace}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold text-white shadow-xs transition sm:px-4 ${primaryButtonColor}`}
+              >
+                <span className="hidden sm:inline">Back to Workspace</span>
+                <span className="sm:hidden">Workspace</span>
+                <ArrowRight className="hidden h-3.5 w-3.5 sm:inline" />
+              </button>
+            ) : (
+              <a
+                href="#auth"
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold text-white shadow-xs transition sm:px-4 ${primaryButtonColor}`}
+              >
+                Get Started
+                <ArrowRight className="hidden h-3.5 w-3.5 min-[380px]:inline" />
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-landing-nav"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 md:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav
+            id="mobile-landing-nav"
+            aria-label="Mobile navigation"
+            className="border-t border-slate-200/80 bg-white px-4 py-3 md:hidden dark:border-slate-700/80 dark:bg-slate-900"
+          >
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => {
+                const isActive = activeNavId === link.id;
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                      isActive
+                        ? 'bg-teal-50 text-teal-800 dark:bg-teal-500/15 dark:text-teal-200'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    <ArrowRight className="h-4 w-4 opacity-50" />
+                  </a>
+                );
+              })}
+              <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                {isSignedIn ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      logoutToHome();
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign Out
+                  </button>
+                ) : (
+                  <a
+                    href="#auth"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-xs transition ${primaryButtonColor}`}
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                    Create Account or Sign In
+                  </a>
+                )}
+              </div>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main>
-        <section className="mx-auto w-full max-w-[1760px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16 xl:px-14">
+        {/* HERO */}
+        <section id="hero" className="mx-auto w-full max-w-[1760px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16 xl:px-14">
           <div className="grid items-center gap-7 sm:gap-10 lg:grid-cols-12">
             <div className="space-y-5 sm:space-y-6 lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-game text-[11px] font-bold uppercase tracking-wider text-teal-800 sm:px-3.5 sm:text-xs dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
-                <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
-                Level Up Your Future · Career Quest LMS
+              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 sm:px-3.5 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                Grades 4–12 · Career Explorer &amp; Quest Companion
               </span>
+
               <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1] dark:text-white">
-                Build a career you{' '}
-                <span className="bg-gradient-to-r from-teal-500 via-cyan-500 to-amber-500 bg-clip-text text-transparent">
-                  explore, master, and level up
-                </span>{' '}
-                into.
+                Discover careers you&apos;ll love —{' '}
+                <span className="bg-gradient-to-r from-teal-700 via-cyan-600 to-amber-600 bg-clip-text text-transparent dark:from-teal-300 dark:via-cyan-300 dark:to-amber-300">
+                  one quest at a time.
+                </span>
               </h1>
+
               <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-                Explore interactive 3D worlds, earn XP and Career Coins,
-                complete daily quests, and follow a living learning roadmap with
-                your companion Dr. Hoot.
+                Career Buddy helps students explore real careers, pick the right
+                school subjects, build a step-by-step roadmap, and save every
+                milestone in a private learning record — guided by a real mentor
+                and a growing owl companion.
               </p>
-              <a
-                href="#auth"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 font-game text-sm font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-teal-800 sm:w-auto"
-              >
-                <GraduationCap className="h-4 w-4" />
-                Create Player or Sign In
-                <ArrowRight className="h-4 w-4" />
-              </a>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1 text-xs font-medium text-slate-600 sm:gap-x-6 sm:gap-y-3 dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <HeartPulse className="h-4 w-4 text-teal-500" />
-                  RPG Emotional Stats
+
+              <div className="flex flex-wrap items-center gap-3">
+                {isSignedIn ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleReturnToWorkspace}
+                      className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-white shadow-sm transition sm:w-auto ${primaryButtonColor}`}
+                    >
+                      <Compass className="h-4 w-4" />
+                      Return to Workspace
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={logoutToHome}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Sign Out
+                    </button>
+                  </>
+                ) : (
+                  <a
+                    href="#auth"
+                    className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold text-white shadow-sm transition sm:w-auto ${primaryButtonColor}`}
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                    Start Free Quest
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                  <BookOpen className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  Career &amp; Subject Planning
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-cyan-500" />
-                  Interactive 3D &amp; 2D Worlds
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                  <MessageCircleHeart className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                  Real Mentor Support
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Award className="h-4 w-4 text-amber-500" />
-                  Trophy Vault &amp; Quests
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                  Safe &amp; Ad-Free Play
                 </span>
               </div>
             </div>
 
             <div className="lg:col-span-5">
-              <div
-                id="journey"
-                className="hud-panel rounded-2xl p-4 shadow-sm sm:rounded-3xl sm:p-6"
-              >
+              <div className="hud-panel rounded-2xl p-4 shadow-sm sm:rounded-3xl sm:p-6">
                 <div
                   className={
                     reducedMotion3D
@@ -274,8 +583,8 @@ export const HomePage: React.FC = () => {
                 >
                   <Suspense
                     fallback={
-                      <div className="flex h-56 items-center justify-center bg-[var(--cb-surface-alt)] font-game text-xs text-teal-500 sm:h-64">
-                        Summoning Dr. Hoot...
+                      <div className="flex h-56 items-center justify-center bg-[var(--cb-surface-alt)] text-xs font-semibold text-teal-600 sm:h-64 dark:text-teal-400">
+                        Loading your owl companion...
                       </div>
                     }
                   >
@@ -294,32 +603,58 @@ export const HomePage: React.FC = () => {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-game text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-                      Meet Dr. Hoot
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                      Your Quest Companion
                     </p>
                     <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {reducedMotion3D ? 'Your Career Quest Buddy' : 'Your 3D Career Quest Buddy'}
+                      Great Horned Owl or Barn Owl
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-teal-300/60 bg-teal-50 px-3 py-1 font-game text-xs font-bold text-teal-700 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-300">
-                    Grades 4–12
-                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleReducedMotion3D}
+                    aria-pressed={reducedMotion3D}
+                    title={reducedMotion3D ? 'Switch to 3D view' : 'Switch to Simple 2D view'}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-teal-300/70 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200 dark:hover:bg-teal-500/25"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    {reducedMotion3D ? 'Simple 2D' : '3D View'}
+                  </button>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2 sm:p-2.5">
-                    <p className="font-game font-bold text-teal-600 dark:text-teal-400">01. Map</p>
-                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">Know yourself</p>
+                {/* Live Theme Mood Switcher */}
+                <div className="mt-4 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                      <Palette className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                      Try a World Theme
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {COLOR_THEMES.find((t) => t.id === appearance.colorTheme)?.name ?? 'Ocean'}
+                    </span>
                   </div>
-                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2 sm:p-2.5">
-                    <p className="font-game font-bold text-cyan-600 dark:text-cyan-400">02. Explore</p>
-                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-                      {reducedMotion3D ? 'Try fun paths' : 'Try 3D paths'}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-2 sm:p-2.5">
-                    <p className="font-game font-bold text-amber-600 dark:text-amber-400">03. Grow</p>
-                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">Earn trophies</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {COLOR_THEMES.map((theme) => {
+                      const active = appearance.colorTheme === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          onClick={() => setColorTheme(theme.id)}
+                          aria-label={`Switch to ${theme.name} theme`}
+                          aria-pressed={active}
+                          title={`${theme.name} — ${theme.tagline}`}
+                          className={`h-7 w-7 rounded-full border transition ${
+                            active
+                              ? 'scale-110 border-teal-700 ring-2 ring-teal-500/40 dark:border-teal-300'
+                              : 'border-black/15 hover:scale-105'
+                          }`}
+                          style={{
+                            background: `linear-gradient(135deg, ${theme.swatches[0]} 50%, ${theme.swatches[1]} 50%)`,
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -327,42 +662,242 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        <section id="method" aria-label="The Career Buddy Method">
+        {/* HOW IT WORKS */}
+        <section id="how-it-works" className="scroll-mt-20" aria-label="How Career Buddy works">
           <OrbitalCards
-            eyebrow="The Career Buddy Method"
-            headline="Turning career uncertainty into a clear, living learning quest."
+            eyebrow="How It Works"
+            headline='From "I have no idea yet" to a clear, step-by-step career quest.'
             cardCount={6}
+            simple2D={reducedMotion3D}
+            radiusX={36}
+            radiusY={20}
+            farFade={0.42}
+            farBlur={2.5}
+            icon1="target"
+            title1="Share What Excites You"
+            text1="Tell us about your favorite hobbies, school subjects, and dreams in your own words."
+            icon2="sparkle"
+            title2="Explore Real Careers"
+            text2="Peek inside matched careers with day-in-the-life snapshots and quick try-it mini-quests."
+            icon3="layout"
+            title3="Plan Your Subjects"
+            text3="See which high school subjects and skills line up with the paths you like best."
+            icon4="lightning"
+            title4="Build Your Roadmap"
+            text4="Follow calm, bite-sized steps each term that grow and change along with you."
+            icon5="chat-circle-dots"
+            title5="Check In With a Mentor"
+            text5="Talk through questions, celebrate wins, and tweak your plan with a real guide."
+            icon6="squares-four"
+            title6="Collect Your Story"
+            text6="Keep every project, badge, and milestone in a student career record you own."
           />
         </section>
 
+        {/* 5 QUEST ZONES */}
+        <section
+          ref={zonesRef}
+          id="zones"
+          className="scroll-mt-20 border-y border-[var(--cb-border)] bg-[var(--cb-surface-alt)]/55 py-12 sm:py-16 lg:py-20"
+        >
+          <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                The 5 Quest Zones
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                Your path unlocks one calm step at a time
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+                No giant wall of menus on day one. Every zone opens naturally as
+                you share your story and try a few fun activities.
+              </p>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5">
+              {QUEST_ZONES.map((item, idx) => {
+                const Icon = item.icon;
+                const tilt = idx % 2 === 0 ? '-1.2deg' : '1.2deg';
+                const motionClass = reducedMotion3D
+                  ? ''
+                  : `quest-zone-card--animated ${
+                      zonesSettled
+                        ? 'quest-zone-card--ready'
+                        : zonesInView
+                        ? 'quest-zone-card--enter'
+                        : 'quest-zone-card--pending'
+                    }`;
+                return (
+                  <article
+                    key={item.name}
+                    tabIndex={0}
+                    style={
+                      {
+                        '--qz-delay': `${idx * 90}ms`,
+                        '--qz-tilt': tilt,
+                      } as React.CSSProperties
+                    }
+                    className={`relative flex flex-col rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 ${motionClass}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`quest-zone-icon inline-flex h-10 w-10 items-center justify-center rounded-xl border ${item.accent}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {idx + 1}/5 · {item.tag}
+                      </span>
+                    </div>
+                    <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                      {item.zone}
+                    </p>
+                    <h3 className="mt-0.5 font-display text-base font-bold text-slate-900 dark:text-white">
+                      {item.name}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-[13px] dark:text-slate-300">
+                      {item.desc}
+                    </p>
+                    {idx < QUEST_ZONES.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className="quest-zone-chevron pointer-events-none absolute -right-4 top-1/2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)] text-slate-400 shadow-xs lg:flex dark:text-slate-500"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </span>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* FOR STUDENTS, PARENTS & MENTORS + YOUTH SAFETY */}
+        <section
+          id="roles"
+          className="scroll-mt-20 border-b border-[var(--cb-border)] py-12 sm:py-16 lg:py-20"
+        >
+          <div className="mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-10 xl:px-14">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                Built for Real Life &amp; Real Safety
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                Designed for students, trusted by parents &amp; mentors
+              </h2>
+            </div>
+
+            <div className="mt-8 grid gap-5 md:grid-cols-2 sm:mt-10">
+              <article className="rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-6 shadow-2xs sm:p-8">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-300">
+                  <GraduationCap className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 font-display text-xl font-bold text-slate-900 dark:text-white">
+                  For Students (Grades 4–12)
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  A welcoming, stress-free place to figure out what you enjoy —
+                  with no pressure to pick one forever job today.
+                </p>
+                <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+                    Short, encouraging quests that earn XP, coins, and badges
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+                    Your own private career journal, subject helper, and trophy vault
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+                    Answer in your own words — even with quick voice notes
+                  </li>
+                </ul>
+              </article>
+
+              <article className="rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-6 shadow-2xs sm:p-8">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300">
+                  <UserCheck className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 font-display text-xl font-bold text-slate-900 dark:text-white">
+                  For Mentors, Parents &amp; Schools
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Keep guidance warm, organized, and private so every learner
+                  gets thoughtful support at the right moment.
+                </p>
+                <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                    See learner progress, interests, and subject plans in one view
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                    Structured check-in logs to celebrate wins and spot roadblocks early
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                    <strong>Strictly private mentor notes</strong> — never visible to learners
+                  </li>
+                </ul>
+              </article>
+            </div>
+
+            {/* Youth-Safe Guarantee Strip */}
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {YOUTH_SAFETY_PROMISES.map((promise) => {
+                const Icon = promise.icon;
+                return (
+                  <div
+                    key={promise.title}
+                    className="flex items-start gap-3 rounded-2xl border border-teal-200/80 bg-teal-50/50 p-4 dark:border-teal-500/30 dark:bg-teal-500/10"
+                  >
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-teal-700 dark:text-teal-300" />
+                    <div>
+                      <p className="text-xs font-bold text-teal-950 dark:text-teal-100">
+                        {promise.title}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-snug text-teal-900/90 dark:text-teal-200/90">
+                        {promise.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ACCOUNT PORTAL */}
         <section
           id="auth"
-          className="mx-auto flex w-full max-w-[1760px] items-center px-4 py-10 sm:px-6 sm:py-12 lg:min-h-[calc(100vh-140px)] lg:px-10 lg:py-16 xl:px-14"
+          className="scroll-mt-20 mx-auto flex w-full max-w-[1760px] items-center px-4 py-12 sm:px-6 sm:py-14 lg:px-10 lg:py-20 xl:px-14"
         >
           <div className="grid w-full items-center gap-8 sm:gap-10 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-800 dark:border dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-teal-800 dark:border dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
                 <Gamepad2 className="h-3.5 w-3.5" />
                 {authTab === 'register' && authRole === 'learner'
-                  ? 'Character Creation Mode'
+                  ? 'Create Your Explorer'
                   : 'Enter Career Buddy'}
               </span>
               <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
                 {authRole === 'doctor'
-                  ? 'Career Doctor Clinical & A2A Oversight'
+                  ? 'Mentor Console & Private Notes'
                   : authTab === 'register'
-                  ? 'Create Your Level 1 Hero & Begin Your Quest'
+                  ? 'Create Your Level 1 Profile & Begin'
                   : 'Welcome Back, Explorer'}
               </h2>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {authRole === 'doctor'
-                  ? 'Review learner Electronic Career Records, inspect AI Career Doctor A2A handoffs, and keep private clinical notes strictly isolated.'
-                  : 'Every answer you share in Career Buddy is 100% yours. Start at Level 1 with your Owl Egg and let Dr. Hoot · AI Career Doctor guide you as you unlock all 5 world zones.'}
+                  ? 'Review student career records, guide check-ins, and keep private mentor notes strictly separate from learner views.'
+                  : 'Every answer you share in Career Buddy is 100% yours. Start at Level 1 with your owl egg and unlock all 5 quest zones at your own pace.'}
               </p>
               <div className="space-y-3 pt-2">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-700/80 dark:bg-slate-800/70">
                   <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                    Unlock 5 Progressive RPG Zones
+                    Unlock 5 Progressive Quest Zones
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
                     Origin Camp → Career Village → Skill Academy → Mentor Tower → Hall of Vanguards. Level up naturally with zero stress or timers.
@@ -372,13 +907,13 @@ export const HomePage: React.FC = () => {
                   <p className="flex items-center gap-1.5 text-xs font-bold text-teal-950 dark:text-teal-100">
                     <ShieldCheck className="h-4 w-4 text-teal-700 dark:text-teal-300" />
                     {authRole === 'doctor'
-                      ? 'Unrestricted Career Doctor Mode'
-                      : 'Independent Voice · AI Career Doctor Guided'}
+                      ? 'Full Mentor Access'
+                      : 'Your Own Voice, Your Own Pace'}
                   </p>
                   <p className="mt-1 text-xs text-teal-900 dark:text-teal-200">
                     {authRole === 'doctor'
-                      ? 'All 5 ECR stages and private clinical notes stay immediately accessible.'
-                      : 'No preset stereotypes or forced answers — Dr. Hoot listens to your own words to unlock tailored careers.'}
+                      ? 'All 5 learning record stages and private mentor notes stay right where you need them.'
+                      : 'No preset stereotypes or forced answers — share what matters to you to uncover matched careers.'}
                   </p>
                 </div>
               </div>
@@ -503,7 +1038,7 @@ export const HomePage: React.FC = () => {
                             type="text"
                             value={regCallsign}
                             onChange={(e) => setRegCallsign(e.target.value)}
-                            placeholder="What should Dr. Hoot call you?"
+                            placeholder="What should your mentor call you?"
                             className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:placeholder:text-slate-400 dark:focus:border-teal-400 dark:focus:bg-slate-800"
                           />
                         </label>
@@ -638,7 +1173,7 @@ export const HomePage: React.FC = () => {
                             <span className="font-normal text-slate-400">(optional)</span>
                           </span>
                           <div className="mt-1 flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-600 font-display text-xs font-bold text-white">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-700 font-display text-xs font-bold text-white">
                               {regAvatarDataUrl ? (
                                 <img
                                   src={regAvatarDataUrl}
@@ -716,7 +1251,7 @@ export const HomePage: React.FC = () => {
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2.5 py-0.5 font-game text-[10px] font-bold uppercase tracking-wider text-white">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-2.5 py-0.5 font-game text-[10px] font-bold uppercase tracking-wider text-white">
                                   Lv 1 · Rookie Explorer
                                 </span>
                                 <h3 className="mt-1 truncate font-display text-lg font-bold text-slate-900 dark:text-white">
@@ -928,15 +1463,67 @@ export const HomePage: React.FC = () => {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
-        Career Buddy RPG · AI Career Doctor Guided Mentorship
+      <footer className="border-t border-slate-200 bg-white px-4 pb-24 pt-8 sm:pb-8 sm:pr-24 lg:pr-28 dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-6 sm:px-2 lg:px-6 xl:px-10">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <span className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-teal-200 bg-white dark:border-teal-500/40 dark:bg-slate-800">
+                <img
+                  src="/logo/owl-doctor.svg"
+                  alt=""
+                  className="h-full w-full object-contain"
+                />
+              </span>
+              <div>
+                <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                  Career Buddy
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Youth-safe career exploration for Grades 4–12
+                </p>
+              </div>
+            </div>
+
+            <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {NAV_LINKS.map((link) => (
+                <a
+                  key={link.id}
+                  href={link.href}
+                  className="transition hover:text-teal-700 dark:hover:text-teal-300"
+                >
+                  {link.label}
+                </a>
+              ))}
+              {isSignedIn ? (
+                <button
+                  type="button"
+                  onClick={handleReturnToWorkspace}
+                  className="font-bold text-teal-700 transition hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200"
+                >
+                  Back to Workspace
+                </button>
+              ) : (
+                <a
+                  href="#auth"
+                  className="font-bold text-teal-700 transition hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200"
+                >
+                  Get Started
+                </a>
+              )}
+            </nav>
+          </div>
+
+          <div className="flex flex-col justify-between gap-2 border-t border-slate-100 pt-5 text-[11px] text-slate-500 sm:flex-row sm:items-center dark:border-slate-800 dark:text-slate-400">
+            <p className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+              Ad-free and calm, with zero countdown timers. Private mentor notes are never visible to students.
+            </p>
+            <p>Progress is saved locally in your browser during this preview.</p>
+          </div>
+        </div>
       </footer>
-      {registrationInProgress && (
-        <RegistrationLoader
-          onComplete={completeRegistration}
-          steps={authRole === 'learner' ? RPG_LAUNCH_STEPS : undefined}
-        />
-      )}
+
+      {registrationInProgress && <RegistrationLoader onComplete={completeRegistration} />}
     </div>
   );
 };

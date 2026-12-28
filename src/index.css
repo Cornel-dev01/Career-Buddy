@@ -51,6 +51,12 @@
   --cb-hud-grid-line: rgba(148, 163, 184, 0.06);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @layer base {
   html,
   body {
@@ -119,6 +125,99 @@ html.dark .hud-panel {
 
 .quest-pulse {
   animation: questPulse 2.4s infinite;
+}
+
+@keyframes questZoneDropIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, -30px, 0) scale(0.92) rotate(-2.2deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(2px, 8px, 0) scale(1.025) rotate(0.8deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(-1px, -4px, 0) scale(0.995) rotate(-0.35deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes questZoneHoverBounce {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  42% {
+    transform: translate3d(0, -11px, 0) scale(1.032) rotate(var(--qz-tilt, -1deg));
+  }
+  72% {
+    transform: translate3d(0, -5px, 0) scale(1.012) rotate(calc(var(--qz-tilt, -1deg) * -0.35));
+  }
+  100% {
+    transform: translate3d(0, -8px, 0) scale(1.02) rotate(calc(var(--qz-tilt, -1deg) * 0.4));
+  }
+}
+
+@keyframes questZoneIconPop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  45% {
+    transform: scale(1.16) rotate(-8deg);
+  }
+  75% {
+    transform: scale(1.05) rotate(4deg);
+  }
+  100% {
+    transform: scale(1.1) rotate(-2deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .quest-zone-card--animated {
+    transition:
+      transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 260ms ease,
+      border-color 220ms ease;
+    will-change: transform;
+  }
+
+  .quest-zone-card--pending {
+    opacity: 0;
+    transform: translate3d(-14px, -30px, 0) scale(0.92) rotate(-2.2deg);
+  }
+
+  .quest-zone-card--enter {
+    animation: questZoneDropIn 660ms cubic-bezier(0.22, 1, 0.36, 1) var(--qz-delay, 0ms) both;
+  }
+
+  .quest-zone-card--animated:hover,
+  .quest-zone-card--animated:focus-visible {
+    animation: questZoneHoverBounce 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    border-color: color-mix(in srgb, var(--cb-primary) 65%, transparent);
+    box-shadow:
+      0 18px 34px -14px color-mix(in srgb, var(--cb-primary) 34%, transparent),
+      0 6px 14px -8px rgba(15, 23, 42, 0.16);
+    z-index: 2;
+  }
+
+  .quest-zone-card--animated:hover .quest-zone-icon,
+  .quest-zone-card--animated:focus-visible .quest-zone-icon {
+    animation: questZoneIconPop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .quest-zone-chevron {
+    transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), color 220ms ease;
+  }
+
+  .quest-zone-card--animated:hover .quest-zone-chevron,
+  .quest-zone-card--animated:focus-visible .quest-zone-chevron {
+    transform: translateX(3px) scale(1.1);
+    color: var(--cb-primary);
+  }
 }
 
 @keyframes onboardingHotspotPulse {
@@ -434,10 +533,16 @@ html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-[#F6F8FB]"] {
   color: var(--cb-text);
 }
 
-html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white"],
-html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white/95"],
-html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white/90"] {
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white"] {
   background-color: var(--cb-surface) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white/95"] {
+  background-color: color-mix(in srgb, var(--cb-surface) 95%, transparent) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-white/90"] {
+  background-color: color-mix(in srgb, var(--cb-surface) 90%, transparent) !important;
 }
 
 html[data-theme]:not([data-theme="ocean"]):not(.dark) [class~="bg-slate-50"],
@@ -513,11 +618,20 @@ html.dark [class~="bg-[#F6F8FB]"] {
   color: var(--cb-text);
 }
 
-html.dark [class~="bg-white"],
-html.dark [class~="bg-white/95"],
-html.dark [class~="bg-white/90"],
-html.dark [class~="bg-white/85"] {
+html.dark [class~="bg-white"] {
   background-color: var(--cb-surface) !important;
+}
+
+html.dark [class~="bg-white/95"] {
+  background-color: color-mix(in srgb, var(--cb-surface) 95%, transparent) !important;
+}
+
+html.dark [class~="bg-white/90"] {
+  background-color: color-mix(in srgb, var(--cb-surface) 90%, transparent) !important;
+}
+
+html.dark [class~="bg-white/85"] {
+  background-color: color-mix(in srgb, var(--cb-surface) 85%, transparent) !important;
 }
 
 html.dark [class~="dark-mode-switch-thumb"] {

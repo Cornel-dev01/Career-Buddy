@@ -13,16 +13,19 @@ import {
 const AI_ICON_SRC = '/logo/Gemini_Generated_Image.png';
 
 export const StudentAiChatWidget: React.FC = () => {
-  const { role, ecr, rewards, activeSection, tourActive, introStage, setActiveSection } =
+  const { role, ecr, rewards, activeSection, authSession, tourActive, introStage, setActiveSection } =
     useMockStore();
+
+  // AppShell renders HomePage whenever unauthenticated, so keep Dr. Hoot aligned with home.
+  const effectiveSection: NavSectionId = !authSession.isAuthenticated ? 'home' : activeSection;
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
 
   const safeContext = useMemo(
-    () => buildSafeLearnerContext(ecr, rewards, activeSection),
-    [ecr, rewards, activeSection]
+    () => buildSafeLearnerContext(ecr, rewards, effectiveSection),
+    [ecr, rewards, effectiveSection]
   );
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
@@ -30,8 +33,8 @@ export const StudentAiChatWidget: React.FC = () => {
   ]);
 
   const quickPrompts = useMemo(
-    () => getQuickPromptsForSection(activeSection),
-    [activeSection]
+    () => getQuickPromptsForSection(effectiveSection),
+    [effectiveSection]
   );
 
   const widgetContainerRef = useRef<HTMLDivElement | null>(null);
