@@ -123,7 +123,7 @@ export function getOwlStoryPages(
   rawCompanionName?: string
 ): OwlStoryPage[] {
   const heroName = rawHeroName.trim() || 'little explorer';
-  const companionName = rawCompanionName?.trim() || 'Dr. Hoot';
+  const companionName = rawCompanionName?.trim() || "Dr Who's-Who";
   const isBarn = species === 'barn_owl';
 
   const parentNick = isBarn ? 'little moon-feather' : 'little storm-wing';

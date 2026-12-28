@@ -12,7 +12,7 @@ interface FocusHeartsBadgeProps {
 
 /**
  * Displays the learner's 5 regenerating Focus Hearts (1 hour per heart).
- * Calm, positive, zero pay-to-win, and theme-synced across all 8 themes.
+ * Calm, positive, earned through learning, and theme-synced across all 8 themes.
  */
 export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
   variant = 'compact',

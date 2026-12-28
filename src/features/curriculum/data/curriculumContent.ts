@@ -130,7 +130,7 @@ export const MODULE_RICH_CONTENT: Record<string, ModuleRichContent> = {
             badge: 'Fast Guess',
             isBest: false,
             hootFeedback:
-              'Good energy! Dr. Hoot tip: jumping straight to 3D printing can repeat the same comfort bug. Let’s gather real clues from users first!',
+              "Good energy! Dr Who's-Who tip: jumping straight to 3D printing can repeat the same comfort bug. Let’s gather real clues from users first!",
           },
           {
             id: 'm1-bp-b',
@@ -278,7 +278,7 @@ export const MODULE_RICH_CONTENT: Record<string, ModuleRichContent> = {
             badge: 'Early Lock-Out',
             isBest: false,
             hootFeedback:
-              'Dr. Hoot check: dropping sciences early can close doors you might still want in Grade 11. Look for the plan that keeps options open!',
+              "Dr Who's-Who check: dropping sciences early can close doors you might still want in Grade 11. Look for the plan that keeps options open!",
           },
           {
             id: 'm2-bp-c',
@@ -743,7 +743,7 @@ export const MODULE_RICH_CONTENT: Record<string, ModuleRichContent> = {
             badge: 'Stress Loop',
             isBest: false,
             hootFeedback:
-              'Dr. Hoot hug: writing 2 honest lines beats hours of spinning worries. Try the Evidence Compass!',
+              "Dr Who's-Who hug: writing 2 honest lines beats hours of spinning worries. Try the Evidence Compass!",
           },
         ],
       },
@@ -1261,7 +1261,7 @@ export const MODULE_RICH_CONTENT: Record<string, ModuleRichContent> = {
           kind: 'order_check',
           prompt: 'When you hit a confusing problem during a 25-minute practice block, what is the smartest move?',
           options: [
-            'Circle the exact step that felt confusing and ask a teacher, mentor, or Dr. Hoot next day',
+            "Circle the exact step that felt confusing and ask a teacher, mentor, or Dr Who's-Who next day",
             'Stare at the same line angrily for 2 hours',
             'Skip the topic completely',
           ],
@@ -1425,7 +1425,7 @@ export const MODULE_RICH_CONTENT: Record<string, ModuleRichContent> = {
       islandName: 'Summit Beacon',
       missionCodename: 'Operation Vanguard Launch',
       citizen: {
-        name: 'Dr. Hoot · Summit Keeper',
+        name: "Dr Who's-Who · Summit Keeper",
         role: 'Chief Career Navigator',
         avatarEmoji: '🏆',
         greeting: 'You made it to the highest sky island—Summit Beacon!',

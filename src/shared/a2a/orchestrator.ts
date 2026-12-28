@@ -17,7 +17,7 @@ import type {
 /**
  * HARD YOUTH-SAFETY & ROLE-ISOLATION BOUNDARY:
  * Strips every doctor_only artifact (private clinical notes, risk tags, internal A2A traces)
- * before any payload reaches Learner UI state or Dr. Hoot chat context.
+ * before any payload reaches Learner UI state or Dr Who's-Who chat context.
  */
 export function filterLearnerSafeArtifacts(
   artifacts: A2AArtifact[]
@@ -53,7 +53,7 @@ export interface DiscoveryA2AResult {
 
 /**
  * Zone 1 -> Zone 2 A2A Orchestration:
- * Dr. Hoot (ai-career-doctor) delegates to intake-wellbeing-analyst + career-diagnostician
+ * Dr Who's-Who (ai-career-doctor) delegates to intake-wellbeing-analyst + career-diagnostician
  * using the student's raw, independent answers and voice note transcripts.
  */
 export async function runDiscoveryA2AGather(

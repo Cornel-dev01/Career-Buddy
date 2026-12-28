@@ -113,7 +113,7 @@ export function buildSafeLearnerContext(
 
   return {
     preferredName: ecr.learner.preferredName || 'Explorer',
-    companionName: ecr.learner.companionName || 'Dr. Hoot',
+    companionName: ecr.learner.companionName || "Dr Who's-Who",
     grade: ecr.learner.grade || 'High School',
     mentorName: ecr.learner.mentorName || 'your AI Career Doctor',
     activeSection,
@@ -223,8 +223,8 @@ export function createWelcomeMessage(ctx: SafeLearnerContext): ChatMessage {
     sender: 'assistant',
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     text: isHome
-      ? "Hoo-hoo! I'm Dr. Hoot AI, your friendly Career Buddy guide. Ask me how the 5 career stages work, how your owl grows, or anything you're curious about!"
-      : `Hoo-hoo, ${ctx.preferredName}! I'm Dr. Hoot AI. You're currently Level ${ctx.level} (Phase ${ctx.owlPhaseNum}: ${ctx.owlPhaseName}). Ask me anything about your quests, subjects, careers, or what to try next!`,
+      ? "Hoo-hoo! I'm Dr Who's-Who AI, your friendly Career Buddy guide. Ask me how the 5 career stages work, how your owl grows, or anything you're curious about!"
+      : `Hoo-hoo, ${ctx.preferredName}! I'm Dr Who's-Who AI. You're currently Level ${ctx.level} (Phase ${ctx.owlPhaseNum}: ${ctx.owlPhaseName}). Ask me anything about your quests, subjects, careers, or what to try next!`,
   };
 }
 
@@ -237,7 +237,7 @@ function safeActionIfUnlocked(
   ctx: SafeLearnerContext,
   action?: AssistantActionLink
 ): AssistantActionLink | undefined {
-  if (!action) return undefined;
+  if (!action || ctx.activeSection === 'home') return undefined;
   const stageIds: NavSectionId[] = [
     'discovery',
     'diagnosis',
@@ -474,7 +474,7 @@ function generateLocalYouthSafeReply(
 }
 
 /**
- * Ask Dr. Hoot AI.
+ * Ask Dr Who's-Who AI.
  * Supports an optional backend LLM proxy via VITE_STUDENT_AI_ENDPOINT while working 100% offline out-of-the-box.
  */
 export async function askDrHootAssistant(
@@ -504,7 +504,10 @@ export async function askDrHootAssistant(
           action?: AssistantActionLink;
         };
         if (typeof data.text === 'string' && data.text.trim().length > 0) {
-          return { text: data.text.trim(), action: data.action };
+          return {
+            text: data.text.trim(),
+            action: context.activeSection === 'home' ? undefined : data.action,
+          };
         }
       }
     } catch {
@@ -514,5 +517,6 @@ export async function askDrHootAssistant(
 
   // Gentle natural typing delay so replies feel calm and conversational
   await new Promise((resolve) => window.setTimeout(resolve, 360));
-  return generateLocalYouthSafeReply(question, context);
+  const reply = generateLocalYouthSafeReply(question, context);
+  return context.activeSection === 'home' ? { text: reply.text } : reply;
 }

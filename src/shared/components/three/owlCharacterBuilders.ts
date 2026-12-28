@@ -851,7 +851,7 @@ export const OWL_3D_PLACEMENTS: OwlStagePlacement[] = [
   { x: 1.45, y: 0.8, z: 0.54, focusY: 2.02, portraitY: 2.36, dist: 4.1 },
   // Phase 5: Confident Juvenile gripping mid gnarled lichen perch (branch top y=1.19)
   { x: 4.75, y: 1.18, z: 0.42, focusY: 2.54, portraitY: 2.94, dist: 4.4 },
-  // Phase 6: Regal Wise Adult Great Horned Owl / Dr. Hoot (branch top y=1.61)
+  // Phase 6: Regal Wise Adult Great Horned Owl / Dr Who's-Who (branch top y=1.61)
   { x: 8.2, y: 1.6, z: 0.3, focusY: 3.06, portraitY: 3.52, dist: 4.75 },
 ];
 
@@ -2110,7 +2110,7 @@ export function updateOwlAnimations(
       if (cycle < 0.17) {
         lidScale = 0.04 + Math.sin((cycle / 0.17) * Math.PI) * 1.08;
       } else if (i === 5 && cycle > 0.24 && cycle < 0.38 && Math.floor((t + 1.65) / period) % 3 === 0) {
-        // Occasional natural double-blink on Adult Dr. Hoot!
+        // Occasional natural double-blink on Adult Dr Who's-Who!
         lidScale = 0.04 + Math.sin(((cycle - 0.24) / 0.14) * Math.PI) * 1.05;
       }
       if (greetEase > 0.65) {
@@ -2174,7 +2174,7 @@ export function updateOwlAnimations(
       case 'perched': {
         if (h.headGroup) {
           if (followCursor && i === selectedPhase) {
-            // Smooth, engaging true-3D cursor tracking on Landing Page Dr. Hoot!
+            // Smooth, engaging true-3D cursor tracking on Landing Page Dr Who's-Who!
             h.headGroup.rotation.y = h.baseRotY + smoothLookX * 0.68 + Math.sin(t * 0.8) * 0.04;
             h.headGroup.rotation.x = smoothLookY * 0.34 + Math.sin(t * 1.3) * 0.02;
             h.headGroup.rotation.z = -smoothLookX * 0.14 + greetEase * 0.16;

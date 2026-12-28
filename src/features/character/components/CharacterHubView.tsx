@@ -850,7 +850,7 @@ export const CharacterHubView: React.FC = () => {
                   maxLength={24}
                   value={companionName}
                   onChange={(e) => setCompanionName(e.target.value)}
-                  placeholder="e.g. Zephyr or Dr. Hoot"
+                  placeholder="e.g. Zephyr or Dr Who's-Who"
                   className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                 />
               </label>

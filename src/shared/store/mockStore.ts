@@ -109,7 +109,7 @@ export const COMPANION_COSMETICS: {
 }[] = [
   {
     id: 'default',
-    name: 'Classic Dr. Hoot',
+    name: "Classic Dr Who's-Who",
     description: 'Standard clinical mentor owl form.',
     cost: 0,
     accent: '#14b8a6',
@@ -162,7 +162,7 @@ export const createInitialQuests = (): GameQuest[] => [
     id: 'q-side-voice',
     title: 'Authentic Voice Explorer',
     description:
-      'Fill in your own hobbies, subjects, or dream in About Me so Dr. Hoot learns your real interests.',
+      "Fill in your own hobbies, subjects, or dream in About Me so Dr Who's-Who learns your real interests.",
     category: 'daily',
     target: 2,
     progress: 0,
@@ -1139,7 +1139,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         set({
           aiDoctorSyncing: true,
           aiDoctorStatusMessage:
-            'Dr. Hoot · AI Career Doctor is reading your story and crafting your Career Village...',
+            "Dr Who's-Who · AI Career Doctor is reading your story and crafting your Career Village...",
         });
         try {
           const result = await runDiscoveryA2AGather(
@@ -1207,7 +1207,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         set({
           aiDoctorSyncing: true,
           aiDoctorStatusMessage:
-            'Dr. Hoot · AI Career Doctor is tailoring your Skill Academy plan...',
+            "Dr Who's-Who · AI Career Doctor is tailoring your Skill Academy plan...",
         });
         try {
           const result = await runPathSelectionA2APlan(
@@ -1258,7 +1258,7 @@ export const useMockStore = create<MockEcrStoreState>()(
         set({
           aiDoctorSyncing: true,
           aiDoctorStatusMessage:
-            'Dr. Hoot · AI Career Doctor is reviewing your Mood Pulse...',
+            "Dr Who's-Who · AI Career Doctor is reviewing your Mood Pulse...",
         });
         try {
           const result = await runPulseCheckA2AGuidance(
@@ -3661,6 +3661,14 @@ export const useMockStore = create<MockEcrStoreState>()(
             learner: {
               ...seed.learner,
               ...persistedEcr.learner,
+              companionName:
+                persistedEcr.learner?.companionName === 'Dr. Hoot'
+                  ? "Dr Who's-Who"
+                  : persistedEcr.learner?.companionName ?? seed.learner.companionName,
+              mentorName:
+                persistedEcr.learner?.mentorName === 'Dr. Hoot · AI Career Doctor'
+                  ? "Dr Who's-Who · AI Career Doctor"
+                  : persistedEcr.learner?.mentorName ?? seed.learner.mentorName,
               owlAppearance: normalizeAeroOwlAppearance(
                 persistedEcr.learner?.owlAppearance ?? seed.learner.owlAppearance
               ),

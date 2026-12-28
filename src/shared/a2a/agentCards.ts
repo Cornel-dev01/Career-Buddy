@@ -3,7 +3,7 @@ import { AgentCard } from './types';
 export const A2A_AGENT_CARDS: Record<string, AgentCard> = {
   'ai-career-doctor': {
     id: 'ai-career-doctor',
-    name: 'Dr. Hoot · AI Career Doctor',
+    name: "Dr Who's-Who · AI Career Doctor",
     description:
       'Lead youth-safe RPG orchestrator and sole student-facing career guide. Gathers independent student answers and delegates specialist analysis via A2A.',
     version: '1.0.0',

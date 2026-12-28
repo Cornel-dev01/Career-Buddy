@@ -192,7 +192,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 </span>
               </button>
               <div
-                className="flex items-center gap-1.5 rounded-xl border border-yellow-400/30 bg-yellow-500/10 px-2.5 py-1.5 font-game text-xs font-bold text-yellow-400 sm:px-3"
+                className="flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 font-game text-xs font-bold text-amber-700 dark:border-yellow-400/30 dark:bg-yellow-500/10 dark:text-yellow-400 sm:px-3"
                 title="Career Coins"
               >
                 <Coins className="h-3.5 w-3.5" />

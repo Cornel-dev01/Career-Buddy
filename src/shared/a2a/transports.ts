@@ -206,7 +206,7 @@ function sanitizeCareerReportForStudent(
   return {
     ...cloned,
     matchScore: score,
-    clinicalFitRationale: `Matched for ${firstName} by Dr. Hoot · AI Career Doctor based on ${evidenceCitation}. Try a short mini-quest below to see how this path feels in real life.`,
+    clinicalFitRationale: `Matched for ${firstName} by Dr Who's-Who · AI Career Doctor based on ${evidenceCitation}. Try a short mini-quest below to see how this path feels in real life.`,
     isShortlisted: false,
     isSelectedPath: false,
     assignedExplorationMicroTasks: cloned.assignedExplorationMicroTasks.map(
@@ -433,7 +433,7 @@ export class LocalA2ATransport implements A2ATransport {
               targetGrade: req.targetGrade,
               stream: report.cluster,
               linkedCareers: [report.title],
-              doctorGuidance: `Recommended by Dr. Hoot · AI Career Doctor to keep ${report.title} doors open in ${ecr.learner.grade || 'high school'}.`,
+              doctorGuidance: `Recommended by Dr Who's-Who · AI Career Doctor to keep ${report.title} doors open in ${ecr.learner.grade || 'high school'}.`,
               priority: req.importance === 'core' ? 'essential' : 'high_value',
             });
           }
