@@ -150,7 +150,7 @@ export interface DiscoveryStageData {
   firstContactCompleted: boolean;
   intake: IntakeResponses;
   emotionalMapping: EmotionalMapping;
-  /** Learner-safe guidance synthesized by Dr. Hoot · AI Career Doctor via A2A */
+  /** Learner-safe guidance synthesized by Dr Who's-Who · AI Career Doctor via A2A */
   aiDoctorGuidance?: AiDoctorGuidanceCard;
   /** Strictly visible only in Career Doctor View */
   privateClinicalNotes: PrivateClinicalNote[];

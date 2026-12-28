@@ -283,7 +283,7 @@ export function computeStageUnlocks(
       unlocked: zone2Unlocked,
       completed: pickedPaths.length >= 1 && completedMicroTasks >= 1,
       reason:
-        'Complete Zone 1 (About Me & Emotional Mapping) so Dr. Hoot · AI Career Doctor can craft your Career Village.',
+        "Complete Zone 1 (About Me & Emotional Mapping) so Dr Who's-Who · AI Career Doctor can craft your Career Village.",
       unlockTargetSection: 'discovery',
       badgeText: !zone2Unlocked
         ? 'Locked'
@@ -514,7 +514,7 @@ export function buildStageProgressiveQuests(
     id: 'q-side-voice',
     title: 'Authentic Voice Explorer',
     description:
-      'Fill in your own hobbies, subjects, or dream in About Me so Dr. Hoot learns your real interests.',
+      "Fill in your own hobbies, subjects, or dream in About Me so Dr Who's-Who learns your real interests.",
     category: 'daily',
     target: 2,
     progress: Math.min(2, discoveryCardsDone),
@@ -624,12 +624,12 @@ export function createFreshLearnerEcr(params: {
       name: cleanName,
       preferredName: params.callsign?.trim() || firstName,
       callsign: params.callsign?.trim() || undefined,
-      companionName: params.companionName?.trim() || 'Dr. Hoot',
+      companionName: params.companionName?.trim() || "Dr Who's-Who",
       heroMotto: params.heroMotto?.trim() || undefined,
       grade,
       school,
       age: 15,
-      mentorName: 'Dr. Hoot · AI Career Doctor',
+      mentorName: "Dr Who's-Who · AI Career Doctor",
       mentorCredential: 'AI Career Mentor (A2A Guided)',
       avatarInitials: initials,
       avatarDataUrl: params.avatarDataUrl,

@@ -70,9 +70,9 @@ const TOUR_STEPS: TourStepConfig[] = [
   },
   {
     id: 'assistant',
-    title: 'Dr. Hoot AI Helper',
+    title: "Dr Who's-Who AI Helper",
     description:
-      'Need a hint or forgot where something lives? Tap Dr. Hoot in the corner for friendly, stress-free directions anytime.',
+      "Need a hint or forgot where something lives? Tap Dr Who's-Who in the corner for friendly, stress-free directions anytime.",
     icon: MessageCircleHeart,
     selectors: ['[data-tour="assistant-launcher"]'],
     radius: 20,
@@ -433,7 +433,7 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
       top: Math.max(12, Math.min(maxTop, (viewport.h - safeCardHeight) / 2)),
     };
   } else if (isMobile) {
-    // Prefer below target; if near bottom (like Dr. Hoot launcher), place above
+    // Prefer below target; if near bottom (like Dr Who's-Who launcher), place above
     const spaceBelow = viewport.h - (spotlight.top + spotlight.height);
     const spaceAbove = spotlight.top;
     const placeBelow = spaceBelow >= safeCardHeight + gap || spaceBelow >= spaceAbove;
@@ -466,7 +466,7 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
       );
       top = Math.min(maxTop, spotlight.top + spotlight.height + gap);
     } else if (spaceLeft >= cardWidth + gap + 12) {
-      // To the left of spotlight (great for Dr. Hoot corner launcher)
+      // To the left of spotlight (great for Dr Who's-Who corner launcher)
       left = spotlight.left - cardWidth - gap;
       top = Math.min(
         maxTop,

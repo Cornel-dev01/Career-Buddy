@@ -133,8 +133,8 @@ export const LearnerFirstContactWizard: React.FC = () => {
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
               {showSummaryOnly
-                ? `You’ve unlocked your career matches! Here is your saved snapshot for ${ecr.learner.companionName || 'Dr. Hoot'} — update it anytime if your interests or mood change.`
-                : `Not a test, and nothing here locks you in. Share what makes you curious in your own words—so ${ecr.learner.companionName || 'Dr. Hoot'} · your AI Career Doctor can craft Zone 2 (Career Village) around the real you.`}
+                ? `You’ve unlocked your career matches! Here is your saved snapshot for ${ecr.learner.companionName || "Dr Who's-Who"} — update it anytime if your interests or mood change.`
+                : `Not a test, and nothing here locks you in. Share what makes you curious in your own words—so ${ecr.learner.companionName || "Dr Who's-Who"} · your AI Career Doctor can craft Zone 2 (Career Village) around the real you.`}
             </p>
           </div>
 
@@ -304,7 +304,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
               <Sparkles className="h-4 w-4 animate-pulse text-teal-600" />
               <span>
                 {aiDoctorStatusMessage ||
-                  'Dr. Hoot · AI Career Doctor is analyzing your independent story...'}
+                  "Dr Who's-Who · AI Career Doctor is analyzing your independent story..."}
               </span>
             </div>
           )}
@@ -314,7 +314,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-1 font-game text-[11px] font-bold uppercase tracking-wider text-white">
                   <Sparkles className="h-3.5 w-3.5" />
-                  {ecr.learner.companionName || 'Dr. Hoot'} · AI Career Doctor Guidance
+                  {ecr.learner.companionName || "Dr Who's-Who"} · AI Career Doctor Guidance
                 </span>
                 <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200">
                   Zone 2 &amp; Support Unlocked!

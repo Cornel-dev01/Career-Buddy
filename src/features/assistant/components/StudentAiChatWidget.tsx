@@ -16,7 +16,7 @@ export const StudentAiChatWidget: React.FC = () => {
   const { role, ecr, rewards, activeSection, authSession, tourActive, introStage, setActiveSection } =
     useMockStore();
 
-  // AppShell renders HomePage whenever unauthenticated, so keep Dr. Hoot aligned with home.
+  // AppShell renders HomePage whenever unauthenticated, so keep Dr Who's-Who aligned with home.
   const effectiveSection: NavSectionId = !authSession.isAuthenticated ? 'home' : activeSection;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -151,24 +151,24 @@ export const StudentAiChatWidget: React.FC = () => {
       {isOpen && (
         <section
           role="dialog"
-          aria-label="Dr. Hoot AI student assistant"
+          aria-label="Dr Who's-Who AI student assistant"
           className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh-5.5rem))] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-2xl transition-all sm:w-[385px]"
         >
           {/* Header */}
-          <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-gradient-to-r from-teal-600 to-cyan-600 px-4 py-3 text-white">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-sm ring-2 ring-white/50">
+          <header className="flex shrink-0 items-center justify-between gap-1.5 border-b border-[var(--cb-border)] bg-gradient-to-r from-teal-600 to-cyan-600 px-3 py-2.5 text-white sm:gap-2 sm:px-4 sm:py-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-sm ring-2 ring-white/50 sm:h-10 sm:w-10">
                 <img
                   src={AI_ICON_SRC}
-                  alt="Dr. Hoot AI"
+                  alt="Dr Who's-Who AI"
                   className="h-full w-full rounded-lg object-contain"
                 />
                 <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-white" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="truncate font-display text-sm font-bold leading-tight text-white">
-                    Dr. Hoot AI
+                <div className="flex items-center gap-1">
+                  <h2 className="truncate font-display text-[13px] font-bold leading-tight text-white sm:text-sm">
+                    Dr Who&apos;s-Who AI
                   </h2>
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-200" />
                 </div>
@@ -292,8 +292,8 @@ export const StudentAiChatWidget: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Dr. Hoot anything..."
-              aria-label="Ask Dr. Hoot a question"
+              placeholder="Ask Dr Who's-Who anything..."
+              aria-label="Ask Dr Who's-Who a question"
               className="min-w-0 flex-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none sm:text-sm dark:text-white dark:placeholder:text-slate-400"
             />
             <button
@@ -315,13 +315,13 @@ export const StudentAiChatWidget: React.FC = () => {
           data-tour="assistant-launcher"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
-          aria-label={isOpen ? 'Close Dr. Hoot AI chat' : 'Open Dr. Hoot AI chat'}
-          title={isOpen ? 'Close Dr. Hoot AI' : 'Ask Dr. Hoot AI'}
+          aria-label={isOpen ? "Close Dr Who's-Who AI chat" : "Open Dr Who's-Who AI chat"}
+          title={isOpen ? "Close Dr Who's-Who AI" : "Ask Dr Who's-Who AI"}
           className="peer pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-teal-400/80 bg-white p-1 shadow-lg shadow-teal-900/20 transition duration-200 hover:scale-105 hover:border-teal-300 hover:shadow-xl active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-400/40 sm:h-16 sm:w-16 sm:p-1.5 dark:bg-slate-900 dark:shadow-black/50"
         >
           <img
             src={AI_ICON_SRC}
-            alt="Dr. Hoot AI"
+            alt="Dr Who's-Who AI"
             className="h-full w-full rounded-xl object-contain"
           />
           <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white shadow-xs ring-2 ring-white dark:ring-slate-900">
@@ -335,7 +335,7 @@ export const StudentAiChatWidget: React.FC = () => {
 
         {!isOpen && (
           <span className="pointer-events-none absolute bottom-full right-0 mb-2 hidden whitespace-nowrap rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)]/95 px-3 py-1.5 text-xs font-semibold text-slate-700 opacity-0 shadow-md backdrop-blur-xs transition duration-200 peer-hover:opacity-100 sm:inline-flex dark:text-slate-100">
-            Ask Dr. Hoot AI
+            Ask Dr Who&apos;s-Who AI
           </span>
         )}
       </div>

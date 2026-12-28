@@ -1123,7 +1123,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
           const effectiveDist = s.dist * zoomFactor;
           const isCloseUp = zoomFactor < 0.85;
           if (isCloseUp) {
-            // Regal Dr. Hoot portrait framing on Landing Page: head, golden eyes, ear tufts & snow-white throat bib
+            // Regal Dr Who's-Who portrait framing on Landing Page: head, golden eyes, ear tufts & snow-white throat bib
             desiredTarget.set(s.x, s.portraitY, s.z + 0.08);
             desiredCamPos.set(s.x + 0.06, s.portraitY + 0.12, s.z + effectiveDist);
           } else if (mode === 'card') {
@@ -1224,7 +1224,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         attributeFilter: ['class', 'data-theme'],
       });
 
-      // Smooth 3D cursor tracking for Landing Page Dr. Hoot
+      // Smooth 3D cursor tracking for Landing Page Dr Who's-Who
       let targetLookX = 0;
       let targetLookY = 0;
       let smoothLookX = 0;

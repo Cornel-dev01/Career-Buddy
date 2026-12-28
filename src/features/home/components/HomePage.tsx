@@ -53,7 +53,7 @@ const GRADE_OPTIONS = [
 const NAV_LINKS = [
   { id: 'how-it-works', label: 'How It Works', href: '#how-it-works' },
   { id: 'zones', label: 'Quest Zones', href: '#zones' },
-  { id: 'roles', label: 'For Mentors', href: '#roles' },
+  { id: 'roles', label: 'Parents & Safety', href: '#roles' },
 ] as const;
 
 const QUEST_ZONES = [
@@ -85,7 +85,7 @@ const QUEST_ZONES = [
     zone: 'Zone 4',
     name: 'Mentor Tower',
     tag: 'Support',
-    desc: 'Check in with a real mentor, share how school feels, ask big questions, and update your plan anytime.',
+    desc: "Check in with Dr Who's-Who AI, share how school feels, ask big questions, and update your plan anytime.",
     icon: MessageCircleHeart,
     accent: 'text-indigo-700 bg-indigo-50 border-indigo-200 dark:text-indigo-300 dark:bg-indigo-500/15 dark:border-indigo-500/35',
   },
@@ -618,10 +618,10 @@ export const HomePage: React.FC = () => {
               </h1>
 
               <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-                Career Buddy helps students explore real careers, pick the right
-                school subjects, build a step-by-step roadmap, and save every
-                milestone in a private learning record — guided by a real mentor
-                and a growing owl companion.
+                An AI-powered career quest that helps students explore real
+                careers, pick the right school subjects, build a step-by-step
+                roadmap, and save every milestone in a private learning record —
+                alongside Dr Who&apos;s-Who AI and a growing owl companion.
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -664,7 +664,7 @@ export const HomePage: React.FC = () => {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 sm:px-3 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
                   <MessageCircleHeart className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-                  Real Mentor Support
+                  AI Career Guide
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 sm:px-3 sm:py-1.5 sm:text-xs dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
                   <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
@@ -750,8 +750,8 @@ export const HomePage: React.FC = () => {
             title4="Build Your Roadmap"
             text4="Follow calm, bite-sized steps each term that grow and change along with you."
             icon5="chat-circle-dots"
-            title5="Check In With a Mentor"
-            text5="Talk through questions, celebrate wins, and tweak your plan with a real guide."
+            title5="Chat With Dr Who's-Who AI"
+            text5="Ask questions anytime, reflect on how school feels, and tweak your plan with your youth-safe AI guide."
             icon6="squares-four"
             title6="Collect Your Story"
             text6="Keep every project, badge, and milestone in a student career record you own."
@@ -849,7 +849,7 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* FOR STUDENTS, PARENTS & MENTORS + YOUTH SAFETY */}
+        {/* FOR STUDENTS, PARENTS & SCHOOLS + YOUTH SAFETY */}
         <section
           id="roles"
           className="scroll-mt-20 border-b border-[var(--cb-border)] py-10 sm:py-16 lg:py-20"
@@ -860,7 +860,7 @@ export const HomePage: React.FC = () => {
                 Built for Real Life &amp; Real Safety
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-                Designed for students, trusted by parents &amp; mentors
+                Designed for students, trusted by parents &amp; schools
               </h2>
             </div>
 
@@ -897,24 +897,24 @@ export const HomePage: React.FC = () => {
                   <UserCheck className="h-5 w-5" />
                 </span>
                 <h3 className="mt-4 font-display text-xl font-bold text-slate-900 dark:text-white">
-                  For Mentors, Parents &amp; Schools
+                  For Parents &amp; Schools
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Keep guidance warm, organized, and private so every learner
-                  gets thoughtful support at the right moment.
+                  Youth-safe AI guidance that keeps career exploration calm,
+                  structured, and transparent at every grade level.
                 </p>
                 <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                    See learner progress, interests, and subject plans in one view
+                    Age-appropriate AI guidance tailored to Grades 4–12
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                    Structured check-in logs to celebrate wins and spot roadblocks early
+                    Clear subject plans, career interests, and progress milestones in one record
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                    <strong>Strictly private mentor notes</strong> — never visible to learners
+                    <strong>Privacy-first &amp; ad-free</strong> — designed for focused, distraction-free learning
                   </li>
                 </ul>
               </article>
@@ -1114,7 +1114,7 @@ export const HomePage: React.FC = () => {
                             type="text"
                             value={regCallsign}
                             onChange={(e) => setRegCallsign(e.target.value)}
-                            placeholder="What should your mentor call you?"
+                            placeholder="What should Dr Who's-Who call you?"
                             className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:placeholder:text-slate-400 dark:focus:border-teal-400 dark:focus:bg-slate-800"
                           />
                         </label>
@@ -1242,7 +1242,7 @@ export const HomePage: React.FC = () => {
                             type="text"
                             value={regCompanionName}
                             onChange={(e) => setRegCompanionName(e.target.value)}
-                            placeholder="Dr. Hoot"
+                            placeholder="Dr Who's-Who"
                             className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-teal-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:placeholder:text-slate-400 dark:focus:border-teal-400 dark:focus:bg-slate-800"
                           />
                         </label>
@@ -1382,7 +1382,7 @@ export const HomePage: React.FC = () => {
                               </Suspense>
                             </div>
                             <p className="mt-1.5 text-center font-game text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                              Phase 1 Egg · {regCompanionName.trim() || 'Dr. Hoot'}
+                              Phase 1 Egg · {regCompanionName.trim() || "Dr Who's-Who"}
                             </p>
                           </div>
                         </div>
@@ -1595,7 +1595,7 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-col justify-between gap-2 border-t border-slate-100 pt-5 text-[11px] text-slate-500 sm:flex-row sm:items-center dark:border-slate-800 dark:text-slate-400">
             <p className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
-              Ad-free and calm, with zero countdown timers. Private mentor notes are never visible to students.
+              Ad-free, calm, and youth-safe AI guidance with zero countdown timers.
             </p>
             <p>Progress is saved locally in your browser during this preview.</p>
           </div>

@@ -217,7 +217,7 @@ export const MoodleCourseWorkspace: React.FC = () => {
       !(activeModule.type === 'side_project' && projectUrl.length > 0)
     ) {
       setSubmissionHint(
-        'Dr. Hoot tip: share at least one short sentence (12+ characters) in your own words to complete this module!'
+        "Dr Who's-Who tip: share at least one short sentence (12+ characters) in your own words to complete this module!"
       );
       return;
     }

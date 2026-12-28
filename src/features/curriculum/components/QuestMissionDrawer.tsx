@@ -239,7 +239,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
       attemptMistakesByModule.set(module.id, 0);
       setAttemptMistakes(0);
       setHeartRestNotice(
-        'Oops! That cost 1 Focus Heart — Dr. Hoot has a hint for your next try. Reviewing the Briefing stays free!'
+        "Oops! That cost 1 Focus Heart — Dr Who's-Who has a hint for your next try. Reviewing the Briefing stays free!"
       );
       recordModuleFailure(module.id, reasonLabel, Date.now());
       setNowMs(Date.now());
@@ -325,7 +325,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
     if (trimmed.length < minChars) {
       soundEngine.gentleHint(soundEnabled);
       setDiyHint(
-        `Dr. Hoot tip: share at least one short sentence (${minChars}+ characters) in your own words so we can record your real insight!`
+        `Dr Who's-Who tip: share at least one short sentence (${minChars}+ characters) in your own words so we can record your real insight!`
       );
       return;
     }
@@ -577,7 +577,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                     {pText(mission.blueprint.prompt)}
                   </h3>
                   <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
-                    Pick the smartest blueprint below. Taking 2 wrong picks across checks rests 1 Focus Heart — read calmly and follow Dr. Hoot’s hints!
+                    Pick the smartest blueprint below. Taking 2 wrong picks across checks rests 1 Focus Heart — read calmly and follow Dr Who&apos;s-Who&apos;s hints!
                   </p>
                 </div>
                 {isBarnOwl && !planSolved && (
@@ -645,7 +645,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                 })}
               </div>
 
-              {/* Warm Dr. Hoot Coaching Feedback */}
+              {/* Warm Dr Who's-Who Coaching Feedback */}
               {selectedPlanOption && (
                 <div
                   className={`rounded-2xl border p-4 text-xs leading-relaxed ${
@@ -656,8 +656,8 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                 >
                   <p className="font-bold">
                     {selectedPlanOption.isBest
-                      ? '🦉 Dr. Hoot · Blueprint Approved!'
-                      : '🦉 Dr. Hoot · Try Another Angle!'}
+                      ? "🦉 Dr Who's-Who · Blueprint Approved!"
+                      : "🦉 Dr Who's-Who · Try Another Angle!"}
                   </p>
                   <p className="mt-1">{selectedPlanOption.hootFeedback}</p>
                 </div>
@@ -767,7 +767,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                     })}
                   </div>
 
-                  {/* Dr. Hoot Warm Coaching or Success */}
+                  {/* Dr Who's-Who Warm Coaching or Success */}
                   {practicePicked[currentPractice.id] !== undefined && (
                     <div
                       className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${
@@ -779,7 +779,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                       <strong>
                         {practiceSolved[currentPractice.id]
                           ? '🦉 Great thinking!'
-                          : '🦉 Dr. Hoot Hint:'}
+                          : "🦉 Dr Who's-Who Hint:"}
                       </strong>{' '}
                       {practiceSolved[currentPractice.id]
                         ? currentPractice.hootSuccess

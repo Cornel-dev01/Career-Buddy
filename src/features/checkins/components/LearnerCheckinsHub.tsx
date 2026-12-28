@@ -329,7 +329,7 @@ export const LearnerCheckinsHub: React.FC = () => {
               </div>
             </div>
             <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
-              Share how you feel in your own words so {learner.companionName || 'Dr. Hoot'} paces your adventure gently.
+              Share how you feel in your own words so {learner.companionName || "Dr Who's-Who"} paces your adventure gently.
             </p>
 
             <form onSubmit={handlePulseSubmit} className="mt-4 space-y-4">
@@ -432,7 +432,7 @@ export const LearnerCheckinsHub: React.FC = () => {
             {(aiDoctorSyncing || checkins.aiCheckinGuidance) && (
               <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 text-xs dark:border-teal-500/35 dark:bg-teal-500/10">
                 <p className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                  {learner.companionName || 'Dr. Hoot'} · Guide Note
+                  {learner.companionName || "Dr Who's-Who"} · Guide Note
                 </p>
                 {aiDoctorSyncing ? (
                   <p className="mt-1 text-[var(--cb-text-muted)]">
