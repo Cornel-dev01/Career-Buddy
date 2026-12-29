@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -30,7 +30,6 @@ import OrbitalCards from '../../../shared/components/OrbitalCards/OrbitalCards';
 import { useMockStore } from '../../../shared/store/mockStore';
 import { UserRole } from '../../../shared/types/ecr';
 import { COLOR_THEMES } from '../../../shared/theme/themes';
-import { RegistrationLoader } from '../../../shared/components/RegistrationLoader/RegistrationLoader';
 
 const OwlEvolution3D = React.lazy(() =>
   import('../../../shared/components/three/OwlEvolution3D').then((m) => ({
@@ -176,7 +175,6 @@ export const HomePage: React.FC = () => {
   // Sign In state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [registrationInProgress, setRegistrationInProgress] = useState(false);
 
   // Close mobile nav on Escape
   useEffect(() => {
@@ -417,7 +415,12 @@ export const HomePage: React.FC = () => {
         });
         return;
       }
-      setRegistrationInProgress(true);
+      registerAccount({
+        fullName: regName,
+        email: regEmail,
+        role: 'doctor',
+        gradeOrCredential: regGradeOrCred,
+      });
       return;
     }
 
@@ -426,31 +429,6 @@ export const HomePage: React.FC = () => {
       role: authRole,
     });
   };
-
-  const completeRegistration = useCallback(() => {
-    registerAccount({
-      fullName: regName,
-      email: regEmail,
-      role: authRole,
-      gradeOrCredential: regGradeOrCred,
-      school: authRole === 'learner' ? regSchool : undefined,
-      callsign: authRole === 'learner' ? regCallsign : undefined,
-      companionName: authRole === 'learner' ? regCompanionName : undefined,
-      heroMotto: authRole === 'learner' ? regHeroMotto : undefined,
-      avatarDataUrl: authRole === 'learner' ? regAvatarDataUrl : undefined,
-    });
-  }, [
-    authRole,
-    regAvatarDataUrl,
-    regCallsign,
-    regCompanionName,
-    regEmail,
-    regGradeOrCred,
-    regHeroMotto,
-    regName,
-    regSchool,
-    registerAccount,
-  ]);
 
   const previewInitials =
     regName
@@ -1601,8 +1579,6 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </footer>
-
-      {registrationInProgress && <RegistrationLoader onComplete={completeRegistration} />}
     </div>
   );
 };

@@ -337,6 +337,7 @@ function drawDevIcon(ctx: CanvasRenderingContext2D, p: Particle) {
 }
 
 export const FallingEffectsOverlay: React.FC = () => {
+  const role = useMockStore((s) => s.role);
   const fallingEffect = useMockStore(
     (s) => s.appearance?.fallingEffect ?? 'none'
   );
@@ -351,7 +352,7 @@ export const FallingEffectsOverlay: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDisabled =
-    fallingEffect === 'none' || reducedMotion3D || osReducedMotion;
+    role === 'doctor' || fallingEffect === 'none' || reducedMotion3D || osReducedMotion;
 
   useEffect(() => {
     const canvas = canvasRef.current;

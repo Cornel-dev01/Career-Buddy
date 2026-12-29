@@ -22,6 +22,7 @@ import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPha
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import { FALLING_EFFECTS } from '../../../shared/theme/effects';
 import type { SidebarAutoCloseMinutes } from '../../../shared/types/ecr';
+import { DoctorProfileView } from '../../mentor/components/DoctorProfileView';
 
 const SIDEBAR_TIMER_OPTIONS: { value: SidebarAutoCloseMinutes; label: string }[] = [
   { value: 0, label: 'Off' },
@@ -98,6 +99,14 @@ const Toggle: React.FC<{ on: boolean; onClick: () => void; label: string }> = ({
 );
 
 export const ProfileView: React.FC = () => {
+  const role = useMockStore((s) => s.role);
+  if (role === 'doctor') {
+    return <DoctorProfileView />;
+  }
+  return <LearnerProfileView />;
+};
+
+const LearnerProfileView: React.FC = () => {
   const {
     role,
     ecr,

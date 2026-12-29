@@ -3,6 +3,7 @@ import { NavSectionId, UserRole } from '../shared/types/ecr';
 export const VALID_STAGES: NavSectionId[] = [
   'home',
   'overview',
+  'inbox',
   'character',
   'profile',
   'discovery',
@@ -19,6 +20,9 @@ export function parseAppPath(pathname: string): {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/') {
     return { section: 'home' };
+  }
+  if (clean === '/doctor/inbox') {
+    return { role: 'doctor', section: 'inbox' };
   }
   if (clean === '/doctor/patient/alex') {
     return { role: 'doctor', section: 'discovery' };
@@ -49,7 +53,7 @@ export function parseAppPath(pathname: string): {
     return { role: 'learner', section: 'graduation' };
   }
   const learnerSeg = clean.slice(1) as NavSectionId;
-  if (VALID_STAGES.includes(learnerSeg)) {
+  if (VALID_STAGES.includes(learnerSeg) && learnerSeg !== 'inbox') {
     return { role: 'learner', section: learnerSeg };
   }
   return {};
@@ -60,6 +64,7 @@ export function buildAppPath(role: UserRole, section: NavSectionId): string {
     return '/';
   }
   if (role === 'doctor') {
+    if (section === 'inbox') return '/doctor/inbox';
     if (section === 'character') return '/doctor/patient/alex/profile';
     if (section === 'discovery') return '/doctor/patient/alex';
     if (section === 'diagnosis') return '/doctor/diagnosis';
