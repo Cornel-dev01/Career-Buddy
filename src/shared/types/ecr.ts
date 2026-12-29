@@ -15,7 +15,7 @@ export type ECRStageId =
   | 'checkins'
   | 'graduation';
 
-export type NavSectionId = 'home' | 'overview' | 'character' | 'profile' | ECRStageId;
+export type NavSectionId = 'home' | 'overview' | 'inbox' | 'character' | 'profile' | ECRStageId;
 
 export type TaskStatus = 'not_started' | 'in_progress' | 'completed';
 
@@ -543,4 +543,58 @@ export interface OnboardingState {
   hasCompletedCharacterTour: boolean;
   seenViewHints: string[];
   hintsEnabled: boolean;
+}
+
+export type MentorSessionMode = 'Video Call' | 'Audio Call' | 'Async Message';
+
+export interface MentorProfile {
+  name: string;
+  credential: string;
+  email: string;
+  avatarInitials: string;
+  specialties: string[];
+  bio: string;
+  sessionModes: MentorSessionMode[];
+  availabilitySlots: string[];
+}
+
+export type MentorHandoffStatus =
+  | 'pending'
+  | 'in_conversation'
+  | 'scheduled'
+  | 'resolved';
+
+export interface MentorMessage {
+  id: string;
+  sender: 'student' | 'mentor' | 'ai_handoff';
+  authorName: string;
+  text: string;
+  timestamp: string;
+}
+
+export interface MentorRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  grade: string;
+  school: string;
+  avatarInitials: string;
+  requestedAt: string;
+  topic: string;
+  reasonForHumanMentor: string;
+  aiHandoffSummary: string;
+  priority: 'attention' | 'standard';
+  status: MentorHandoffStatus;
+  preferredMode: MentorSessionMode;
+  scheduledSession?: {
+    date: string;
+    time: string;
+    mode: MentorSessionMode;
+  };
+  messages: MentorMessage[];
+}
+
+export interface CaseloadStudentRecord {
+  id: string;
+  ecr: ElectronicCareerRecord;
 }

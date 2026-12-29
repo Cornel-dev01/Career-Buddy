@@ -8,6 +8,7 @@ import {
   CareerMomentumState,
   CareerPathEffort,
   CareerPossibilityReport,
+  CaseloadStudentRecord,
   CompanionCosmeticId,
   ConsultationSession,
   ElectronicCareerRecord,
@@ -16,6 +17,10 @@ import {
   IntakeResponses,
   LearningModule,
   LearningModuleType,
+  MentorHandoffStatus,
+  MentorProfile,
+  MentorRequest,
+  MentorSessionMode,
   NavSectionId,
   OnboardingState,
   OwlSpeciesId,
@@ -27,6 +32,12 @@ import {
   TaskStatus,
   UserRole,
 } from '../types/ecr';
+import {
+  createInitialMentorCaseload,
+  createInitialMentorProfile,
+  createInitialMentorRequests,
+  deriveInitials,
+} from '../data/mentorCaseloadData';
 import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
 import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
@@ -455,6 +466,25 @@ interface MockEcrStoreState {
   aiDoctorSyncing: boolean;
   aiDoctorStatusMessage: string | null;
 
+  // Human Mentor (Career Doctor) Portal State
+  mentorProfile: MentorProfile;
+  mentorCaseload: CaseloadStudentRecord[];
+  activeCaseloadStudentId: string;
+  mentorRequests: MentorRequest[];
+
+  // Human Mentor Actions
+  updateMentorProfile: (updates: Partial<MentorProfile>) => void;
+  selectCaseloadStudent: (studentId: string) => void;
+  sendMentorReply: (requestId: string, text: string) => void;
+  scheduleMentorSession: (
+    requestId: string,
+    payload: { date: string; time: string; mode: MentorSessionMode }
+  ) => void;
+  updateMentorRequestStatus: (
+    requestId: string,
+    status: MentorHandoffStatus
+  ) => void;
+
   // Onboarding Tour & Contextual Hotspots (learner-only)
   startLearnerTour: () => void;
   completeLearnerTour: () => void;
@@ -708,6 +738,10 @@ export const useMockStore = create<MockEcrStoreState>()(
       authSession: createInitialAuthSession(),
       appearance: createInitialAppearance(),
       onboarding: createInitialOnboardingState(),
+      mentorProfile: createInitialMentorProfile(),
+      mentorCaseload: createInitialMentorCaseload(),
+      activeCaseloadStudentId: 'learner-alex-g10',
+      mentorRequests: createInitialMentorRequests(),
       tourActive: false,
       characterTourActive: false,
       lastSavedAt: new Date().toISOString(),
@@ -880,8 +914,66 @@ export const useMockStore = create<MockEcrStoreState>()(
 
       loginAccount: ({ email, role, displayName, targetSection }) =>
         set((state) => {
-          const fallbackName =
-            role === 'doctor' ? state.ecr.learner.mentorName : state.ecr.learner.name;
+          const cleanEmail = email.trim() || state.authSession.email;
+          if (role === 'doctor') {
+            const mentorName =
+              displayName?.trim() ||
+              state.mentorProfile?.name ||
+              'Dr. Priya Patel';
+            const nextMentorProfile: MentorProfile = {
+              ...(state.mentorProfile ?? createInitialMentorProfile()),
+              name: mentorName,
+              email: cleanEmail || state.mentorProfile?.email || 'mentor@careerbuddy.edu',
+              avatarInitials: deriveInitials(mentorName, 'CD'),
+            };
+            const caseload =
+              state.mentorCaseload && state.mentorCaseload.length > 0
+                ? state.mentorCaseload
+                : createInitialMentorCaseload();
+            const currentMatchesCaseload = caseload.find(
+              (c) => c.id === state.activeCaseloadStudentId
+            );
+            const hasPopulatedDiscovery =
+              (state.ecr.discovery.intake.favoriteSubjects?.length ?? 0) > 0 ||
+              (state.ecr.discovery.intake.hobbies?.length ?? 0) > 0;
+            const chosenRecord = currentMatchesCaseload ?? caseload[0];
+            const nextEcr = hasPopulatedDiscovery
+              ? {
+                  ...state.ecr,
+                  learner: {
+                    ...state.ecr.learner,
+                    mentorName: nextMentorProfile.name,
+                    mentorCredential: nextMentorProfile.credential,
+                  },
+                }
+              : {
+                  ...structuredClone(chosenRecord.ecr),
+                  learner: {
+                    ...chosenRecord.ecr.learner,
+                    mentorName: nextMentorProfile.name,
+                    mentorCredential: nextMentorProfile.credential,
+                  },
+                };
+
+            return {
+              role: 'doctor',
+              activeSection: targetSection ?? 'overview',
+              welcomeBannerId: null,
+              tourActive: false,
+              mentorProfile: nextMentorProfile,
+              mentorCaseload: caseload,
+              activeCaseloadStudentId: nextEcr.learner.id,
+              ecr: nextEcr,
+              authSession: {
+                isAuthenticated: true,
+                email: cleanEmail,
+                displayName: mentorName,
+                isCustomRegistered: state.authSession.isCustomRegistered,
+              },
+            };
+          }
+
+          const fallbackName = state.ecr.learner.name;
           return {
             role,
             activeSection: targetSection ?? 'overview',
@@ -889,7 +981,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             tourActive: false,
             authSession: {
               isAuthenticated: true,
-              email: email.trim() || state.authSession.email,
+              email: cleanEmail,
               displayName: displayName?.trim() || fallbackName,
               isCustomRegistered: state.authSession.isCustomRegistered,
             },
@@ -1003,12 +1095,36 @@ export const useMockStore = create<MockEcrStoreState>()(
             };
           }
 
+          const nextMentorProfile: MentorProfile = {
+            ...(state.mentorProfile ?? createInitialMentorProfile()),
+            name: cleanName,
+            credential:
+              gradeOrCredential?.trim() ||
+              state.mentorProfile?.credential ||
+              'Clinical Career Mentor, Ed.D.',
+            email: email.trim(),
+            avatarInitials: deriveInitials(cleanName, 'CD'),
+          };
+          const caseload =
+            state.mentorCaseload && state.mentorCaseload.length > 0
+              ? state.mentorCaseload
+              : createInitialMentorCaseload();
+          const hasPopulatedDiscovery =
+            (state.ecr.discovery.intake.favoriteSubjects?.length ?? 0) > 0 ||
+            (state.ecr.discovery.intake.hobbies?.length ?? 0) > 0;
+          const seedRecord = hasPopulatedDiscovery
+            ? state.ecr
+            : structuredClone(caseload[0].ecr);
+
           return {
             role: 'doctor',
-            activeSection: 'overview',
-            welcomeBannerId: Date.now(),
+            activeSection: targetSection ?? 'overview',
+            welcomeBannerId: null,
             tourActive: false,
             lastSavedAt: new Date().toISOString(),
+            mentorProfile: nextMentorProfile,
+            mentorCaseload: caseload,
+            activeCaseloadStudentId: seedRecord.learner.id,
             authSession: {
               isAuthenticated: true,
               email: email.trim(),
@@ -1016,12 +1132,11 @@ export const useMockStore = create<MockEcrStoreState>()(
               isCustomRegistered: true,
             },
             ecr: {
-              ...state.ecr,
+              ...seedRecord,
               learner: {
-                ...state.ecr.learner,
-                mentorName: cleanName,
-                mentorCredential:
-                  gradeOrCredential?.trim() || state.ecr.learner.mentorCredential,
+                ...seedRecord.learner,
+                mentorName: nextMentorProfile.name,
+                mentorCredential: nextMentorProfile.credential,
               },
             },
           };
@@ -3426,6 +3541,183 @@ export const useMockStore = create<MockEcrStoreState>()(
           };
         }),
 
+      updateMentorProfile: (updates) =>
+        set((state) => {
+          const prev = state.mentorProfile ?? createInitialMentorProfile();
+          const nextName =
+            updates.name !== undefined && updates.name.trim()
+              ? updates.name.trim()
+              : prev.name;
+          const nextProfile: MentorProfile = {
+            ...prev,
+            ...updates,
+            name: nextName,
+            credential:
+              updates.credential !== undefined && updates.credential.trim()
+                ? updates.credential.trim()
+                : prev.credential,
+            email:
+              updates.email !== undefined && updates.email.trim()
+                ? updates.email.trim()
+                : prev.email,
+            avatarInitials: deriveInitials(nextName, 'CD'),
+          };
+          return {
+            lastSavedAt: new Date().toISOString(),
+            mentorProfile: nextProfile,
+            authSession:
+              state.role === 'doctor'
+                ? {
+                    ...state.authSession,
+                    displayName: nextProfile.name,
+                    email: nextProfile.email,
+                  }
+                : state.authSession,
+            ecr: {
+              ...state.ecr,
+              learner: {
+                ...state.ecr.learner,
+                mentorName: nextProfile.name,
+                mentorCredential: nextProfile.credential,
+              },
+            },
+          };
+        }),
+
+      selectCaseloadStudent: (studentId) =>
+        set((state) => {
+          const baseCaseload =
+            state.mentorCaseload && state.mentorCaseload.length > 0
+              ? state.mentorCaseload
+              : createInitialMentorCaseload();
+
+          const currentId = state.ecr.learner.id;
+          const hasCurrentInList = baseCaseload.some((c) => c.id === currentId);
+          const syncedCaseload = hasCurrentInList
+            ? baseCaseload.map((c) =>
+                c.id === currentId ? { ...c, ecr: structuredClone(state.ecr) } : c
+              )
+            : [{ id: currentId, ecr: structuredClone(state.ecr) }, ...baseCaseload];
+
+          const target = syncedCaseload.find((c) => c.id === studentId);
+          if (!target) {
+            return { mentorCaseload: syncedCaseload };
+          }
+          const mentor = state.mentorProfile ?? createInitialMentorProfile();
+          return {
+            lastSavedAt: new Date().toISOString(),
+            mentorCaseload: syncedCaseload,
+            activeCaseloadStudentId: target.id,
+            ecr: {
+              ...structuredClone(target.ecr),
+              learner: {
+                ...target.ecr.learner,
+                mentorName: mentor.name,
+                mentorCredential: mentor.credential,
+              },
+            },
+          };
+        }),
+
+      sendMentorReply: (requestId, text) =>
+        set((state) => {
+          const trimmed = text.trim();
+          if (!trimmed) return state;
+          const mentorName =
+            state.mentorProfile?.name || state.authSession.displayName || 'Career Mentor';
+          const timestamp = new Date().toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          return {
+            lastSavedAt: new Date().toISOString(),
+            mentorRequests: (state.mentorRequests ?? []).map((req) =>
+              req.id !== requestId
+                ? req
+                : {
+                    ...req,
+                    status: req.status === 'pending' ? 'in_conversation' : req.status,
+                    messages: [
+                      ...req.messages,
+                      {
+                        id: `msg-mentor-${Date.now()}`,
+                        sender: 'mentor',
+                        authorName: mentorName,
+                        text: trimmed,
+                        timestamp: `Just now · ${timestamp}`,
+                      },
+                    ],
+                  }
+            ),
+          };
+        }),
+
+      scheduleMentorSession: (requestId, payload) =>
+        set((state) => {
+          const targetReq = (state.mentorRequests ?? []).find((r) => r.id === requestId);
+          if (!targetReq) return state;
+          const mentorName =
+            state.mentorProfile?.name || state.authSession.displayName || 'Career Mentor';
+
+          const nextRequests = (state.mentorRequests ?? []).map((req) =>
+            req.id !== requestId
+              ? req
+              : {
+                  ...req,
+                  status: 'scheduled' as MentorHandoffStatus,
+                  scheduledSession: { ...payload },
+                  messages: [
+                    ...req.messages,
+                    {
+                      id: `msg-sched-${Date.now()}`,
+                      sender: 'mentor' as const,
+                      authorName: mentorName,
+                      text: `Session scheduled for ${payload.date} at ${payload.time} (${payload.mode}). Looking forward to talking through "${req.topic}" together!`,
+                      timestamp: 'Just now',
+                    },
+                  ],
+                }
+          );
+
+          const updateNextSession = (record: ElectronicCareerRecord): ElectronicCareerRecord => ({
+            ...record,
+            checkins: {
+              ...record.checkins,
+              nextScheduledSession: {
+                date: payload.date,
+                time: payload.time,
+                mode: 'Video Clinic',
+                agendaFocus: `Human Mentor Session (${payload.mode}): ${targetReq.topic}`,
+              },
+            },
+          });
+
+          const nextCaseload = (state.mentorCaseload ?? []).map((entry) =>
+            entry.id === targetReq.studentId
+              ? { ...entry, ecr: updateNextSession(entry.ecr) }
+              : entry
+          );
+          const nextEcr =
+            state.ecr.learner.id === targetReq.studentId
+              ? updateNextSession(state.ecr)
+              : state.ecr;
+
+          return {
+            lastSavedAt: new Date().toISOString(),
+            mentorRequests: nextRequests,
+            mentorCaseload: nextCaseload,
+            ecr: nextEcr,
+          };
+        }),
+
+      updateMentorRequestStatus: (requestId, status) =>
+        set((state) => ({
+          lastSavedAt: new Date().toISOString(),
+          mentorRequests: (state.mentorRequests ?? []).map((req) =>
+            req.id === requestId ? { ...req, status } : req
+          ),
+        })),
+
       resetDemoData: () => {
         try {
           localStorage.removeItem(ECR_STORAGE_KEY);
@@ -3438,6 +3730,10 @@ export const useMockStore = create<MockEcrStoreState>()(
           rewards: createInitialMomentumState(),
           authSession: createInitialAuthSession(),
           onboarding: createInitialOnboardingState(),
+          mentorProfile: createInitialMentorProfile(),
+          mentorCaseload: createInitialMentorCaseload(),
+          activeCaseloadStudentId: 'learner-alex-g10',
+          mentorRequests: createInitialMentorRequests(),
           tourActive: false,
           characterTourActive: false,
           introStage: null,
@@ -3467,6 +3763,10 @@ export const useMockStore = create<MockEcrStoreState>()(
         authSession: state.authSession,
         appearance: state.appearance,
         onboarding: state.onboarding,
+        mentorProfile: state.mentorProfile,
+        mentorCaseload: state.mentorCaseload,
+        activeCaseloadStudentId: state.activeCaseloadStudentId,
+        mentorRequests: state.mentorRequests,
         lastSavedAt: state.lastSavedAt,
       }),
       merge: (persistedState, currentState) => {
@@ -3653,6 +3953,20 @@ export const useMockStore = create<MockEcrStoreState>()(
             ...persisted.appearance,
           },
           onboarding: withOnboardingDefaults(persisted.onboarding),
+          mentorProfile: {
+            ...createInitialMentorProfile(),
+            ...persisted.mentorProfile,
+          },
+          mentorCaseload:
+            persisted.mentorCaseload && persisted.mentorCaseload.length > 0
+              ? persisted.mentorCaseload
+              : createInitialMentorCaseload(),
+          activeCaseloadStudentId:
+            persisted.activeCaseloadStudentId ?? 'learner-alex-g10',
+          mentorRequests:
+            persisted.mentorRequests && persisted.mentorRequests.length > 0
+              ? persisted.mentorRequests
+              : createInitialMentorRequests(),
           tourActive: false,
           characterTourActive: false,
           ecr: {

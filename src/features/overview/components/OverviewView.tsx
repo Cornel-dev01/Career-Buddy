@@ -17,6 +17,7 @@ import { computeStageUnlocks } from '../../../shared/game/progressionEngine';
 import { ECRStageId } from '../../../shared/types/ecr';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { ActiveQuestBoard, RpgStatsAndShop } from './GameHubWidgets';
+import { DoctorDashboardView } from '../../mentor/components/DoctorDashboardView';
 
 const CareerWorldMap3D = React.lazy(() =>
   import('../../../shared/components/three/CareerWorldMap3D').then((m) => ({
@@ -27,10 +28,18 @@ const CareerWorldMap3D = React.lazy(() =>
 type LearnerHubTab = 'quests' | 'shop' | 'stages';
 
 export const OverviewView: React.FC = () => {
+  const role = useMockStore((s) => s.role);
+  if (role === 'doctor') {
+    return <DoctorDashboardView />;
+  }
+  return <LearnerOverviewView />;
+};
+
+const LearnerOverviewView: React.FC = () => {
   const { ecr, rewards, role, setActiveSection } = useMockStore();
   const metrics = computeEcrMetrics(ecr);
   const unlocks = computeStageUnlocks(ecr, rewards, role);
-  const isDoctor = role === 'doctor';
+  const isDoctor = false;
   const [hubTab, setHubTab] = useState<LearnerHubTab>('quests');
   const [mapStageSelection, setMapStageSelection] = useState<{
     id: ECRStageId;

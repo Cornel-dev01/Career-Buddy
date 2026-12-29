@@ -9,6 +9,7 @@ import {
   Sparkles,
   Stars,
   Sun,
+  Volume2,
   Wind,
   X,
 } from 'lucide-react';
@@ -16,7 +17,10 @@ import {
   DISCOVERY_CARD_POINTS,
   useMockStore,
 } from '../../../shared/store/mockStore';
-import { soundEngine } from '../../../shared/utils/soundEngine';
+import {
+  soundEngine,
+  WeatherAmbienceType,
+} from '../../../shared/utils/soundEngine';
 import { VoiceNoteClip } from '../../../shared/types/ecr';
 import { VoiceNoteButton } from './VoiceNoteButton';
 
@@ -111,6 +115,11 @@ const MOOD_CARDS = [
   },
 ];
 
+const MOOD_WEATHER_SOUND: Record<string, WeatherAmbienceType> = {
+  'Curious but Overwhelmed': 'wind',
+  'Stressed by Comparison': 'storm',
+};
+
 const STAGES: { id: MindStageId; code: string; label: string }[] = [
   { id: 1, code: '01', label: 'Mood Weather' },
   { id: 2, code: '02', label: 'Mind Dials' },
@@ -164,10 +173,28 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
   onCompleteStep2,
 }) => {
   const { rewards, awardMomentumTask } = useMockStore();
+  const soundEnabled = rewards.soundEnabled ?? true;
   const [stage, setStage] = useState<MindStageId>(1);
   const [fearInput, setFearInput] = useState('');
   const [hopeInput, setHopeInput] = useState('');
   const [isFinishing, setIsFinishing] = useState(false);
+
+  // Sync Breezy Swirl (wind) & Storm Front (rain + thunder) ambience strictly on sub-stage 1
+  useEffect(() => {
+    const weatherSound = MOOD_WEATHER_SOUND[selectedMood];
+    if (stage === 1 && !isFinishing && soundEnabled && weatherSound) {
+      soundEngine.startWeatherAmbience(weatherSound, true);
+    } else {
+      soundEngine.stopWeatherAmbience();
+    }
+  }, [stage, selectedMood, soundEnabled, isFinishing]);
+
+  // Always stop weather ambience cleanly on unmount (Back to Step 1, Step 3, or route exit)
+  useEffect(() => {
+    return () => {
+      soundEngine.stopWeatherAmbience(0.25);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFinishing) return;
@@ -327,6 +354,12 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                     type="button"
                     onClick={() => {
                       setSelectedMood(mood.id);
+                      const weatherSound = MOOD_WEATHER_SOUND[mood.id];
+                      if (weatherSound && soundEnabled) {
+                        soundEngine.startWeatherAmbience(weatherSound, true);
+                      } else {
+                        soundEngine.stopWeatherAmbience();
+                      }
                       awardMomentumTask(
                         'discovery:mood',
                         DISCOVERY_CARD_POINTS.mood,
@@ -348,8 +381,11 @@ export const EmotionalMappingWizard: React.FC<EmotionalMappingWizardProps> = ({
                         <Icon className="h-4 w-4" />
                       </div>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${mood.badgeClass}`}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${mood.badgeClass}`}
                       >
+                        {active && soundEnabled && MOOD_WEATHER_SOUND[mood.id] && (
+                          <Volume2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
                         {mood.weatherLabel}
                       </span>
                     </div>

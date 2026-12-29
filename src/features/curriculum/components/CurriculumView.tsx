@@ -302,43 +302,37 @@ export const CurriculumView: React.FC = () => {
                 />
               </div>
               <p className="mt-1.5 text-[11px] text-[var(--cb-text-muted)]">
-                {metrics.completedModules}/{metrics.totalModules} quests completed ·{' '}
-                <strong className="text-[var(--cb-text)]">{metrics.earnedXp} XP</strong>
+                {metrics.completedModules}/{metrics.totalModules}{' '}
+                {role === 'doctor' ? 'modules completed' : 'quests completed · '}
+                {role !== 'doctor' && (
+                  <strong className="text-[var(--cb-text)]">{metrics.earnedXp} XP</strong>
+                )}
               </p>
             </div>
-
-            {role === 'doctor' && activeTab !== 'sky' && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('sky')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200"
-              >
-                <Compass className="h-3.5 w-3.5" />
-                <span>Preview Learner Sky Academy</span>
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Clean 4-Tab Switcher (Progressive Disclosure) */}
+        {/* Clean Tab Switcher (Doctors see static oversight tabs only; no 3D Sky Academy) */}
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--cb-border)] pt-3.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('sky')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
-              activeTab === 'sky'
-                ? 'bg-teal-700 text-white shadow-xs'
-                : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
-            }`}
-          >
-            <Compass className="h-4 w-4" />
-            <span>Sky Academy (Play)</span>
-          </button>
+          {role !== 'doctor' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('sky')}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                activeTab === 'sky'
+                  ? 'bg-teal-700 text-white shadow-xs'
+                  : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
+              }`}
+            >
+              <Compass className="h-4 w-4" />
+              <span>Sky Academy (Play)</span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => setActiveTab('workspace')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'workspace'
                 ? 'bg-teal-700 text-white shadow-xs'
                 : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
@@ -351,7 +345,7 @@ export const CurriculumView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('roadmap')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'roadmap'
                 ? 'bg-teal-700 text-white shadow-xs'
                 : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
@@ -364,7 +358,7 @@ export const CurriculumView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('advisor')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'advisor'
                 ? 'bg-teal-700 text-white shadow-xs'
                 : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
@@ -376,8 +370,8 @@ export const CurriculumView: React.FC = () => {
         </div>
       </section>
 
-      {/* TAB 1: SKY ACADEMY RPG FLIGHT ARENA */}
-      {activeTab === 'sky' && (
+      {/* TAB 1: SKY ACADEMY RPG FLIGHT ARENA (Learner only) */}
+      {role !== 'doctor' && activeTab === 'sky' && (
         <section className="space-y-3">
           {rewards.reducedMotion3D ? (
             <RoomHintHotspot
@@ -476,11 +470,9 @@ export const CurriculumView: React.FC = () => {
                 </div>
 
                 {/* Learner-only Focus Hearts stacked cleanly under companion pill */}
-                {role !== 'doctor' && (
-                  <div className="pointer-events-auto self-start">
-                    <FocusHeartsBadge variant="compact" surface="dark-hud" />
-                  </div>
-                )}
+                <div className="pointer-events-auto self-start">
+                  <FocusHeartsBadge variant="compact" surface="dark-hud" />
+                </div>
 
                 {/* Friendly Locked-Quarter Cloud Barrier Hint */}
                 {lockedNotice && (

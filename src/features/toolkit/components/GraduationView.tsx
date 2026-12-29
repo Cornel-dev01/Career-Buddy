@@ -7,11 +7,18 @@ import {
 } from 'lucide-react';
 import { YearEndSummaryDashboard } from './YearEndSummaryDashboard';
 import { CareerToolkitGenerator } from './CareerToolkitGenerator';
+import { useMockStore } from '../../../shared/store/mockStore';
+import { DoctorOutcomesView } from '../../mentor/components/DoctorOutcomesView';
 
 export type GraduationTab = 'vault' | 'builds' | 'cv' | 'opportunities';
 
 export const GraduationView: React.FC = () => {
+  const role = useMockStore((s) => s.role);
   const [activeTab, setActiveTab] = useState<GraduationTab>('vault');
+
+  if (role === 'doctor') {
+    return <DoctorOutcomesView />;
+  }
 
   const tabs: {
     id: GraduationTab;

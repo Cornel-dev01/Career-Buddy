@@ -16,6 +16,7 @@ import { CheckinsView } from '../../features/checkins';
 import { GraduationView } from '../../features/toolkit';
 import { CharacterHubView } from '../../features/character';
 import { ProfileView } from '../../features/profile';
+import { DoctorInboxView } from '../../features/mentor';
 
 const STAGE_IDS = new Set<string>([
   'discovery',
@@ -144,6 +145,8 @@ export const AppShell: React.FC = () => {
     switch (activeSection) {
       case 'overview':
         return <OverviewView />;
+      case 'inbox':
+        return role === 'doctor' ? <DoctorInboxView /> : <OverviewView />;
       case 'character':
         return role === 'doctor' ? <ProfileView /> : <CharacterHubView />;
       case 'profile':
@@ -163,8 +166,14 @@ export const AppShell: React.FC = () => {
     }
   };
 
+  const isDoctor = role === 'doctor';
+
   return (
-    <div className="hud-grid-bg min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
+    <div
+      className={`${
+        isDoctor ? '' : 'hud-grid-bg '
+      }min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]`}
+    >
       <TopHeader
         mobileNavOpen={mobileNavOpen}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
@@ -216,25 +225,27 @@ export const AppShell: React.FC = () => {
               onClick={() => setMobileNavOpen(false)}
             />
             <div className="relative z-50 flex h-full w-72 max-w-[85vw] flex-col border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl">
-              <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--cb-border)] bg-[var(--cb-surface)] px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
                     src="/logo/owl-doctor.svg"
                     alt=""
-                    className="h-9 w-9 shrink-0 rounded-lg border border-teal-200 bg-white object-contain"
+                    className="h-9 w-9 shrink-0 rounded-lg border border-teal-200 bg-white object-contain dark:border-teal-500/40"
                   />
                   <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-slate-900">
+                    <p className="truncate font-display text-sm font-bold text-[var(--cb-text)]">
                       Career Buddy
                     </p>
-                    <p className="text-[10px] text-slate-500">Workspace menu</p>
+                    <p className="text-[10px] text-[var(--cb-text-muted)]">
+                      {isDoctor ? 'Mentor Portal menu' : 'Workspace menu'}
+                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Close navigation menu"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text-muted)] transition hover:text-[var(--cb-text)]"
                 >
                   <X className="h-4 w-4" />
                 </button>

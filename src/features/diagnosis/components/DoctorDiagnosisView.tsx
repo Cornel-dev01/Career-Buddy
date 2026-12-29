@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Stethoscope,
   Check,
@@ -17,8 +17,9 @@ import { CareerPossibilityReport, ExplorationMicroTask } from '../../../shared/t
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 
 export const DoctorDiagnosisView: React.FC = () => {
-  const { ecr, publishDiagnosis } = useMockStore();
+  const { ecr, mentorProfile, publishDiagnosis } = useMockStore();
   const { diagnosis, discovery, learner } = ecr;
+  const mentorName = mentorProfile?.name || learner.mentorName;
 
   // Draft diagnosis state initialized from currently published reports
   const [diagnosticSummary, setDiagnosticSummary] = useState(
@@ -31,6 +32,14 @@ export const DoctorDiagnosisView: React.FC = () => {
     diagnosis.reports[0]?.id ?? CURATED_CAREER_DATABASE[0].id
   );
   const [publishedToast, setPublishedToast] = useState(false);
+
+  // Sync draft editor whenever active caseload student changes
+  useEffect(() => {
+    setDiagnosticSummary(diagnosis.diagnosticSummary);
+    setDraftReports(structuredClone(diagnosis.reports));
+    setActiveEditId(diagnosis.reports[0]?.id ?? CURATED_CAREER_DATABASE[0].id);
+    setPublishedToast(false);
+  }, [learner.id, diagnosis.diagnosticSummary, diagnosis.reports]);
 
   // Micro-task draft inputs per active edited career
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -135,94 +144,100 @@ export const DoctorDiagnosisView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-xs">
+      <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs sm:p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-300/60 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
                 <Stethoscope className="h-3.5 w-3.5" />
-                Doctor Workspace · /doctor/diagnosis
+                Stage 2 · Career Prescriptions
               </span>
               <StatusBadge status={diagnosis.status} />
               {diagnosis.publishedToLearner && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                <span className="rounded-full border border-emerald-300/60 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
                   Published {diagnosis.publishedAt}
                 </span>
               )}
             </div>
-            <h1 className="mt-2 font-display text-2xl font-bold text-slate-900">
+            <h1 className="mt-2 font-display text-xl font-bold text-[var(--cb-text)] sm:text-2xl">
               Prescribe Career Paths for {learner.name}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Review Alex&apos;s Discovery baseline, select 3–5 career possibilities from the curated database, customize why each fits, and prescribe 2-week Exploration Micro-Tasks.
+            <p className="mt-1 max-w-2xl text-xs text-[var(--cb-text-muted)] sm:text-sm">
+              Review {learner.preferredName}&apos;s Discovery baseline, select 3–5 career possibilities from the curated database, customize why each fits, and prescribe 2-week Exploration Micro-Tasks.
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2 lg:items-end">
+          <div className="flex flex-col items-stretch gap-1.5 sm:items-start lg:items-end">
             <button
               type="button"
               onClick={handlePublish}
               disabled={draftReports.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800 disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800 disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
-              <span>Publish Diagnosis to Learner</span>
+              <span>Publish Diagnosis to {learner.preferredName}</span>
             </button>
-            <span className="text-[11px] text-slate-500">
-              Syncs immediately to Alex&apos;s `/diagnosis` cards &amp; localStorage
+            <span className="text-[11px] text-[var(--cb-text-muted)]">
+              Syncs immediately to {learner.preferredName}&apos;s ECR &amp; localStorage
             </span>
           </div>
         </div>
 
         {publishedToast && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
-            <Check className="h-4 w-4 text-emerald-700" />
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-300/70 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
+            <Check className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
             <span>
-              Diagnosis published! Switch to Learner View (`/diagnosis`) to test Alex&apos;s interactive Career Possibility cards.
+              Diagnosis published for {learner.name}! Updates are saved to their Career Possibility cards.
             </span>
           </div>
         )}
       </section>
 
-      {/* Alex Discovery Profile Snapshot */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+      {/* Discovery Profile Snapshot */}
+      <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <HeartPulse className="h-4 w-4 text-teal-700" />
-            <h2 className="font-display text-sm font-bold text-slate-900">
-              Alex&apos;s Discovery Profile Snapshot
+            <HeartPulse className="h-4 w-4 text-teal-700 dark:text-teal-300" />
+            <h2 className="font-display text-sm font-bold text-[var(--cb-text)]">
+              {learner.preferredName}&apos;s Discovery Profile Snapshot
             </h2>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
+            <span className="rounded-full border border-amber-300/60 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200">
               Anxiety {discovery.emotionalMapping.anxietyLevel}/10
             </span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">
+            <span className="rounded-full border border-emerald-300/60 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
               Confidence {discovery.emotionalMapping.confidenceLevel}/10
             </span>
-            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 font-semibold text-teal-800">
-              Mood: {discovery.emotionalMapping.selectedMood}
-            </span>
+            {discovery.emotionalMapping.selectedMood && (
+              <span className="rounded-full border border-teal-300/60 bg-teal-50 px-2.5 py-0.5 font-semibold text-teal-800 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
+                Mood: {discovery.emotionalMapping.selectedMood}
+              </span>
+            )}
           </div>
         </div>
 
         <div className="mt-3 grid gap-3 text-xs md:grid-cols-3">
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="font-bold text-slate-700">Loved Subjects</p>
-            <p className="mt-1 text-slate-600">
-              {discovery.intake.favoriteSubjects.join(' · ')}
+          <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3">
+            <p className="font-bold text-[var(--cb-text)]">Loved Subjects</p>
+            <p className="mt-1 text-[var(--cb-text-muted)]">
+              {discovery.intake.favoriteSubjects.length > 0
+                ? discovery.intake.favoriteSubjects.join(' · ')
+                : 'Not logged yet'}
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="font-bold text-slate-700">Hobbies &amp; Energy</p>
-            <p className="mt-1 text-slate-600">
-              {discovery.intake.hobbies.slice(0, 3).join(' · ')}
+          <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3">
+            <p className="font-bold text-[var(--cb-text)]">Hobbies &amp; Energy</p>
+            <p className="mt-1 text-[var(--cb-text-muted)]">
+              {discovery.intake.hobbies.length > 0
+                ? discovery.intake.hobbies.slice(0, 3).join(' · ')
+                : 'Not logged yet'}
             </p>
           </div>
-          <div className="rounded-xl bg-indigo-50/60 p-3">
-            <p className="font-bold text-indigo-950">Far-Fetched Dream</p>
-            <p className="mt-1 line-clamp-2 text-indigo-900">
-              {discovery.intake.farFetchedDreams}
+          <div className="rounded-xl border border-teal-300/60 bg-teal-50/50 p-3 dark:border-teal-500/30 dark:bg-teal-500/10">
+            <p className="font-bold text-teal-950 dark:text-teal-200">Far-Fetched Dream</p>
+            <p className="mt-1 line-clamp-2 text-teal-900 dark:text-teal-100">
+              {discovery.intake.farFetchedDreams || 'Not logged yet'}
             </p>
           </div>
         </div>
@@ -232,16 +247,16 @@ export const DoctorDiagnosisView: React.FC = () => {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Curated Database Selector */}
         <section className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-base font-bold text-slate-900">
+          <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-bold text-[var(--cb-text)]">
                 1. Curated Career Database
               </h2>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                   isOptimalCount
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-900'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                    : 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200'
                 }`}
               >
                 {selectedCount}/5 Selected (Aim 3–5)
@@ -249,9 +264,9 @@ export const DoctorDiagnosisView: React.FC = () => {
             </div>
 
             {!isOptimalCount && (
-              <p className="mt-2 flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+              <p className="mt-2 flex items-center gap-1.5 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                Clinical guideline: prescribe 3–5 possibilities so Alex avoids premature lock-in without overwhelm.
+                Clinical guideline: prescribe 3–5 possibilities so {learner.preferredName} avoids premature lock-in without overwhelm.
               </p>
             )}
 
@@ -264,10 +279,10 @@ export const DoctorDiagnosisView: React.FC = () => {
                     key={career.id}
                     className={`rounded-2xl border p-3.5 transition ${
                       isEditing
-                        ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/15'
+                        ? 'border-teal-500 bg-teal-50/70 ring-1 ring-teal-500/30 dark:border-teal-400 dark:bg-teal-500/15'
                         : isIncluded
-                        ? 'border-teal-300 bg-teal-50/30'
-                        : 'border-slate-200 bg-slate-50/50'
+                        ? 'border-teal-300/70 bg-teal-50/30 dark:border-teal-500/35 dark:bg-teal-500/10'
+                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -279,14 +294,14 @@ export const DoctorDiagnosisView: React.FC = () => {
                         className="min-w-0 flex-1 text-left"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-bold text-indigo-700">
+                          <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
                             {career.matchScore}% Fit
                           </span>
-                          <span className="truncate text-[11px] text-slate-500">
+                          <span className="truncate text-[11px] text-[var(--cb-text-muted)]">
                             · {career.cluster}
                           </span>
                         </div>
-                        <p className="mt-0.5 font-display text-sm font-bold text-slate-900">
+                        <p className="mt-0.5 font-display text-sm font-bold text-[var(--cb-text)]">
                           {career.title}
                         </p>
                       </button>
@@ -295,10 +310,10 @@ export const DoctorDiagnosisView: React.FC = () => {
                         type="button"
                         onClick={() => handleToggleCareerFromDb(career)}
                         disabled={!isIncluded && selectedCount >= 5}
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
+                        className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
                           isIncluded
                             ? 'bg-teal-700 text-white hover:bg-teal-800'
-                            : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 disabled:opacity-40'
+                            : 'border border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text)] hover:border-teal-400 disabled:opacity-40'
                         }`}
                       >
                         {isIncluded ? (
@@ -314,8 +329,8 @@ export const DoctorDiagnosisView: React.FC = () => {
                     </div>
 
                     {isIncluded && (
-                      <div className="mt-2 flex items-center justify-between border-t border-slate-200/60 pt-2 text-[11px]">
-                        <span className="text-slate-500">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--cb-border)] pt-2 text-[11px]">
+                        <span className="text-[var(--cb-text-muted)]">
                           {
                             draftReports.find((r) => r.id === career.id)
                               ?.assignedExplorationMicroTasks.length
@@ -325,7 +340,7 @@ export const DoctorDiagnosisView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveEditId(career.id)}
-                          className="font-semibold text-indigo-700 hover:underline"
+                          className="font-semibold text-teal-700 hover:underline dark:text-teal-300"
                         >
                           {isEditing ? 'Editing now' : 'Customize rationale & tasks →'}
                         </button>
@@ -341,45 +356,47 @@ export const DoctorDiagnosisView: React.FC = () => {
         {/* Right: Clinical Notes & 2-Week Micro-Tasks Editor */}
         <section className="space-y-5 lg:col-span-7">
           {/* Overall Diagnostic Summary */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs">
             <label
               htmlFor="diagnostic-summary-input"
-              className="flex items-center gap-2 font-display text-sm font-bold text-slate-900"
+              className="flex items-center gap-2 font-display text-sm font-bold text-[var(--cb-text)]"
             >
-              <Sparkles className="h-4 w-4 text-indigo-700" />
-              Overall Diagnostic Framing (Shown at top of Alex&apos;s Report)
+              <Sparkles className="h-4 w-4 text-teal-700 dark:text-teal-300" />
+              Overall Diagnostic Framing (Shown at top of {learner.preferredName}&apos;s Report)
             </label>
             <textarea
               id="diagnostic-summary-input"
               rows={3}
               value={diagnosticSummary}
               onChange={(e) => setDiagnosticSummary(e.target.value)}
-              className="mt-2.5 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+              className="mt-2.5 w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3 text-xs leading-relaxed text-[var(--cb-text)] outline-none focus:border-teal-500 focus:bg-[var(--cb-surface)]"
             />
           </div>
 
           {/* Active Prescribed Career Editor */}
           {activeReport ? (
-            <div className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
+            <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--cb-border)] pb-4">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                     2. Customizing Prescription
                   </span>
-                  <h2 className="font-display text-xl font-bold text-slate-900">
+                  <h2 className="font-display text-xl font-bold text-[var(--cb-text)]">
                     {activeReport.title}
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">{activeReport.tagline}</p>
+                  <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
+                    {activeReport.tagline}
+                  </p>
                 </div>
-                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                <span className="rounded-full border border-emerald-300/60 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
                   {activeReport.matchScore}% Fit
                 </span>
               </div>
 
               {/* Custom Fit Rationale */}
               <div className="mt-4">
-                <label className="block text-xs font-bold text-slate-800">
-                  Dr. Sarah&apos;s Clinical Note: Why This Fits Alex
+                <label className="block text-xs font-bold text-[var(--cb-text)]">
+                  {mentorName}&apos;s Clinical Note: Why This Fits {learner.preferredName}
                 </label>
                 <textarea
                   rows={3}
@@ -387,21 +404,21 @@ export const DoctorDiagnosisView: React.FC = () => {
                   onChange={(e) =>
                     updateReportRationale(activeReport.id, e.target.value)
                   }
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3 text-xs leading-relaxed text-[var(--cb-text)] outline-none focus:border-teal-500 focus:bg-[var(--cb-surface)]"
                 />
               </div>
 
               {/* Required Subjects Preview */}
               <div className="mt-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <BookOpen className="h-3.5 w-3.5 text-teal-700" />
+                <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--cb-text)]">
+                  <BookOpen className="h-3.5 w-3.5 text-teal-700 dark:text-teal-300" />
                   Required High School Subjects
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {activeReport.requiredHighSchoolSubjects.map((s) => (
                     <span
                       key={s.subject}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                      className="rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2.5 py-1 text-[11px] font-medium text-[var(--cb-text)]"
                     >
                       {s.subject} ({s.targetGrade})
                     </span>
@@ -410,9 +427,9 @@ export const DoctorDiagnosisView: React.FC = () => {
               </div>
 
               {/* 2-Week Exploration Micro-Tasks */}
-              <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="mt-5 border-t border-[var(--cb-border)] pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-sm font-bold text-slate-900">
+                  <h3 className="font-display text-sm font-bold text-[var(--cb-text)]">
                     Assigned 2-Week Exploration Micro-Tasks (
                     {activeReport.assignedExplorationMicroTasks.length})
                   </h3>
@@ -421,13 +438,12 @@ export const DoctorDiagnosisView: React.FC = () => {
                     onClick={() =>
                       addMicroTaskToReport(activeReport.id, {
                         title: `Watch a 12-min documentary on ${activeReport.title} & log 3 takeaways`,
-                        description:
-                          'Note one part that excited you, one surprise, and one question for Dr. Sarah.',
+                        description: `Note one part that excited you, one surprise, and one question for ${mentorName}.`,
                         estimatedMinutes: 20,
                         weekLabel: 'Week 1',
                       })
                     }
-                    className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100"
+                    className="rounded-lg border border-teal-300/70 bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200"
                   >
                     + Quick Add Documentary Task
                   </button>
@@ -437,25 +453,29 @@ export const DoctorDiagnosisView: React.FC = () => {
                   {activeReport.assignedExplorationMicroTasks.map((task) => (
                     <div
                       key={task.id}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs"
+                      className="flex items-start justify-between gap-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3 text-xs"
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800 dark:bg-teal-500/15 dark:text-teal-200">
                             {task.weekLabel ?? 'Week 1'}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--cb-text-muted)]">
                             <Clock className="h-3 w-3" /> {task.estimatedMinutes} min
                           </span>
                         </div>
-                        <p className="mt-1 font-bold text-slate-900">{task.title}</p>
-                        <p className="mt-0.5 text-slate-600">{task.description}</p>
+                        <p className="mt-1 font-bold text-[var(--cb-text)]">
+                          {task.title}
+                        </p>
+                        <p className="mt-0.5 text-[var(--cb-text-muted)]">
+                          {task.description}
+                        </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeMicroTask(activeReport.id, task.id)}
                         aria-label="Remove micro-task"
-                        className="shrink-0 text-slate-400 hover:text-rose-600"
+                        className="shrink-0 text-[var(--cb-text-muted)] hover:text-rose-600"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -466,9 +486,9 @@ export const DoctorDiagnosisView: React.FC = () => {
                 {/* Add Custom Micro-Task Form */}
                 <form
                   onSubmit={handleAddCustomMicroTask}
-                  className="mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5"
+                  className="mt-4 space-y-2.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5"
                 >
-                  <p className="text-xs font-bold text-slate-800">
+                  <p className="text-xs font-bold text-[var(--cb-text)]">
                     Assign New 2-Week Micro-Task
                   </p>
                   <input
@@ -476,14 +496,14 @@ export const DoctorDiagnosisView: React.FC = () => {
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
                     placeholder="e.g., Watch a 12-min documentary on UX Design & log 3 takeaways"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                    className="w-full rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface)] px-3 py-2 text-xs text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none focus:border-teal-500"
                   />
                   <input
                     type="text"
                     value={newTaskDesc}
                     onChange={(e) => setNewTaskDesc(e.target.value)}
-                    placeholder="Brief instructions for Alex..."
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                    placeholder={`Brief instructions for ${learner.preferredName}...`}
+                    className="w-full rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface)] px-3 py-2 text-xs text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none focus:border-teal-500"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs">
@@ -492,7 +512,7 @@ export const DoctorDiagnosisView: React.FC = () => {
                         onChange={(e) =>
                           setNewTaskWeek(e.target.value as 'Week 1' | 'Week 2')
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium"
+                        className="rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface)] px-2.5 py-2 text-xs font-medium text-[var(--cb-text)]"
                       >
                         <option value="Week 1">Week 1</option>
                         <option value="Week 2">Week 2</option>
@@ -500,7 +520,7 @@ export const DoctorDiagnosisView: React.FC = () => {
                       <select
                         value={newTaskMinutes}
                         onChange={(e) => setNewTaskMinutes(Number(e.target.value))}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium"
+                        className="rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface)] px-2.5 py-2 text-xs font-medium text-[var(--cb-text)]"
                       >
                         <option value={15}>15 min</option>
                         <option value={20}>20 min</option>
@@ -510,7 +530,7 @@ export const DoctorDiagnosisView: React.FC = () => {
                     </div>
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
                     >
                       <Plus className="h-3.5 w-3.5" /> Assign Micro-Task
                     </button>
@@ -519,7 +539,7 @@ export const DoctorDiagnosisView: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-8 text-center text-sm text-[var(--cb-text-muted)]">
               Select at least one career from the database on the left to customize its prescription.
             </div>
           )}
