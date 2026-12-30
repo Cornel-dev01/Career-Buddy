@@ -240,11 +240,13 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
       camera,
       renderer,
       container,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const disposableGeos: THREE.BufferGeometry[] = [];
       const disposableMats: THREE.Material[] = [];
@@ -991,6 +993,10 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
 
       const animate = () => {
         frameId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = clock.getElapsedTime();
         const st = stateRef.current;

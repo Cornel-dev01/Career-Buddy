@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { HeartPulse } from 'lucide-react';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { shouldEnableThreeShadows } from './mobilePerf';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 export interface EmotionalMindscape3DProps {
@@ -405,10 +406,12 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
       scene,
       camera,
       renderer,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const checkDark = () => document.documentElement.classList.contains('dark');
       const checkHalloween = () => document.documentElement.dataset.theme === 'halloween';
@@ -417,8 +420,10 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
 
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = shouldEnableThreeShadows();
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      }
 
       const skyColor = new THREE.Color(isHalloween ? 0x160d28 : isDark ? 0x0b1628 : 0x3b6f93);
       scene.background = skyColor;
@@ -1092,6 +1097,10 @@ export const EmotionalMindscape3D: React.FC<EmotionalMindscape3DProps> = ({
 
       const animate = () => {
         frameId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.getElapsedTime();
         const st = stateRef.current;

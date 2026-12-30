@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { useMockStore } from '../store/mockStore';
 import { usePwa } from './PwaContext';
 
@@ -24,7 +25,14 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
     tourActive,
     characterTourActive,
     switchingTo3D,
-  } = useMockStore();
+  } = useMockStore(
+    useShallow((s) => ({
+      introStage: s.introStage,
+      tourActive: s.tourActive,
+      characterTourActive: s.characterTourActive,
+      switchingTo3D: s.switchingTo3D,
+    }))
+  );
 
   const {
     isStandalonePwa,

@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useShallow } from 'zustand/react/shallow';
 import {
   RotateCcw,
   Menu,
@@ -63,7 +64,29 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     setColorTheme,
     toggleDarkTheme,
     setSidebarAutoCloseMinutes,
-  } = useMockStore();
+  } = useMockStore(
+    useShallow((s) => ({
+      role: s.role,
+      activeSection: s.activeSection,
+      setActiveSection: s.setActiveSection,
+      ecr: s.ecr,
+      mentorProfile: s.mentorProfile,
+      rewards: s.rewards,
+      appearance: s.appearance,
+      welcomeBannerId: s.welcomeBannerId,
+      tourActive: s.tourActive,
+      dismissWelcomeBanner: s.dismissWelcomeBanner,
+      startLearnerTour: s.startLearnerTour,
+      replayLearnerTour: s.replayLearnerTour,
+      logoutToHome: s.logoutToHome,
+      resetDemoData: s.resetDemoData,
+      toggleSound: s.toggleSound,
+      toggleReducedMotion3D: s.toggleReducedMotion3D,
+      setColorTheme: s.setColorTheme,
+      toggleDarkTheme: s.toggleDarkTheme,
+      setSidebarAutoCloseMinutes: s.setSidebarAutoCloseMinutes,
+    }))
+  );
   const {
     isPwaMode,
     isStandalonePwa,

@@ -5,6 +5,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Award } from 'lucide-react';
 import type { AchievementBadge } from '../../types/ecr';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import {
+  shouldEnableThreePMREM,
+  shouldEnableThreeShadows,
+} from './mobilePerf';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 interface TrophyVault3DProps {
@@ -950,11 +954,13 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       camera,
       renderer,
       container,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const count = Math.max(achievements.length, 1);
       const spacing = 3.2;
@@ -980,12 +986,17 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
         return t;
       };
 
-      // Studio PBR Environment Reflections (makes polished gold, chrome, bronze & crystal truly gleam!)
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const roomEnv = new RoomEnvironment();
-      const envRT = pmrem.fromScene(roomEnv, 0.04);
-      scene.environment = envRT.texture;
-      scene.environmentIntensity = isDark ? 1.05 : 1.18;
+      // Studio PBR Environment Reflections (desktop only; avoids synchronous PMREM stall on phones)
+      let pmrem: THREE.PMREMGenerator | null = null;
+      let envRT: THREE.WebGLRenderTarget | null = null;
+      if (shouldEnableThreePMREM()) {
+        pmrem = new THREE.PMREMGenerator(renderer);
+        const roomEnv = new RoomEnvironment();
+        envRT = pmrem.fromScene(roomEnv, 0.04);
+        scene.environment = envRT.texture;
+        scene.environmentIntensity = isDark ? 1.05 : 1.18;
+        roomEnv.dispose();
+      }
 
       // Sleek museum gallery atmosphere (always rich obsidian-slate so metallic reflections pop!)
       const getGalleryBg = (dk: boolean) => (dk ? 0x090d14 : 0x131c28);
@@ -995,8 +1006,10 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
 
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = shouldEnableThreeShadows();
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      }
 
       const overviewPos = new THREE.Vector3(0, 4.3, Math.max(12.8, count * 2.05));
       const overviewTarget = new THREE.Vector3(0, 1.7, 0);
@@ -1264,6 +1277,10 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
 
       const animate = () => {
         animId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = clock.elapsedTime;
         const activeIdx = selectedIndexRef.current;
@@ -1323,9 +1340,8 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
         dom.removeEventListener('pointerdown', handlePointerDown);
         dom.removeEventListener('pointerup', handlePointerUp);
         controls.dispose();
-        roomEnv.dispose();
-        envRT.dispose();
-        pmrem.dispose();
+        envRT?.dispose();
+        pmrem?.dispose();
         disposableTexs.forEach((tx) => tx.dispose());
         disposableGeos.forEach((g) => g.dispose());
         disposableMats.forEach((m) => m.dispose());

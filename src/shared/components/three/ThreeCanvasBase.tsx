@@ -1,11 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import {
+  getOptimalPixelRatio,
+  shouldEnableThreeAntialias,
+} from './mobilePerf';
 
 export interface ThreeSceneContext {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   container: HTMLDivElement;
+  /** True only while this canvas is intersecting the viewport AND the document is visible */
+  isVisibleRef: React.MutableRefObject<boolean>;
 }
 
 interface ThreeCanvasBaseProps {
@@ -48,21 +54,43 @@ export const ThreeCanvasBase: React.FC<ThreeCanvasBaseProps> = ({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 200);
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: shouldEnableThreeAntialias(),
       alpha: true,
-      powerPreference: 'high-performance',
+      powerPreference: 'default',
     });
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(getOptimalPixelRatio());
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
+
+    // Pause 3D rendering automatically when scrolled off-screen or tab/app is backgrounded
+    const isVisibleRef = { current: !document.hidden };
+    let inViewport = true;
+    const syncVisibility = () => {
+      isVisibleRef.current = inViewport && !document.hidden;
+    };
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              inViewport = entry ? entry.isIntersecting : true;
+              syncVisibility();
+            },
+            { rootMargin: '80px' }
+          )
+        : null;
+    intersectionObserver?.observe(container);
+    document.addEventListener('visibilitychange', syncVisibility);
 
     const cleanupScene = mountCallbackRef.current({
       scene,
       camera,
       renderer,
       container,
+      isVisibleRef,
     });
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -71,16 +99,23 @@ export const ThreeCanvasBase: React.FC<ThreeCanvasBaseProps> = ({
         const h = Math.max(entry.contentRect.height, 1);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(getOptimalPixelRatio());
         renderer.setSize(w, h);
       }
     });
     resizeObserver.observe(container);
 
     return () => {
+      intersectionObserver?.disconnect();
+      document.removeEventListener('visibilitychange', syncVisibility);
       resizeObserver.disconnect();
       cleanupScene?.();
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Line) {
+        if (
+          obj instanceof THREE.Mesh ||
+          obj instanceof THREE.Points ||
+          obj instanceof THREE.Line
+        ) {
           obj.geometry?.dispose();
           if (Array.isArray(obj.material)) {
             obj.material.forEach((m) => m.dispose());

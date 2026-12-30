@@ -1,5 +1,13 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { useMockStore } from '../../shared/store/mockStore';
 import { usePwa } from '../../shared/pwa';
 import { computeStageUnlocks } from '../../shared/game/progressionEngine';
@@ -10,16 +18,54 @@ import { TopHeader } from './TopHeader';
 import { SidebarNav } from './SidebarNav';
 import { NecklaceBeadsNav } from './NecklaceBeadsNav';
 import { PwaCaseloadBar } from './PwaCaseloadBar';
-import { HomePage, PwaLoginView } from '../../features/home';
+import { PwaLoginView } from '../../features/home/components/PwaLoginView';
 import { OverviewView } from '../../features/overview';
-import { DiscoveryView } from '../../features/discovery';
-import { DiagnosisView } from '../../features/diagnosis';
-import { CurriculumView } from '../../features/curriculum';
-import { CheckinsView } from '../../features/checkins';
-import { GraduationView } from '../../features/toolkit';
-import { CharacterHubView } from '../../features/character';
-import { ProfileView } from '../../features/profile';
-import { DoctorInboxView } from '../../features/mentor';
+
+// Lazy-load secondary views so initial mobile JS bundle stays lean and startup is fast
+const loadHomePage = () =>
+  import('../../features/home/components/HomePage').then((m) => ({
+    default: m.HomePage,
+  }));
+const loadDiscoveryView = () =>
+  import('../../features/discovery').then((m) => ({ default: m.DiscoveryView }));
+const loadDiagnosisView = () =>
+  import('../../features/diagnosis').then((m) => ({ default: m.DiagnosisView }));
+const loadCurriculumView = () =>
+  import('../../features/curriculum').then((m) => ({
+    default: m.CurriculumView,
+  }));
+const loadCheckinsView = () =>
+  import('../../features/checkins').then((m) => ({ default: m.CheckinsView }));
+const loadGraduationView = () =>
+  import('../../features/toolkit').then((m) => ({ default: m.GraduationView }));
+const loadCharacterHubView = () =>
+  import('../../features/character').then((m) => ({
+    default: m.CharacterHubView,
+  }));
+const loadProfileView = () =>
+  import('../../features/profile').then((m) => ({ default: m.ProfileView }));
+const loadDoctorInboxView = () =>
+  import('../../features/mentor').then((m) => ({ default: m.DoctorInboxView }));
+
+const HomePage = React.lazy(loadHomePage);
+const DiscoveryView = React.lazy(loadDiscoveryView);
+const DiagnosisView = React.lazy(loadDiagnosisView);
+const CurriculumView = React.lazy(loadCurriculumView);
+const CheckinsView = React.lazy(loadCheckinsView);
+const GraduationView = React.lazy(loadGraduationView);
+const CharacterHubView = React.lazy(loadCharacterHubView);
+const ProfileView = React.lazy(loadProfileView);
+const DoctorInboxView = React.lazy(loadDoctorInboxView);
+
+const SectionSkeleton: React.FC = () => (
+  <div className="space-y-4 py-2" aria-busy="true" aria-label="Loading section">
+    <div className="h-32 w-full animate-pulse rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)]/80" />
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="h-28 animate-pulse rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)]/70" />
+      <div className="h-28 animate-pulse rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)]/70" />
+    </div>
+  </div>
+);
 
 const STAGE_IDS = new Set<string>([
   'discovery',
@@ -40,7 +86,20 @@ export const AppShell: React.FC = () => {
     tourActive,
     setRole,
     setActiveSection,
-  } = useMockStore();
+  } = useMockStore(
+    useShallow((s) => ({
+      activeSection: s.activeSection,
+      role: s.role,
+      ecr: s.ecr,
+      rewards: s.rewards,
+      authSession: s.authSession,
+      appearance: s.appearance,
+      tourActive: s.tourActive,
+      setRole: s.setRole,
+      setActiveSection: s.setActiveSection,
+    }))
+  );
+
   const previousSection = useRef(activeSection);
   const navigatingFromPopstate = useRef(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -50,7 +109,64 @@ export const AppShell: React.FC = () => {
 
   const { isPwaMode } = usePwa();
   const autoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
-  const unlocks = computeStageUnlocks(ecr, rewards, role);
+  const unlocks = useMemo(
+    () => computeStageUnlocks(ecr, rewards, role),
+    [ecr, rewards, role]
+  );
+
+  // Warm lazy section chunks during browser idle time after sign-in so bottom nav taps feel instant
+  useEffect(() => {
+    if (!authSession.isAuthenticated) return;
+    const loaders =
+      role === 'doctor'
+        ? [
+            loadDoctorInboxView,
+            loadDiscoveryView,
+            loadDiagnosisView,
+            loadCurriculumView,
+            loadCheckinsView,
+            loadGraduationView,
+            loadProfileView,
+          ]
+        : [
+            loadDiscoveryView,
+            loadDiagnosisView,
+            loadCurriculumView,
+            loadCheckinsView,
+            loadGraduationView,
+            loadCharacterHubView,
+            loadProfileView,
+          ];
+
+    let cancelled = false;
+    let idx = 0;
+
+    const scheduleNext = () => {
+      if (cancelled || idx >= loaders.length) return;
+      const run = () => {
+        if (cancelled) return;
+        const loader = loaders[idx++];
+        loader?.().catch(() => {});
+        scheduleNext();
+      };
+      const ric = (
+        window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        }
+      ).requestIdleCallback;
+      if (typeof ric === 'function') {
+        ric(run, { timeout: 2500 });
+      } else {
+        window.setTimeout(run, 450);
+      }
+    };
+
+    const startTimer = window.setTimeout(scheduleNext, 1200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+    };
+  }, [authSession.isAuthenticated, role]);
 
   useEffect(() => {
     if (isPwaMode || !desktopSidebarOpen || autoCloseMinutes <= 0 || tourActive) return;
@@ -97,7 +213,7 @@ export const AppShell: React.FC = () => {
   }, [setRole, setActiveSection]);
 
   // Keep browser URL synced with active role + section (preserving Back/Forward history).
-  // In PWA mode, leaving the login landing page ('/') replaces history so Android Back
+  // In mobile app mode, leaving the login landing page ('/') replaces history so Android Back
   // does not unexpectedly return signed-in users to PwaLoginView.
   useEffect(() => {
     if (!routeReady) return;
@@ -119,9 +235,16 @@ export const AppShell: React.FC = () => {
     }
   }, [role, activeSection, routeReady, isPwaMode, authSession.isAuthenticated]);
 
-  // Auth Guard: unauthenticated or root '/' lands on PwaLoginView (in PWA) or HomePage (web)
+  // Auth Guard: unauthenticated or root '/' lands on PwaLoginView (mobile app) or HomePage (web)
   if (activeSection === 'home' || !authSession.isAuthenticated) {
-    return isPwaMode ? <PwaLoginView /> : <HomePage />;
+    if (isPwaMode) {
+      return <PwaLoginView />;
+    }
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh] bg-[var(--cb-bg)]" />}>
+        <HomePage />
+      </Suspense>
+    );
   }
 
   const renderLockedZoneGate = (stageId: ECRStageId) => {
@@ -193,7 +316,7 @@ export const AppShell: React.FC = () => {
       {isPwaMode && <PwaCaseloadBar />}
 
       <div className="flex w-full">
-        {/* Collapsible Desktop Sidebar (Omitted in Mobile PWA mode) */}
+        {/* Collapsible Desktop Sidebar (Omitted in Mobile App mode) */}
         {!isPwaMode && (
           <div
             onMouseEnter={bumpSidebarActivity}
@@ -230,7 +353,7 @@ export const AppShell: React.FC = () => {
           </div>
         )}
 
-        {/* Mobile Drawer (Omitted in Mobile PWA mode) */}
+        {/* Mobile Drawer (Omitted in Mobile App mode) */}
         {!isPwaMode && mobileNavOpen && (
           <div className="no-print fixed inset-0 z-40 flex lg:hidden">
             <button
@@ -281,12 +404,14 @@ export const AppShell: React.FC = () => {
           }`}
         >
           <div className="mx-auto w-full max-w-[1680px]">
-            {renderSection()}
+            <Suspense fallback={<SectionSkeleton />}>
+              {renderSection()}
+            </Suspense>
           </div>
         </main>
       </div>
 
-      {/* Floating Necklace Beads Bottom Navigation (PWA mode) */}
+      {/* Floating Bottom Navigation (Mobile App mode) */}
       {isPwaMode && <NecklaceBeadsNav />}
     </div>
   );

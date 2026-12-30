@@ -360,11 +360,13 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
       scene,
       camera,
       renderer,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       let palette = readThemePalette();
       const getBg = () =>
@@ -583,6 +585,10 @@ export const AeroOwlPreview3D: React.FC<AeroOwlPreview3DProps> = ({
 
       const animate = (now: number) => {
         rafId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          prevTime = now;
+          return;
+        }
         const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
         prevTime = now;
         t += dt;

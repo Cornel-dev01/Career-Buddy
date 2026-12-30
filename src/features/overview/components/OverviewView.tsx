@@ -1,4 +1,5 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -36,9 +37,19 @@ export const OverviewView: React.FC = () => {
 };
 
 const LearnerOverviewView: React.FC = () => {
-  const { ecr, rewards, role, setActiveSection } = useMockStore();
-  const metrics = computeEcrMetrics(ecr);
-  const unlocks = computeStageUnlocks(ecr, rewards, role);
+  const { ecr, rewards, role, setActiveSection } = useMockStore(
+    useShallow((s) => ({
+      ecr: s.ecr,
+      rewards: s.rewards,
+      role: s.role,
+      setActiveSection: s.setActiveSection,
+    }))
+  );
+  const metrics = useMemo(() => computeEcrMetrics(ecr), [ecr]);
+  const unlocks = useMemo(
+    () => computeStageUnlocks(ecr, rewards, role),
+    [ecr, rewards, role]
+  );
   const isDoctor = false;
   const [hubTab, setHubTab] = useState<LearnerHubTab>('quests');
   const [mapStageSelection, setMapStageSelection] = useState<{
