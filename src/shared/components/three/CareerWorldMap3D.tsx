@@ -1333,7 +1333,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         <div
           id="career-world-map-menu"
           hidden={!menuOpen}
-          className="hud-panel absolute right-0 top-14 max-h-[calc(100vh-8rem)] w-[min(295px,calc(100vw-2rem))] overflow-y-auto p-4 shadow-xl"
+          className="hud-panel absolute right-0 top-14 max-h-[calc(100dvh-8rem)] w-[min(295px,calc(100vw-2rem))] overflow-y-auto p-4 shadow-xl"
         >
           <h2 className="font-game text-base font-bold leading-tight tracking-wider text-teal-600 dark:text-teal-400">
             CAREER QUEST WORLD MAP

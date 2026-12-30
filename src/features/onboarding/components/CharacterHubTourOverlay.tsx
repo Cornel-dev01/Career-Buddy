@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMockStore } from '../../../shared/store/mockStore';
+import { usePwa } from '../../../shared/pwa';
 import { getColorTheme } from '../../../shared/theme/themes';
 import { getOnboardingPrimaryButtonStyle } from '../onboardingTheme';
 
@@ -178,6 +179,8 @@ export const CharacterHubTourOverlay: React.FC<CharacterHubTourOverlayProps> = (
   const observedElRef = useRef<Element | null>(null);
 
   const activeTheme = getColorTheme(appearance?.colorTheme);
+  const { isPwaMode } = usePwa();
+  const isLiquidGlass = activeTheme.id === 'liquid-glass';
   const primaryBtnStyle = useMemo(
     () => getOnboardingPrimaryButtonStyle(activeTheme),
     [activeTheme]
@@ -278,12 +281,13 @@ export const CharacterHubTourOverlay: React.FC<CharacterHubTourOverlayProps> = (
     const initial = findTargetRect(currentStep);
     if (initial.primaryEl) {
       const r = initial.primaryEl.getBoundingClientRect();
-      if (r.top < 72 || r.bottom > window.innerHeight - 24) {
+      const bottomSafe = isPwaMode ? 112 : 24;
+      if (r.top < 72 || r.bottom > window.innerHeight - bottomSafe) {
         initial.primaryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
     measureCurrentStep();
-  }, [characterTourActive, isEligibleLearner, currentStep, measureCurrentStep]);
+  }, [characterTourActive, isEligibleLearner, isPwaMode, currentStep, measureCurrentStep]);
 
   useEffect(() => {
     if (!characterTourActive || !isEligibleLearner) return;
@@ -374,7 +378,8 @@ export const CharacterHubTourOverlay: React.FC<CharacterHubTourOverlayProps> = (
 
   const cardWidth = Math.min(368, viewport.w - 24);
   const safeCardHeight = Math.max(280, cardHeight);
-  const maxTop = Math.max(12, viewport.h - safeCardHeight - 16);
+  const bottomReserve = isPwaMode ? 104 : 16;
+  const maxTop = Math.max(12, viewport.h - safeCardHeight - bottomReserve);
   const gap = 14;
 
   let cardStyle: React.CSSProperties;
@@ -493,11 +498,17 @@ export const CharacterHubTourOverlay: React.FC<CharacterHubTourOverlayProps> = (
         aria-modal="true"
         aria-labelledby="character-tour-title"
         aria-describedby="character-tour-desc"
-        className="fixed z-[70] rounded-2xl border p-4 shadow-2xl sm:p-5"
+        className={`fixed z-[70] rounded-2xl border p-4 shadow-2xl sm:p-5 ${
+          isLiquidGlass ? 'cb-glass-chrome' : ''
+        }`}
         style={{
           ...cardStyle,
-          backgroundColor: activeTheme.tokens.surface,
-          borderColor: activeTheme.tokens.border,
+          ...(isLiquidGlass
+            ? {}
+            : {
+                backgroundColor: activeTheme.tokens.surface,
+                borderColor: activeTheme.tokens.border,
+              }),
           color: activeTheme.tokens.text,
         }}
       >

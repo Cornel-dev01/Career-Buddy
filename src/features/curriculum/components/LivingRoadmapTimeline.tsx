@@ -185,8 +185,144 @@ export const LivingRoadmapTimeline: React.FC = () => {
         </form>
       </section>
 
-      {/* Gantt-Style Swimlane Board by Quarter & Track */}
-      <section className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+      {/* Stacked Mobile Quarter Cards (< 640px) — Zero Horizontal Scroll */}
+      <section className="space-y-4 sm:hidden">
+        {QUARTERS.map((q) => {
+          const quarterItems = milestones
+            .filter((m) => q.months.includes(m.monthNumber))
+            .sort((a, b) => a.monthNumber - b.monthNumber);
+          const qDone = quarterItems.filter((m) => m.completed).length;
+
+          return (
+            <div
+              key={`mobile-${q.label}`}
+              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <h3 className="font-display text-sm font-bold text-slate-900">
+                  {q.label}
+                </h3>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                  {qDone}/{quarterItems.length} done
+                </span>
+              </div>
+
+              {quarterItems.length === 0 ? (
+                <p className="mt-3 text-center text-xs text-slate-400">
+                  No milestones scheduled yet.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2.5">
+                  {quarterItems.map((ms) => {
+                    const trackMeta =
+                      TRACKS.find((t) => t.id === ms.track) ?? TRACKS[0];
+                    const TrackIcon = trackMeta.icon;
+                    const linkedMod = ms.linkedModuleId
+                      ? ecr.curriculum.growthPlanModules.find(
+                          (m) => m.id === ms.linkedModuleId
+                        )
+                      : undefined;
+                    const quarterGate = linkedMod
+                      ? unlocks.quarterUnlocks[linkedMod.quarter]
+                      : undefined;
+                    const isQuarterLocked = Boolean(
+                      role === 'learner' &&
+                        linkedMod &&
+                        quarterGate &&
+                        !quarterGate.unlocked
+                    );
+                    const pts = linkedMod
+                      ? MODULE_TYPE_POINTS[linkedMod.type]
+                      : MILESTONE_POINTS;
+                    const rewardId = linkedMod
+                      ? `module:${linkedMod.id}`
+                      : `milestone:${ms.id}`;
+
+                    return (
+                      <div
+                        key={`mobile-ms-${ms.id}`}
+                        className={`rounded-xl border p-3 text-xs transition ${
+                          isQuarterLocked
+                            ? 'border-slate-200 bg-slate-100/75 opacity-70'
+                            : ms.completed
+                            ? 'border-emerald-200 bg-emerald-50/70'
+                            : trackMeta.borderClass
+                        }`}
+                      >
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${trackMeta.badgeClass}`}
+                          >
+                            <TrackIcon className="h-3 w-3" />
+                            {trackMeta.label}
+                          </span>
+                          <span className="text-[10px] font-bold uppercase text-slate-500">
+                            Month {ms.monthNumber}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            disabled={isQuarterLocked}
+                            title={
+                              isQuarterLocked ? quarterGate?.reason : undefined
+                            }
+                            onClick={() => toggleRoadmapMilestone(ms.id)}
+                            className="flex flex-1 items-start gap-2 text-left disabled:cursor-not-allowed"
+                          >
+                            {isQuarterLocked ? (
+                              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                            ) : ms.completed ? (
+                              <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                            ) : (
+                              <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                            )}
+                            <span
+                              className={`font-semibold leading-snug ${
+                                ms.completed
+                                  ? 'text-emerald-950 line-through opacity-75'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              {ms.title}
+                            </span>
+                          </button>
+
+                          {ms.isPersonalGoal && (
+                            <button
+                              type="button"
+                              onClick={() => deletePersonalRoadmapGoal(ms.id)}
+                              aria-label="Remove personal mini-goal"
+                              className="shrink-0 p-1 text-slate-400 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <p className="mt-1 pl-6 text-[11px] text-slate-500">
+                          {isQuarterLocked ? quarterGate?.reason : ms.detail}
+                        </p>
+                        <div className="mt-2 pl-6">
+                          <PointRewardPill
+                            size="sm"
+                            points={pts}
+                            earned={rewards.rewardedTaskIds.includes(rewardId)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Gantt-Style Swimlane Board by Quarter & Track (sm+ viewports) */}
+      <section className="hidden overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:block">
         <div className="min-w-[820px] space-y-5">
           {/* Quarter Column Headers */}
           <div className="grid grid-cols-12 gap-3 border-b border-slate-200 pb-3">

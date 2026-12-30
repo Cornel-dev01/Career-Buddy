@@ -560,6 +560,7 @@ interface MockEcrStoreState {
   commitSwitchTo3D: () => void;
   finishSwitchTo3D: () => void;
   setColorTheme: (colorTheme: ColorThemeId) => void;
+  applyPwaDefaultTheme: () => void;
   toggleDarkTheme: () => void;
   setFallingEffect: (fallingEffect: FallingEffectId) => void;
   setEffectIntensity: (effectIntensity: 'gentle' | 'lively') => void;
@@ -1709,10 +1710,28 @@ export const useMockStore = create<MockEcrStoreState>()(
             appearance: {
               ...state.appearance,
               colorTheme,
+              hasCustomThemeChoice: true,
               lastLightTheme:
                 theme && !theme.isDark
                   ? colorTheme
                   : state.appearance.lastLightTheme,
+            },
+          };
+        }),
+
+      applyPwaDefaultTheme: () =>
+        set((state) => {
+          if (
+            state.appearance.hasCustomThemeChoice ||
+            state.appearance.colorTheme !== 'ocean'
+          ) {
+            return state;
+          }
+          return {
+            appearance: {
+              ...state.appearance,
+              colorTheme: 'liquid-glass',
+              lastLightTheme: 'liquid-glass',
             },
           };
         }),
@@ -1728,6 +1747,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             appearance: {
               ...state.appearance,
               colorTheme: nextTheme,
+              hasCustomThemeChoice: true,
             },
           };
         }),
@@ -3726,6 +3746,8 @@ export const useMockStore = create<MockEcrStoreState>()(
         }
         const freshEcr = cloneInitialEcr();
         set((state) => ({
+          activeSection: 'home',
+          welcomeBannerId: null,
           ecr: freshEcr,
           rewards: createInitialMomentumState(),
           authSession: createInitialAuthSession(),

@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock3,
   Compass,
+  Download,
   Eye,
   Gamepad2,
   GraduationCap,
@@ -21,6 +22,7 @@ import {
   Palette,
   Play,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   UserCheck,
   UserPlus,
@@ -28,6 +30,7 @@ import {
 } from 'lucide-react';
 import OrbitalCards from '../../../shared/components/OrbitalCards/OrbitalCards';
 import { useMockStore } from '../../../shared/store/mockStore';
+import { usePwa } from '../../../shared/pwa';
 import { UserRole } from '../../../shared/types/ecr';
 import { COLOR_THEMES } from '../../../shared/theme/themes';
 
@@ -143,6 +146,11 @@ export const HomePage: React.FC = () => {
     setColorTheme,
     toggleReducedMotion3D,
   } = useMockStore();
+  const {
+    isStandalonePwa,
+    requestInstallOrGuide,
+    setPwaPreview,
+  } = usePwa();
   const isSignedIn = authSession.isAuthenticated;
   const reducedMotion3D = rewards?.reducedMotion3D ?? false;
   const primaryButtonColor = 'bg-teal-700 hover:bg-teal-800';
@@ -440,8 +448,8 @@ export const HomePage: React.FC = () => {
       .join('') || 'CB';
 
   return (
-    <div id="top" className="min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/90">
+    <div id="top" className="cb-page-root min-h-[100dvh] bg-[var(--cb-bg)] text-[var(--cb-text)]">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/90">
         <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10 xl:px-14">
           <a
             href="#top"
@@ -487,6 +495,16 @@ export const HomePage: React.FC = () => {
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {!isStandalonePwa && (
+              <button
+                type="button"
+                onClick={() => void requestInstallOrGuide()}
+                className="hidden min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-teal-200 bg-teal-50/80 px-3 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100 md:inline-flex dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Install App</span>
+              </button>
+            )}
             {isSignedIn ? (
               <button
                 type="button"
@@ -546,6 +564,32 @@ export const HomePage: React.FC = () => {
                   </a>
                 );
               })}
+              {!isStandalonePwa && (
+                <div className="mt-1 flex gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      void requestInstallOrGuide();
+                    }}
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Install App</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setPwaPreview(true);
+                    }}
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <Smartphone className="h-4 w-4 text-teal-600" />
+                    <span>Mobile Preview</span>
+                  </button>
+                </div>
+              )}
               <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                 {isSignedIn ? (
                   <button
@@ -1186,6 +1230,40 @@ export const HomePage: React.FC = () => {
                         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                           {COLOR_THEMES.map((theme) => {
                             const active = appearance.colorTheme === theme.id;
+                            const isGlass = theme.id === 'liquid-glass';
+                            if (isGlass) {
+                              return (
+                                <button
+                                  key={theme.id}
+                                  type="button"
+                                  onClick={() => setColorTheme(theme.id)}
+                                  className={`cb-glass-card col-span-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                                    active
+                                      ? 'border-teal-600 bg-teal-50 text-teal-900 ring-2 ring-teal-500/20 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-100'
+                                      : 'border-sky-200 bg-sky-50/70 text-slate-800 hover:bg-white dark:border-sky-500/35 dark:bg-slate-800/80 dark:text-slate-100'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <span
+                                      className="h-5 w-5 shrink-0 rounded-full border border-white/85 shadow-2xs"
+                                      style={{
+                                        background:
+                                          'radial-gradient(circle at 28% 22%, #ffffff 0%, #7dd3fc 48%, #0066d6 100%)',
+                                      }}
+                                    />
+                                    <span>{theme.name}</span>
+                                    <span className="hidden text-[11px] font-normal text-slate-500 sm:inline dark:text-slate-300">
+                                      · {theme.tagline}
+                                    </span>
+                                  </span>
+                                  {theme.badge && (
+                                    <span className="shrink-0 rounded-full bg-teal-600 px-2 py-0.5 font-game text-[10px] font-bold tracking-wide text-white">
+                                      {theme.badge}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            }
                             return (
                               <button
                                 key={theme.id}
@@ -1551,6 +1629,15 @@ export const HomePage: React.FC = () => {
                   {link.label}
                 </a>
               ))}
+              {!isStandalonePwa && (
+                <button
+                  type="button"
+                  onClick={() => setPwaPreview(true)}
+                  className="transition hover:text-teal-700 dark:hover:text-teal-300"
+                >
+                  Preview Mobile App
+                </button>
+              )}
               {isSignedIn ? (
                 <button
                   type="button"

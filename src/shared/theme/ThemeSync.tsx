@@ -47,6 +47,17 @@ export const ThemeSync: React.FC = () => {
       root.style.setProperty(`--color-cyan-${shade}`, hex);
     }
 
+    // Keep Android/iOS browser chrome & PWA status bar color synchronized
+    let themeColorMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    );
+    if (!themeColorMeta) {
+      themeColorMeta = document.createElement('meta');
+      themeColorMeta.name = 'theme-color';
+      document.head.appendChild(themeColorMeta);
+    }
+    themeColorMeta.content = tokens.bg;
+
     // Legacy key compatibility
     window.localStorage.setItem(
       'career-buddy-theme',

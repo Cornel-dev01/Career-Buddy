@@ -94,7 +94,7 @@ export const DoctorOutcomesView: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="no-print rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs">
+      <section className="no-print rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-2xs sm:p-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -112,22 +112,22 @@ export const DoctorOutcomesView: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:min-w-[280px]">
-            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-center">
+          <div className="grid grid-cols-3 gap-1.5 sm:min-w-[280px] sm:gap-2">
+            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2 py-2 text-center sm:px-3">
               <p className="text-[10px] font-semibold uppercase text-[var(--cb-text-muted)]">Plan</p>
-              <p className="font-display text-base font-bold text-teal-700 dark:text-teal-300">
+              <p className="font-display text-sm font-bold text-teal-700 sm:text-base dark:text-teal-300">
                 {metrics.curriculumPercent}%
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-center">
+            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2 py-2 text-center sm:px-3">
               <p className="text-[10px] font-semibold uppercase text-[var(--cb-text-muted)]">Builds</p>
-              <p className="font-display text-base font-bold text-[var(--cb-text)]">
+              <p className="font-display text-sm font-bold text-[var(--cb-text)] sm:text-base">
                 {graduation.portfolioItems.length}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-center">
-              <p className="text-[10px] font-semibold uppercase text-[var(--cb-text-muted)]">Milestones</p>
-              <p className="font-display text-base font-bold text-[var(--cb-text)]">
+            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2 py-2 text-center sm:px-3">
+              <p className="text-[10px] font-semibold uppercase text-[var(--cb-text-muted)]">Badges</p>
+              <p className="font-display text-sm font-bold text-[var(--cb-text)] sm:text-base">
                 {metrics.unlockedBadges}/{metrics.totalBadges}
               </p>
             </div>
@@ -137,7 +137,7 @@ export const DoctorOutcomesView: React.FC = () => {
         {/* Static Theme-Synced Tab Switcher */}
         <nav
           aria-label="Outcomes Review Sections"
-          className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--cb-border)] pt-3.5"
+          className="mt-4 grid grid-cols-2 gap-1.5 border-t border-[var(--cb-border)] pt-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -147,14 +147,14 @@ export const DoctorOutcomesView: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                className={`inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition sm:justify-start sm:gap-2 sm:px-4 sm:text-xs ${
                   active
                     ? 'bg-teal-700 text-white shadow-2xs'
                     : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text-muted)] hover:border-teal-400 hover:text-[var(--cb-text)]'
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
@@ -164,7 +164,7 @@ export const DoctorOutcomesView: React.FC = () => {
       {/* TAB 1: Trends & Progress */}
       {activeTab === 'summary' && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs lg:col-span-8">
+          <section className="min-w-0 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-2xs sm:p-5 lg:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-base font-bold text-[var(--cb-text)]">

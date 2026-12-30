@@ -187,7 +187,7 @@ export const LockedZoneGate: React.FC<LockedZoneGateProps> = ({
     : '#22c55e';
 
   return (
-    <div className="flex min-h-[calc(100vh-140px)] w-full items-center justify-center py-2 sm:py-4">
+    <div className="flex min-h-[calc(100dvh-140px)] w-full items-center justify-center py-2 sm:py-4">
       <section className="hud-panel w-full overflow-hidden rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-md">
         {/* Full-Width Cartoony Beach-Bench Sleeping Bird Scene */}
         <div className="relative overflow-hidden border-b border-[var(--cb-border)]">

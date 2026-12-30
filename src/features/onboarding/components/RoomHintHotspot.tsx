@@ -24,6 +24,7 @@ export const RoomHintHotspot: React.FC<RoomHintHotspotProps> = ({
   const [expanded, setExpanded] = useState(true);
 
   const activeTheme = getColorTheme(appearance?.colorTheme);
+  const isLiquidGlass = activeTheme.id === 'liquid-glass';
   const primaryBtnStyle = useMemo(
     () => getOnboardingPrimaryButtonStyle(activeTheme),
     [activeTheme]
@@ -44,10 +45,16 @@ export const RoomHintHotspot: React.FC<RoomHintHotspotProps> = ({
       role="note"
       aria-label={`${badge}: ${title}`}
       data-room-hint={hintId}
-      className={`no-print rounded-2xl border p-3 shadow-sm transition-all sm:px-4 sm:py-3 ${className}`}
+      className={`no-print rounded-2xl border p-3 shadow-sm transition-all sm:px-4 sm:py-3 ${
+        isLiquidGlass ? 'cb-glass-card' : ''
+      } ${className}`}
       style={{
-        backgroundColor: activeTheme.tokens.surface,
-        borderColor: `color-mix(in srgb, ${activeTheme.tokens.primary} 42%, ${activeTheme.tokens.border})`,
+        ...(isLiquidGlass
+          ? {}
+          : {
+              backgroundColor: activeTheme.tokens.surface,
+              borderColor: `color-mix(in srgb, ${activeTheme.tokens.primary} 42%, ${activeTheme.tokens.border})`,
+            }),
         color: activeTheme.tokens.text,
       }}
     >

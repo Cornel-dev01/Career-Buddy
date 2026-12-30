@@ -10,7 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { useMockStore } from '../../../shared/store/mockStore';
-import { getColorTheme } from '../../../shared/theme/themes';
+import { usePwa } from '../../../shared/pwa';
+import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import { getOnboardingPrimaryButtonStyle } from '../onboardingTheme';
 
 interface TourStepConfig {
@@ -18,6 +19,7 @@ interface TourStepConfig {
   title: string;
   description: string;
   mobileDescription?: string;
+  pwaDescription?: string;
   icon: React.ComponentType<{ className?: string }>;
   selectors: string[];
   /** Union multiple visible elements (used for desktop sidebar nav group) */
@@ -35,14 +37,16 @@ const TOUR_STEPS: TourStepConfig[] = [
       'Use My World Map and the 5 quest stages on the left to move smoothly from About Me all the way to your Trophy Case.',
     mobileDescription:
       'Tap this menu button anytime to open My World Map and jump between all 5 quest stages.',
+    pwaDescription:
+      'Tap any icon along the bottom navigation bar to move between My World Map and all 5 quest stages.',
     icon: Compass,
-    selectors: ['[data-tour="sidebar-stages"]'],
+    selectors: ['[data-tour="beads-nav"]', '[data-tour="sidebar-stages"]'],
     unionSelectors: [
       '[data-tour="sidebar-world-map"]',
       '[data-tour="sidebar-stages"]',
     ],
-    mobileSelectors: ['[data-tour="header-mobile-menu"]'],
-    radius: 16,
+    mobileSelectors: ['[data-tour="beads-nav"]', '[data-tour="header-mobile-menu"]'],
+    radius: 22,
     padding: 8,
   },
   {
@@ -61,8 +65,7 @@ const TOUR_STEPS: TourStepConfig[] = [
   {
     id: 'settings',
     title: 'Settings & Profile',
-    description:
-      'Switch between 8 color themes, dark mode, falling effects, and smooth 2D or 3D mode anytime—or update your photo.',
+    description: `Switch between ${COLOR_THEMES.length} color themes, dark mode, falling effects, and smooth 2D or 3D mode anytime—or update your photo.`,
     icon: Settings,
     selectors: ['[data-tour="header-settings-profile"]'],
     radius: 14,
@@ -233,6 +236,8 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
   const observedElRef = useRef<Element | null>(null);
 
   const activeTheme = getColorTheme(appearance?.colorTheme);
+  const { isPwaMode } = usePwa();
+  const isLiquidGlass = activeTheme.id === 'liquid-glass';
   const primaryBtnStyle = useMemo(
     () => getOnboardingPrimaryButtonStyle(activeTheme),
     [activeTheme]
@@ -415,14 +420,17 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
   const isMobile = viewport.w < 1024;
   const StepIcon = currentStep.icon;
   const descriptionText =
-    isMobile && currentStep.mobileDescription
+    isPwaMode && currentStep.pwaDescription
+      ? currentStep.pwaDescription
+      : isMobile && currentStep.mobileDescription
       ? currentStep.mobileDescription
       : currentStep.description;
 
   // Smart popover card positioning that stays cleanly inside the viewport
   const cardWidth = Math.min(340, viewport.w - 24);
   const safeCardHeight = Math.max(296, cardHeight);
-  const maxTop = Math.max(12, viewport.h - safeCardHeight - 16);
+  const bottomReserve = isPwaMode ? 104 : 16;
+  const maxTop = Math.max(12, viewport.h - safeCardHeight - bottomReserve);
   const gap = 14;
 
   let cardStyle: React.CSSProperties;
@@ -549,11 +557,17 @@ export const OnboardingTourOverlay: React.FC<OnboardingTourOverlayProps> = ({
         aria-modal="true"
         aria-labelledby="onboarding-tour-title"
         aria-describedby="onboarding-tour-desc"
-        className="fixed z-[70] rounded-2xl border p-4 shadow-2xl sm:p-5"
+        className={`fixed z-[70] rounded-2xl border p-4 shadow-2xl sm:p-5 ${
+          isLiquidGlass ? 'cb-glass-chrome' : ''
+        }`}
         style={{
           ...cardStyle,
-          backgroundColor: activeTheme.tokens.surface,
-          borderColor: activeTheme.tokens.border,
+          ...(isLiquidGlass
+            ? {}
+            : {
+                backgroundColor: activeTheme.tokens.surface,
+                borderColor: activeTheme.tokens.border,
+              }),
           color: activeTheme.tokens.text,
         }}
       >

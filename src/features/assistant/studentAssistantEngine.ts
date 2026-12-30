@@ -4,6 +4,7 @@ import {
   getUnifiedModuleXp,
 } from '../../shared/game/progressionEngine';
 import { getOwlGrowthPhase } from '../../shared/components/three/owlGrowthPhases';
+import { COLOR_THEMES } from '../../shared/theme/themes';
 import {
   CareerMomentumState,
   ECRStageId,
@@ -311,9 +312,9 @@ function generateLocalYouthSafeReply(
   }
 
   // 3b. App themes, animations, profile photo
-  if (/theme|color|spider|snow|profile|picture|photo/.test(q)) {
+  if (/theme|color|spider|snow|profile|picture|photo|transparent|frost|glass/.test(q)) {
     return {
-      text: `You can switch between all 8 color themes, pick falling background animations, and update your profile photo in Profile & Settings anytime. For your flying owl's colors and gear, hop into your Character Hub!`,
+      text: `You can switch between all ${COLOR_THEMES.length} color themes, pick falling background animations, and update your profile photo in Profile & Settings anytime. For your flying owl's colors and gear, hop into your Character Hub!`,
       action:
         ctx.activeSection !== 'profile'
           ? { label: 'Go to Profile & Settings', section: 'profile' }

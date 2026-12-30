@@ -536,6 +536,7 @@ export interface AppearancePreferences {
   fallingEffect: FallingEffectId;
   effectIntensity: 'gentle' | 'lively';
   sidebarAutoCloseMinutes: SidebarAutoCloseMinutes;
+  hasCustomThemeChoice?: boolean;
 }
 
 export interface OnboardingState {

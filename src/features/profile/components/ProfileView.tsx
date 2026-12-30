@@ -3,12 +3,15 @@ import {
   Camera,
   CheckCircle2,
   Compass,
+  Download,
   Lightbulb,
+  LogOut,
   Moon,
   Palette,
   PanelLeftClose,
   RotateCcw,
   Save,
+  Smartphone,
   Sparkles,
   Sun,
   Trash2,
@@ -18,6 +21,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { getLevelProgress, useMockStore } from '../../../shared/store/mockStore';
+import { usePwa } from '../../../shared/pwa';
 import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import { FALLING_EFFECTS } from '../../../shared/theme/effects';
@@ -123,8 +127,16 @@ const LearnerProfileView: React.FC = () => {
     setSidebarAutoCloseMinutes,
     toggleHintsEnabled,
     replayLearnerTour,
+    logoutToHome,
     resetDemoData,
   } = useMockStore();
+  const {
+    isPwaMode,
+    isStandalonePwa,
+    isPwaPreview,
+    requestInstallOrGuide,
+    setPwaPreview,
+  } = usePwa();
 
   const levelInfo = getLevelProgress(rewards.totalPoints);
   const currentPhase = getOwlGrowthPhase(levelInfo.level);
@@ -197,7 +209,7 @@ const LearnerProfileView: React.FC = () => {
       />
 
       {/* Header */}
-      <section className="hud-panel p-6 shadow-xs">
+      <section className="hud-panel p-4 shadow-xs sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <button
@@ -274,7 +286,7 @@ const LearnerProfileView: React.FC = () => {
       </section>
 
       {/* Customization Studio: Color Theme + Falling Animation */}
-      <section className="hud-panel space-y-6 p-6 shadow-xs">
+      <section className="hud-panel space-y-6 p-4 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-700">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300">
@@ -302,6 +314,58 @@ const LearnerProfileView: React.FC = () => {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {COLOR_THEMES.map((theme) => {
             const isSelected = theme.id === activeThemeId;
+            const isGlass = theme.id === 'liquid-glass';
+            if (isGlass) {
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => setColorTheme(theme.id)}
+                  aria-pressed={isSelected}
+                  className={`cb-glass-card col-span-full flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                    isSelected
+                      ? 'border-teal-600 bg-gradient-to-r from-sky-50/90 via-white/90 to-indigo-50/90 ring-2 ring-teal-500/25 dark:border-teal-400 dark:from-sky-900/40 dark:via-slate-800/80 dark:to-indigo-900/40'
+                      : 'border-dashed border-sky-300/90 bg-gradient-to-r from-sky-50/70 via-white/75 to-indigo-50/70 hover:border-teal-500 dark:border-sky-500/40 dark:from-slate-800/75 dark:via-slate-800/60 dark:to-slate-800/45'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/85 shadow-sm"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 28% 22%, #ffffff 0%, #7dd3fc 48%, #0066d6 100%)',
+                      }}
+                    >
+                      <Sparkles className="h-4 w-4 text-white drop-shadow-xs" />
+                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                          {theme.name}
+                        </p>
+                        {theme.badge && (
+                          <span className="rounded-full bg-teal-600 px-2 py-0.5 font-game text-[10px] font-bold tracking-wide text-white">
+                            {theme.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                        Soft frosted cards with a light, airy look across the app.
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      isSelected
+                        ? 'bg-teal-700 text-white'
+                        : 'border border-teal-300 bg-white/80 text-teal-800 dark:border-teal-500/40 dark:bg-slate-900/60 dark:text-teal-200'
+                    }`}
+                  >
+                    {isSelected ? 'Active' : 'Apply'}
+                  </span>
+                </button>
+              );
+            }
             return (
               <button
                 key={theme.id}
@@ -416,7 +480,7 @@ const LearnerProfileView: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Profile form */}
-        <form onSubmit={handleSaveProfile} className="hud-panel space-y-4 p-6 shadow-xs">
+        <form onSubmit={handleSaveProfile} className="hud-panel space-y-4 p-4 shadow-xs sm:p-6">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
             <div className="flex items-center gap-2">
               <UserRound className="h-5 w-5 text-teal-600 dark:text-teal-300" />
@@ -555,7 +619,7 @@ const LearnerProfileView: React.FC = () => {
         </form>
 
         {/* Sound, Motion & Reset */}
-        <section className="hud-panel flex flex-col justify-between gap-4 p-6 shadow-xs">
+        <section className="hud-panel flex flex-col justify-between gap-4 p-4 shadow-xs sm:p-6">
           <div className="space-y-3">
             <div className="border-b border-slate-200 pb-3 dark:border-slate-700">
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -635,40 +699,75 @@ const LearnerProfileView: React.FC = () => {
               />
             </div>
 
-            <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-              <div className="flex items-center gap-3">
-                <PanelLeftClose className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Sidebar auto-hide timer
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {sidebarAutoCloseMinutes === 0
-                      ? 'Off — sidebar stays open until you close it'
-                      : `Auto-closes after ${sidebarAutoCloseMinutes} minutes of inactivity`}
-                  </p>
+            {!isPwaMode && (
+              <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                <div className="flex items-center gap-3">
+                  <PanelLeftClose className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Sidebar auto-hide timer
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {sidebarAutoCloseMinutes === 0
+                        ? 'Off — sidebar stays open until you close it'
+                        : `Auto-closes after ${sidebarAutoCloseMinutes} minutes of inactivity`}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-1">
+                  {SIDEBAR_TIMER_OPTIONS.map((opt) => {
+                    const active = sidebarAutoCloseMinutes === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSidebarAutoCloseMinutes(opt.value)}
+                        className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? 'bg-teal-600 text-white shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-1">
-                {SIDEBAR_TIMER_OPTIONS.map((opt) => {
-                  const active = sidebarAutoCloseMinutes === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setSidebarAutoCloseMinutes(opt.value)}
-                      className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                        active
-                          ? 'bg-teal-600 text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+            )}
+
+            {!isStandalonePwa && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                <div className="flex items-center gap-3">
+                  <Smartphone className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Mobile App
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Install Career Buddy on your Home Screen or preview the mobile layout
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void requestInstallOrGuide()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-teal-700"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Install</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPwaPreview(!isPwaPreview)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200"
+                  >
+                    <span>{isPwaPreview ? 'Exit Preview' : 'Preview'}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {role === 'learner' && (
               <>
@@ -716,7 +815,16 @@ const LearnerProfileView: React.FC = () => {
             )}
           </div>
 
-          <div className="border-t border-slate-200 pt-3 dark:border-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={logoutToHome}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2 text-xs font-semibold text-[var(--cb-text)] transition hover:border-teal-400"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign Out</span>
+            </button>
+
             {!confirmReset ? (
               <button
                 type="button"

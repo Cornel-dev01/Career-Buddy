@@ -1,4 +1,5 @@
 export type ColorThemeId =
+  | 'liquid-glass'
   | 'classic'
   | 'rose'
   | 'forest'
@@ -54,11 +55,57 @@ export interface ColorThemeDefinition {
   name: string;
   tagline: string;
   isDark: boolean;
+  badge?: string;
   swatches: [string, string];
   tokens: ColorThemeTokens;
 }
 
 export const COLOR_THEMES: ColorThemeDefinition[] = [
+  {
+    id: 'liquid-glass',
+    name: 'Transparent',
+    tagline: 'Soft frosted translucent style',
+    isDark: false,
+    swatches: ['#0066D6', '#7DD3FC'],
+    tokens: {
+      bg: '#EAF2FF',
+      surface: '#F7FBFF',
+      surfaceAlt: '#EBF4FF',
+      surfaceMuted: '#DCEBFE',
+      border: '#BDD7FA',
+      text: '#0B1B34',
+      textMuted: '#425B80',
+      primary: '#0066D6',
+      primaryHover: '#0052B4',
+      primarySoft: '#DCEEFF',
+      primaryText: '#004B9E',
+      accent: '#0A84FF',
+      accentSoft: '#DDF2FF',
+      hudGlow1: 'rgba(10, 132, 255, 0.14)',
+      hudGlow2: 'rgba(56, 189, 248, 0.16)',
+      hudGridLine: 'rgba(0, 102, 214, 0.05)',
+      tealScale: {
+        50: '#F0F7FF',
+        100: '#E0F0FF',
+        200: '#BFE0FF',
+        300: '#8CC9FF',
+        400: '#56AEFF',
+        500: '#38A0FF',
+        600: '#0066D6',
+        700: '#0052B4',
+        800: '#00408F',
+        900: '#06316B',
+        950: '#071D42',
+      },
+      cyanScale: {
+        300: '#7DD3FC',
+        400: '#38BDF8',
+        500: '#38BDF8',
+        600: '#0284C7',
+        700: '#0369A1',
+      },
+    },
+  },
   {
     id: 'classic',
     name: 'Classic',
