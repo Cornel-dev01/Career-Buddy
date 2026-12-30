@@ -33,12 +33,12 @@ export const ActiveQuestBoard: React.FC = () => {
             <h2 className="font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
               Active Quest Board
             </h2>
-            <p className="text-xs text-[var(--cb-text-muted)]">
+            <p className="text-[13px] text-[var(--cb-text-muted)] dark:text-slate-300">
               Complete learning actions to unlock bonus XP and Career Coins
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10 px-3 py-1 font-game text-xs font-bold text-amber-600 dark:text-yellow-400">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10 px-3 py-1 font-game text-xs font-bold text-amber-700 dark:text-yellow-300">
           <Coins className="h-3.5 w-3.5" />
           {rewards.careerCoins ?? 25} Coins
         </span>
@@ -54,31 +54,31 @@ export const ActiveQuestBoard: React.FC = () => {
               key={quest.id}
               className={`flex flex-col justify-between rounded-xl border p-4 transition ${
                 readyToClaim
-                  ? 'quest-pulse border-amber-400/60 bg-amber-500/10'
+                  ? 'quest-pulse border-amber-400/60 bg-amber-500/12'
                   : quest.claimed
-                  ? 'border-emerald-500/30 bg-emerald-500/5 opacity-80'
-                  : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)]'
+                  ? 'border-emerald-500/35 bg-emerald-500/10 opacity-90'
+                  : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] dark:border-slate-700/80 dark:bg-slate-800/65'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-teal-500/15 px-2 py-0.5 font-game text-[10px] font-bold uppercase text-teal-400">
+                  <span className="rounded-md bg-teal-500/15 px-2.5 py-0.5 font-game text-xs font-bold uppercase text-teal-700 dark:text-teal-200">
                     {quest.category}
                   </span>
-                  <span className="font-game text-[11px] font-bold text-amber-400">
+                  <span className="font-game text-xs font-bold text-amber-700 dark:text-amber-300">
                     +{quest.rewardXp} XP · +{quest.rewardCoins}c
                   </span>
                 </div>
-                <h3 className="mt-2 font-display text-sm font-bold text-[var(--cb-text)]">
+                <h3 className="mt-2 font-display text-[15px] font-bold text-[var(--cb-text)]">
                   {quest.title}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--cb-text-muted)]">
+                <p className="mt-1 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-200">
                   {quest.description}
                 </p>
               </div>
 
               <div className="mt-4 space-y-2.5">
-                <div className="flex items-center justify-between font-game text-[11px] font-semibold text-[var(--cb-text-muted)]">
+                <div className="flex items-center justify-between font-game text-xs font-semibold text-[var(--cb-text-muted)] dark:text-slate-300">
                   <span>Progress</span>
                   <span>
                     {quest.progress}/{quest.target}
@@ -92,29 +92,29 @@ export const ActiveQuestBoard: React.FC = () => {
                 </div>
 
                 {quest.claimed ? (
-                  <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500/15 py-1.5 font-game text-xs font-bold text-emerald-400">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  <div className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500/15 py-1.5 font-game text-xs font-bold text-emerald-700 dark:text-emerald-200">
+                    <CheckCircle2 className="h-4 w-4" />
                     Claimed
                   </div>
                 ) : readyToClaim ? (
                   <button
                     type="button"
                     onClick={() => claimQuestReward(quest.id)}
-                    className="w-full rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 py-1.5 font-game text-xs font-bold text-slate-950 shadow transition hover:brightness-110"
+                    className="min-h-[38px] w-full rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 py-1.5 font-game text-xs font-bold text-slate-950 shadow transition hover:brightness-110"
                   >
                     Claim Reward!
                   </button>
                 ) : (
                   quest.targetSection ? (
                     activeSection === quest.targetSection ? (
-                      <span className="block w-full rounded-lg border border-dashed border-teal-400/50 bg-teal-500/10 py-1.5 text-center font-game text-xs font-semibold text-teal-700 dark:text-teal-300">
+                      <span className="block w-full rounded-lg border border-dashed border-teal-400/50 bg-teal-500/10 py-2 text-center font-game text-xs font-semibold text-teal-700 dark:text-teal-200">
                         You&apos;re here!
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setActiveSection(quest.targetSection!)}
-                        className="w-full rounded-lg border border-[var(--cb-border)] py-1.5 font-game text-xs font-semibold text-[var(--cb-text)] transition hover:border-teal-400 hover:text-teal-600 dark:hover:text-teal-300"
+                        className="min-h-[38px] w-full rounded-lg border border-[var(--cb-border)] py-1.5 font-game text-xs font-semibold text-[var(--cb-text)] transition hover:border-teal-400 hover:text-teal-600 dark:border-slate-600 dark:hover:text-teal-300"
                       >
                         Go to Stage →
                       </button>

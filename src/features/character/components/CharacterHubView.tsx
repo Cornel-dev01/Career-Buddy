@@ -408,7 +408,7 @@ export const CharacterHubView: React.FC = () => {
                 <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--cb-text)] sm:text-3xl">
                   {ecr.learner.callsign || ecr.learner.preferredName}&apos;s Character Hub
                 </h1>
-                <p className="text-sm text-[var(--cb-text-muted)]">
+                <p className="text-sm text-[var(--cb-text-muted)] dark:text-slate-300">
                   Flying Companion:{' '}
                   <strong className="font-semibold text-[var(--cb-text)]">
                     {ecr.learner.companionName || 'Aero-Owl'}
@@ -416,7 +416,7 @@ export const CharacterHubView: React.FC = () => {
                   · Phase {owlPhase.num}: {owlPhase.name}
                 </p>
                 {ecr.learner.heroMotto && (
-                  <p className="text-xs italic text-[var(--cb-text-muted)]">
+                  <p className="text-[13px] italic text-[var(--cb-text-muted)] dark:text-slate-300">
                     &ldquo;{ecr.learner.heroMotto}&rdquo;
                   </p>
                 )}
@@ -452,14 +452,14 @@ export const CharacterHubView: React.FC = () => {
             </div>
 
             {/* XP Progress Strip */}
-            <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5">
-              <div className="flex items-center justify-between text-xs font-semibold">
+            <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 dark:border-slate-700/80 dark:bg-slate-800/65">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold">
                 <span className="text-[var(--cb-text)]">
                   {levelInfo.isMaxLevel
                     ? 'Max Level Reached!'
                     : `Level ${levelInfo.level} → Level ${levelInfo.level + 1}`}
                 </span>
-                <span className="font-game font-bold text-teal-700 dark:text-teal-300">
+                <span className="font-game font-bold text-teal-700 dark:text-teal-200">
                   {levelInfo.isMaxLevel
                     ? `${rewards.totalPoints} XP`
                     : `${levelInfo.currentLevelXp} / ${levelInfo.nextLevelXp} XP (${levelInfo.percent}%)`}
@@ -477,9 +477,9 @@ export const CharacterHubView: React.FC = () => {
             <div className="grid gap-3 sm:grid-cols-2">
               <FocusHeartsBadge variant="bar" />
 
-              <div className="flex flex-col justify-center gap-1.5 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2.5 text-xs">
+              <div className="flex flex-col justify-center gap-2 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-3 text-[13px] dark:border-slate-700/80 dark:bg-slate-800/65">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--cb-text-muted)]">Equipped Gear</span>
+                  <span className="text-[var(--cb-text-muted)] dark:text-slate-300">Equipped Gear</span>
                   <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--cb-text)]">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
@@ -489,9 +489,9 @@ export const CharacterHubView: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="shrink-0 text-[var(--cb-text-muted)]">Featured Trophy</span>
+                  <span className="shrink-0 text-[var(--cb-text-muted)] dark:text-slate-300">Featured Trophy</span>
                   <span className="inline-flex min-w-0 items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
-                    <Trophy className="h-3 w-3 shrink-0" />
+                    <Trophy className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">
                       {featuredAchievement
                         ? featuredAchievement.title
@@ -505,11 +505,11 @@ export const CharacterHubView: React.FC = () => {
         </div>
       </section>
 
-      {/* Anti-Overwhelm 4-Tab Navigation */}
+      {/* Anti-Overwhelm 4-Tab Navigation (Clean 2x2 Grid on Mobile) */}
       <nav
         data-tour="char-tabs"
         aria-label="Character Hub sections"
-        className="flex flex-wrap gap-2 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-2 shadow-xs"
+        className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-2 shadow-xs sm:flex sm:flex-wrap"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -520,14 +520,14 @@ export const CharacterHubView: React.FC = () => {
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 font-game text-xs font-bold transition sm:flex-none ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 py-2 font-game text-[13px] font-bold transition sm:px-4 ${
                 active
                   ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-[var(--cb-text-muted)] hover:bg-[var(--cb-surface-alt)] hover:text-[var(--cb-text)]'
+                  : 'border border-transparent bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400/50 dark:border-slate-700/60 dark:bg-slate-800/60 dark:text-slate-100'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{tab.label}</span>
             </button>
           );
         })}
@@ -537,17 +537,17 @@ export const CharacterHubView: React.FC = () => {
       {activeTab === 'customize' && (
         <div className="space-y-6">
           {/* Species & Build Selector (Free Switching Anytime!) */}
-          <section data-tour="char-species" className="hud-panel space-y-4 p-5 shadow-xs sm:p-6">
+          <section data-tour="char-species" className="hud-panel space-y-4 p-4 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                   Choose Your Robotic Owl &amp; Build
                 </h2>
-                <p className="text-xs text-[var(--cb-text-muted)]">
+                <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-300">
                   Switch freely anytime — your owl model, build stats, and perks update on every map!
                 </p>
               </div>
-              <span className="rounded-full bg-teal-500/15 px-3 py-1 font-game text-[11px] font-bold text-teal-700 dark:text-teal-300">
+              <span className="rounded-full border border-teal-400/35 bg-teal-500/15 px-3 py-1 font-game text-xs font-bold text-teal-700 dark:text-teal-200">
                 Active: {speciesProfile.shortName} · {speciesProfile.buildTitle}
               </span>
             </div>
@@ -564,51 +564,51 @@ export const CharacterHubView: React.FC = () => {
                     aria-pressed={isActive}
                     className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-4 text-left transition ${
                       isActive
-                        ? 'border-teal-500 bg-teal-500/10 shadow-xs'
-                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
+                        ? 'border-teal-500 bg-teal-500/12 shadow-xs dark:bg-teal-500/15'
+                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65'
                     }`}
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-start justify-between gap-2">
                       <div>
                         <p className="font-display text-base font-extrabold text-[var(--cb-text)]">
                           {prof.name}
                         </p>
-                        <p className="font-game text-xs font-bold text-teal-700 dark:text-teal-300">
+                        <p className="mt-0.5 font-game text-[13px] font-bold text-teal-700 dark:text-teal-200">
                           {prof.buildTitle} · {prof.statSummary}
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 font-game text-[10px] font-bold uppercase ${
+                        className={`shrink-0 rounded-full px-3 py-1 font-game text-xs font-bold uppercase ${
                           isActive
                             ? 'bg-teal-600 text-white'
-                            : 'bg-[var(--cb-surface)] text-[var(--cb-text-muted)]'
+                            : 'border border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text)] dark:border-slate-600 dark:bg-slate-700/80 dark:text-slate-100'
                         }`}
                       >
                         {isActive ? 'Equipped' : 'Select'}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-[var(--cb-text-muted)]">
+                    <p className="text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-200">
                       {prof.buildTagline}
                     </p>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <div className="flex flex-wrap gap-2 pt-0.5">
                       {sid === 'great_horned' ? (
                         <>
-                          <span className="rounded-lg bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                          <span className="rounded-lg border border-rose-400/35 bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-700 dark:text-rose-200">
                             45m Heart Regen (−15m)
                           </span>
-                          <span className="rounded-lg bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                          <span className="rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-700 dark:text-sky-200">
                             +20% Flight Speed
                           </span>
-                          <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                          <span className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200">
                             +2 Bonus Mission Coins
                           </span>
                         </>
                       ) : (
                         <>
-                          <span className="rounded-lg bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:text-violet-300">
+                          <span className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-2.5 py-1 text-xs font-bold text-violet-700 dark:text-violet-200">
                             +60% Sonar Detection
                           </span>
-                          <span className="rounded-lg bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-700 dark:text-cyan-300">
+                          <span className="rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-1 text-xs font-bold text-cyan-800 dark:text-cyan-200">
                             1 Free Owl Insight Hint
                           </span>
                         </>
@@ -621,8 +621,8 @@ export const CharacterHubView: React.FC = () => {
 
             {/* Species-Specific Robotic Module & Wing Pattern */}
             <div className="grid gap-4 border-t border-[var(--cb-border)] pt-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-[var(--cb-text)]">
+              <div className="space-y-2.5">
+                <p className="text-[13px] font-bold text-[var(--cb-text)]">
                   Robotic Module ({speciesProfile.shortName})
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -639,14 +639,20 @@ export const CharacterHubView: React.FC = () => {
                         }
                         title={mod.hint}
                         aria-pressed={selected}
-                        className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                        className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
                           selected
-                            ? 'border-teal-500 bg-teal-600 text-white'
-                            : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
+                            ? 'border-teal-400 bg-teal-600 text-white shadow-xs'
+                            : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65'
                         }`}
                       >
-                        <span className="block font-bold">{mod.label}</span>
-                        <span className={`block text-[10px] ${selected ? 'text-teal-50' : 'text-[var(--cb-text-muted)]'}`}>
+                        <span className="block text-[13px] font-bold">{mod.label}</span>
+                        <span
+                          className={`mt-0.5 block text-xs ${
+                            selected
+                              ? 'text-white/95'
+                              : 'text-[var(--cb-text-muted)] dark:text-slate-300'
+                          }`}
+                        >
                           {mod.hint}
                         </span>
                       </button>
@@ -655,8 +661,8 @@ export const CharacterHubView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-[var(--cb-text)]">
+              <div className="space-y-2.5">
+                <p className="text-[13px] font-bold text-[var(--cb-text)]">
                   Wing Pattern
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -676,14 +682,20 @@ export const CharacterHubView: React.FC = () => {
                         }
                         title={pat.hint}
                         aria-pressed={selected}
-                        className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                        className={`rounded-xl border px-3.5 py-2.5 text-left transition ${
                           selected
-                            ? 'border-teal-500 bg-teal-600 text-white'
-                            : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400'
+                            ? 'border-teal-400 bg-teal-600 text-white shadow-xs'
+                            : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-[var(--cb-text)] hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65'
                         }`}
                       >
-                        <span className="block font-bold">{pat.label}</span>
-                        <span className={`block text-[10px] ${selected ? 'text-teal-50' : 'text-[var(--cb-text-muted)]'}`}>
+                        <span className="block text-[13px] font-bold">{pat.label}</span>
+                        <span
+                          className={`mt-0.5 block text-xs ${
+                            selected
+                              ? 'text-white/95'
+                              : 'text-[var(--cb-text-muted)] dark:text-slate-300'
+                          }`}
+                        >
                           {pat.hint}
                         </span>
                       </button>
@@ -696,17 +708,17 @@ export const CharacterHubView: React.FC = () => {
 
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Color Presets + Fine Tune */}
-            <section data-tour="char-colors" className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-7">
+            <section data-tour="char-colors" className="hud-panel space-y-5 p-4 shadow-xs sm:p-6 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] pb-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                   Aero-Owl Colors &amp; Flight Trail
                 </h2>
-                <p className="text-xs text-[var(--cb-text-muted)]">
+                <p className="mt-0.5 text-[13px] text-[var(--cb-text-muted)] dark:text-slate-300">
                   Changes apply live on both your 3D &amp; 2D flying maps!
                 </p>
               </div>
-              <span className="rounded-full bg-teal-500/15 px-2.5 py-1 text-[11px] font-bold text-teal-700 dark:text-teal-300">
+              <span className="rounded-full border border-teal-400/35 bg-teal-500/15 px-3 py-1 text-xs font-bold text-teal-700 dark:text-teal-200">
                 {resolvedColors.isThemeSynced
                   ? `Synced: ${activeTheme.name}`
                   : hasCustomOverrides
@@ -729,25 +741,25 @@ export const CharacterHubView: React.FC = () => {
                     type="button"
                     onClick={() => handleSelectPreset(preset.id)}
                     aria-pressed={isSelected}
-                    className={`flex flex-col items-start rounded-xl border-2 p-3 text-left transition ${
+                    className={`flex flex-col items-start rounded-xl border-2 p-3.5 text-left transition ${
                       isSelected
-                        ? 'border-teal-500 bg-teal-500/10 shadow-xs'
-                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
+                        ? 'border-teal-500 bg-teal-500/12 shadow-xs dark:bg-teal-500/15'
+                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65'
                     }`}
                   >
-                    <div className="mb-2 flex items-center gap-1">
+                    <div className="mb-2 flex items-center gap-1.5">
                       {swatchColors.map((hex, i) => (
                         <span
                           key={i}
-                          className="h-4 w-4 rounded-full border border-black/15"
+                          className="h-4 w-4 rounded-full border border-white/40 shadow-2xs"
                           style={{ backgroundColor: hex }}
                         />
                       ))}
                     </div>
-                    <p className="font-display text-xs font-bold text-[var(--cb-text)]">
+                    <p className="font-display text-sm font-bold leading-snug text-[var(--cb-text)]">
                       {preset.name}
                     </p>
-                    <p className="mt-0.5 text-[10px] leading-snug text-[var(--cb-text-muted)]">
+                    <p className="mt-1 text-xs leading-snug text-[var(--cb-text-muted)] dark:text-slate-300">
                       {preset.tagline}
                     </p>
                   </button>
@@ -761,9 +773,9 @@ export const CharacterHubView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowFineTune((v) => !v)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2 text-xs font-bold text-[var(--cb-text)] transition hover:border-teal-400"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-4 py-2 text-[13px] font-bold text-[var(--cb-text)] transition hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65"
                 >
-                  <Palette className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
+                  <Palette className="h-4 w-4 text-teal-600 dark:text-teal-300" />
                   <span>
                     {showFineTune
                       ? 'Hide Fine-Tune Colors'
@@ -775,7 +787,7 @@ export const CharacterHubView: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleResetSlotOverrides}
-                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                    className="text-[13px] font-semibold text-teal-700 hover:underline dark:text-teal-300"
                   >
                     Reset to preset
                   </button>
@@ -787,18 +799,18 @@ export const CharacterHubView: React.FC = () => {
                   {COLOR_SLOTS.map((slot) => (
                     <label
                       key={slot.key}
-                      className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3"
+                      className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 dark:border-slate-700/80 dark:bg-slate-800/65"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[var(--cb-text)]">
+                        <p className="text-[13px] font-bold text-[var(--cb-text)]">
                           {slot.label}
                         </p>
-                        <p className="text-[11px] text-[var(--cb-text-muted)]">
+                        <p className="text-xs text-[var(--cb-text-muted)] dark:text-slate-300">
                           {slot.hint}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] uppercase text-[var(--cb-text-muted)]">
+                        <span className="font-mono text-xs uppercase text-[var(--cb-text-muted)] dark:text-slate-200">
                           {resolvedColors[slot.key]}
                         </span>
                         <input
@@ -819,18 +831,18 @@ export const CharacterHubView: React.FC = () => {
           </section>
 
           {/* Hero Identity Form */}
-          <section data-tour="char-identity" className="hud-panel space-y-5 p-5 shadow-xs sm:p-6 lg:col-span-5">
+          <section data-tour="char-identity" className="hud-panel space-y-5 p-4 shadow-xs sm:p-6 lg:col-span-5">
             <div className="flex items-center justify-between border-b border-[var(--cb-border)] pb-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                   Hero Identity
                 </h2>
-                <p className="text-xs text-[var(--cb-text-muted)]">
+                <p className="mt-0.5 text-[13px] text-[var(--cb-text-muted)] dark:text-slate-300">
                   Personalize your name, companion &amp; crest.
                 </p>
               </div>
               {identitySaved && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-200">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Saved!
                 </span>
@@ -838,8 +850,8 @@ export const CharacterHubView: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveIdentity} className="space-y-4">
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-[var(--cb-text)]">
+              <label className="block space-y-1.5">
+                <span className="text-[13px] font-semibold text-[var(--cb-text)]">
                   Hero Callsign
                 </span>
                 <input
@@ -848,12 +860,12 @@ export const CharacterHubView: React.FC = () => {
                   value={callsign}
                   onChange={(e) => setCallsign(e.target.value)}
                   placeholder="e.g. SkyPilot"
-                  className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                  className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700/80 dark:bg-slate-800/75"
                 />
               </label>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-[var(--cb-text)]">
+              <label className="block space-y-1.5">
+                <span className="text-[13px] font-semibold text-[var(--cb-text)]">
                   Flying Companion Name
                 </span>
                 <input
@@ -862,12 +874,12 @@ export const CharacterHubView: React.FC = () => {
                   value={companionName}
                   onChange={(e) => setCompanionName(e.target.value)}
                   placeholder="e.g. Zephyr or Dr Who's-Who"
-                  className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                  className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700/80 dark:bg-slate-800/75"
                 />
               </label>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-[var(--cb-text)]">
+              <label className="block space-y-1.5">
+                <span className="text-[13px] font-semibold text-[var(--cb-text)]">
                   Hero Motto
                 </span>
                 <input
@@ -876,13 +888,13 @@ export const CharacterHubView: React.FC = () => {
                   value={heroMotto}
                   onChange={(e) => setHeroMotto(e.target.value)}
                   placeholder="One curious step every day!"
-                  className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                  className="w-full rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2.5 text-sm text-[var(--cb-text)] placeholder:text-[var(--cb-text-muted)] outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700/80 dark:bg-slate-800/75"
                 />
               </label>
 
               <button
                 type="submit"
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
               >
                 <Save className="h-4 w-4" />
                 Save Hero Identity
@@ -890,11 +902,11 @@ export const CharacterHubView: React.FC = () => {
             </form>
 
             {/* Playstyle Picker */}
-            <div className="space-y-2 border-t border-[var(--cb-border)] pt-4">
-              <p className="text-xs font-bold text-[var(--cb-text)]">
+            <div className="space-y-2.5 border-t border-[var(--cb-border)] pt-4">
+              <p className="text-[13px] font-bold text-[var(--cb-text)]">
                 Playstyle Badge
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
                 {HERO_PLAYSTYLES.map((style) => {
                   const Icon = PLAYSTYLE_ICONS[style.id];
                   const active = (ecr.learner.playstyle ?? 'explorer') === style.id;
@@ -904,23 +916,23 @@ export const CharacterHubView: React.FC = () => {
                       type="button"
                       onClick={() => updateLearnerProfile({ playstyle: style.id })}
                       aria-pressed={active}
-                      className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                      className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition ${
                         active
-                          ? 'border-teal-500 bg-teal-500/10'
-                          : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
+                          ? 'border-teal-500 bg-teal-500/12 dark:bg-teal-500/15'
+                          : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65'
                       }`}
                     >
                       <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
                         style={{ backgroundColor: style.accent }}
                       >
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-bold text-[var(--cb-text)]">
+                        <span className="block truncate text-sm font-bold text-[var(--cb-text)]">
                           {style.label}
                         </span>
-                        <span className="block truncate text-[10px] text-[var(--cb-text-muted)]">
+                        <span className="block text-xs leading-snug text-[var(--cb-text-muted)] dark:text-slate-300">
                           {style.tagline}
                         </span>
                       </span>
@@ -931,11 +943,11 @@ export const CharacterHubView: React.FC = () => {
             </div>
 
             {/* Emblem Picker */}
-            <div className="space-y-2 border-t border-[var(--cb-border)] pt-4">
-              <p className="text-xs font-bold text-[var(--cb-text)]">
+            <div className="space-y-2.5 border-t border-[var(--cb-border)] pt-4">
+              <p className="text-[13px] font-bold text-[var(--cb-text)]">
                 Hero Emblem
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2.5 min-[380px]:grid-cols-3">
                 {HERO_AVATAR_EMBLEMS.map((emblem) => {
                   const Icon = EMBLEM_ICONS[emblem.id];
                   const active =
@@ -948,14 +960,14 @@ export const CharacterHubView: React.FC = () => {
                         updateLearnerProfile({ avatarEmblem: emblem.id })
                       }
                       aria-pressed={active}
-                      className={`flex flex-col items-center gap-1 rounded-xl border p-2.5 text-center transition ${
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition ${
                         active
-                          ? 'border-teal-500 bg-teal-500/10'
-                          : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
+                          ? 'border-teal-500 bg-teal-500/12 dark:bg-teal-500/15'
+                          : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400 dark:border-slate-700/80 dark:bg-slate-800/65'
                       }`}
                     >
                       <Icon className="h-4 w-4 text-teal-600 dark:text-teal-300" />
-                      <span className="text-[10px] font-bold text-[var(--cb-text)]">
+                      <span className="text-xs font-bold leading-tight text-[var(--cb-text)]">
                         {emblem.label}
                       </span>
                     </button>
@@ -970,23 +982,23 @@ export const CharacterHubView: React.FC = () => {
 
       {/* TAB 2: GEAR SHOP (BUDDY SHOP) */}
       {activeTab === 'shop' && (
-        <section className="hud-panel space-y-4 p-5 shadow-xs sm:p-6">
+        <section className="hud-panel space-y-4 p-4 shadow-xs sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] pb-3">
             <div>
               <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                 Buddy Gear Shop
               </h2>
-              <p className="text-xs text-[var(--cb-text-muted)]">
+              <p className="mt-0.5 text-[13px] text-[var(--cb-text-muted)] dark:text-slate-300">
                 Unlock accessories with Career Coins earned from quests — zero real money, ever!
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 font-game text-xs font-bold text-amber-700 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-500/15 px-3 py-1 font-game text-xs font-bold text-amber-800 dark:text-amber-200">
               <Coins className="h-3.5 w-3.5" />
               {coins} Career Coins
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {COMPANION_COSMETICS.map((item) => {
               const isUnlocked = unlockedCosmetics.includes(item.id);
               const isEquipped = equippedCosmetic === item.id;
@@ -997,36 +1009,36 @@ export const CharacterHubView: React.FC = () => {
                   key={item.id}
                   className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
                     isEquipped
-                      ? 'border-teal-500 bg-teal-500/10 shadow-xs'
-                      : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)]'
+                      ? 'border-teal-500 bg-teal-500/12 shadow-xs dark:bg-teal-500/15'
+                      : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] dark:border-slate-700/80 dark:bg-slate-800/65'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold text-[var(--cb-text)]">
+                      <span className="font-display text-[15px] font-bold text-[var(--cb-text)]">
                         {item.name}
                       </span>
                       <span
-                        className="h-3.5 w-3.5 rounded-full ring-2 ring-white/40"
+                        className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/50"
                         style={{ backgroundColor: item.accent }}
                       />
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--cb-text-muted)]">
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-200">
                       {item.description}
                     </p>
                   </div>
 
                   <div className="mt-4">
                     {isEquipped ? (
-                      <span className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-teal-500/20 font-game text-xs font-bold text-teal-700 dark:text-teal-300">
-                        <Check className="h-3.5 w-3.5" />
+                      <span className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-teal-400/40 bg-teal-500/20 font-game text-[13px] font-bold text-teal-700 dark:text-teal-200">
+                        <Check className="h-4 w-4" />
                         Equipped on Owl
                       </span>
                     ) : isUnlocked ? (
                       <button
                         type="button"
                         onClick={() => equipCosmetic(item.id)}
-                        className="min-h-[38px] w-full rounded-xl border border-teal-500/50 bg-teal-500/10 font-game text-xs font-bold text-teal-700 transition hover:bg-teal-500/20 dark:text-teal-300"
+                        className="min-h-[42px] w-full rounded-xl border border-teal-500/60 bg-teal-500/15 font-game text-[13px] font-bold text-teal-700 transition hover:bg-teal-500/25 dark:text-teal-200"
                       >
                         Equip Now
                       </button>
@@ -1035,10 +1047,10 @@ export const CharacterHubView: React.FC = () => {
                         type="button"
                         disabled={!canAfford}
                         onClick={() => purchaseCosmetic(item.id)}
-                        className={`min-h-[38px] w-full rounded-xl font-game text-xs font-bold transition ${
+                        className={`min-h-[42px] w-full rounded-xl font-game text-[13px] font-bold transition ${
                           canAfford
                             ? 'bg-amber-500 text-slate-950 shadow-xs hover:bg-amber-400'
-                            : 'cursor-not-allowed bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)] opacity-75'
+                            : 'cursor-not-allowed border border-[var(--cb-border)] bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)] dark:border-slate-600/80 dark:bg-slate-700/70 dark:text-slate-200'
                         }`}
                       >
                         {canAfford
@@ -1059,11 +1071,11 @@ export const CharacterHubView: React.FC = () => {
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Live ATK / DEF / INT / DEX */}
-            <section className="hud-panel p-5 shadow-xs sm:p-6">
+            <section className="hud-panel p-4 shadow-xs sm:p-6">
               <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                 Live Player Stats
               </h2>
-              <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
+              <p className="mt-1 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-300">
                 {effective.summaryCopy}
               </p>
 
@@ -1072,24 +1084,24 @@ export const CharacterHubView: React.FC = () => {
                   const Icon = STAT_ICONS[st.key];
                   return (
                     <div key={st.key} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs font-semibold">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold">
                         <span className="flex items-center gap-2 text-[var(--cb-text)]">
                           <Icon className="h-4 w-4 text-teal-600 dark:text-teal-300" />
                           {st.label}
                         </span>
                         <span className="flex items-center gap-2 font-game font-bold">
-                          <span className="text-[10px] font-medium text-[var(--cb-text-muted)]">
+                          <span className="text-xs font-medium text-[var(--cb-text-muted)] dark:text-slate-300">
                             Base {st.baseValue}
                           </span>
-                          <span className="text-teal-700 dark:text-teal-300">
+                          <span className="text-teal-700 dark:text-teal-200">
                             {st.effectiveValue}/100
                           </span>
                           {st.delta !== 0 && (
                             <span
-                              className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+                              className={`rounded-md px-2 py-0.5 text-xs ${
                                 st.delta > 0
-                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                  ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-200'
+                                  : 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
                               }`}
                             >
                               {st.delta > 0 ? `+${st.delta}` : st.delta}
@@ -1119,12 +1131,12 @@ export const CharacterHubView: React.FC = () => {
             </section>
 
             {/* Focus Hearts + Active Buffs & Debuffs */}
-            <section className="hud-panel space-y-5 p-5 shadow-xs sm:p-6">
+            <section className="hud-panel space-y-5 p-4 shadow-xs sm:p-6">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                   Focus Hearts &amp; Status Effects
                 </h2>
-                <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
+                <p className="mt-1 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-300">
                   Hearts gently recharge over time — taking breaks helps you learn stronger!
                 </p>
               </div>
@@ -1132,29 +1144,29 @@ export const CharacterHubView: React.FC = () => {
               <FocusHeartsBadge variant="bar" />
 
               <div className="space-y-2.5">
-                <p className="font-game text-xs font-bold uppercase tracking-wider text-[var(--cb-text-muted)]">
+                <p className="font-game text-xs font-bold uppercase tracking-wider text-[var(--cb-text-muted)] dark:text-slate-300">
                   Active Buffs &amp; Tips
                 </p>
                 {effective.allEffects.length === 0 ? (
-                  <p className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 text-xs text-[var(--cb-text-muted)]">
+                  <p className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:border-slate-700/80 dark:bg-slate-800/65 dark:text-slate-200">
                     All steady! Complete a lesson with 100% accuracy or check in on your mood to activate bonus buffs.
                   </p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {effective.allEffects.map((fx) => (
                       <div
                         key={fx.id}
-                        className={`rounded-xl border p-3 text-xs ${
+                        className={`rounded-xl border p-3.5 text-[13px] ${
                           fx.tone === 'buff'
-                            ? 'border-emerald-400/45 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
-                            : 'border-amber-400/50 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                            ? 'border-emerald-400/45 bg-emerald-500/12 text-emerald-900 dark:text-emerald-100'
+                            : 'border-amber-400/50 bg-amber-500/12 text-amber-900 dark:text-amber-100'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 font-bold">
                           <span>{fx.label}</span>
-                          <span className="font-game text-[11px]">{fx.statTag}</span>
+                          <span className="font-game text-xs">{fx.statTag}</span>
                         </div>
-                        <p className="mt-1 opacity-90">{fx.description}</p>
+                        <p className="mt-1 leading-relaxed opacity-95">{fx.description}</p>
                       </div>
                     ))}
                   </div>
@@ -1205,14 +1217,14 @@ export const CharacterHubView: React.FC = () => {
                   key={card.label}
                   className="hud-panel p-4 shadow-xs"
                 >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cb-text-muted)]">
-                    <Icon className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cb-text-muted)] dark:text-slate-300">
+                    <Icon className="h-4 w-4 text-teal-600 dark:text-teal-300" />
                     <span>{card.label}</span>
                   </div>
                   <p className="mt-1.5 font-game text-xl font-bold text-[var(--cb-text)]">
                     {card.value}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--cb-text-muted)]">
+                  <p className="mt-0.5 text-xs text-[var(--cb-text-muted)] dark:text-slate-300">
                     {card.sub}
                   </p>
                 </div>
@@ -1229,7 +1241,7 @@ export const CharacterHubView: React.FC = () => {
               <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                 6-Stage Owl Growth Journey
               </h2>
-              <p className="text-xs text-[var(--cb-text-muted)]">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-300">
                 You&apos;re currently in Phase {owlPhase.num}: {owlPhase.name} ({owlPhase.levelRange}). Keep earning XP to evolve!
               </p>
             </div>
@@ -1250,27 +1262,27 @@ export const CharacterHubView: React.FC = () => {
           </section>
 
           {/* Earned Badges & Featured Showcase Trophy Selector */}
-          <section className="hud-panel space-y-4 p-5 shadow-xs sm:p-6">
+          <section className="hud-panel space-y-4 p-4 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] pb-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
                   Badges &amp; Showcase Trophy
                 </h2>
-                <p className="text-xs text-[var(--cb-text-muted)]">
+                <p className="mt-0.5 text-[13px] text-[var(--cb-text-muted)] dark:text-slate-300">
                   Tap any unlocked badge to pin it to your Character Hub banner.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveSection('graduation')}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:border-teal-400 dark:text-teal-300"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-1.5 text-xs font-bold text-teal-700 transition hover:border-teal-400 dark:border-slate-700 dark:bg-slate-800/70 dark:text-teal-200"
               >
-                <Award className="h-3.5 w-3.5" />
+                <Award className="h-4 w-4" />
                 Open Trophy Case →
               </button>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {ecr.graduation.achievements.map((ach) => {
                 const isPinned = featuredAchievement?.id === ach.id && ach.unlocked;
                 return (
@@ -1281,18 +1293,18 @@ export const CharacterHubView: React.FC = () => {
                     onClick={() => setFeaturedAchievement(ach.id)}
                     className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
                       isPinned
-                        ? 'border-amber-400 bg-amber-500/10 shadow-xs'
+                        ? 'border-amber-400 bg-amber-500/12 shadow-xs dark:bg-amber-500/15'
                         : ach.unlocked
-                        ? 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-amber-400'
-                        : 'cursor-not-allowed border-[var(--cb-border)] bg-[var(--cb-surface-alt)] opacity-60'
+                        ? 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-amber-400 dark:border-slate-700/80 dark:bg-slate-800/65'
+                        : 'cursor-not-allowed border-[var(--cb-border)] bg-[var(--cb-surface-alt)] opacity-90 dark:border-slate-700/70 dark:bg-slate-800/45'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                           ach.unlocked
                             ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
-                            : 'bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)]'
+                            : 'bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)] dark:bg-slate-700/80 dark:text-slate-300'
                         }`}
                       >
                         {ach.unlocked ? (
@@ -1302,23 +1314,23 @@ export const CharacterHubView: React.FC = () => {
                         )}
                       </span>
                       {isPinned ? (
-                        <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-game text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        <span className="rounded-full border border-amber-400/40 bg-amber-500/20 px-2.5 py-0.5 font-game text-xs font-bold text-amber-800 dark:text-amber-200">
                           Pinned
                         </span>
                       ) : ach.unlocked ? (
-                        <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-300">
+                        <span className="text-xs font-semibold text-teal-700 dark:text-teal-200">
                           Pin trophy
                         </span>
                       ) : (
-                        <span className="text-[10px] font-semibold text-[var(--cb-text-muted)]">
+                        <span className="text-xs font-semibold text-[var(--cb-text-muted)] dark:text-slate-300">
                           Locked
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-2.5 font-display text-sm font-bold text-[var(--cb-text)]">
+                    <h3 className="mt-2.5 font-display text-[15px] font-bold text-[var(--cb-text)]">
                       {ach.title}
                     </h3>
-                    <p className="mt-1 text-xs text-[var(--cb-text-muted)]">
+                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--cb-text-muted)] dark:text-slate-200">
                       {ach.description}
                     </p>
                   </button>

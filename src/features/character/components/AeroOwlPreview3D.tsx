@@ -308,7 +308,7 @@ const AeroOwl2DFallback: React.FC<{
         )}
       </svg>
 
-      <span className="absolute bottom-2.5 left-3 rounded-full bg-black/35 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+      <span className="absolute bottom-2.5 left-3 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
         2D Preview · {pose === 'hover' ? 'Hovering' : pose === 'glide' ? 'Gliding' : 'Perched'}
       </span>
     </div>
