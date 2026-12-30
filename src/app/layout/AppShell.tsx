@@ -1,13 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useMockStore } from '../../shared/store/mockStore';
+import { usePwa } from '../../shared/pwa';
 import { computeStageUnlocks } from '../../shared/game/progressionEngine';
 import { LockedZoneGate } from '../../shared/components/LockedZoneGate';
 import type { ECRStageId } from '../../shared/types/ecr';
 import { buildAppPath, parseAppPath } from '../router';
 import { TopHeader } from './TopHeader';
 import { SidebarNav } from './SidebarNav';
-import { HomePage } from '../../features/home';
+import { NecklaceBeadsNav } from './NecklaceBeadsNav';
+import { PwaCaseloadBar } from './PwaCaseloadBar';
+import { HomePage, PwaLoginView } from '../../features/home';
 import { OverviewView } from '../../features/overview';
 import { DiscoveryView } from '../../features/discovery';
 import { DiagnosisView } from '../../features/diagnosis';
@@ -45,22 +48,23 @@ export const AppShell: React.FC = () => {
   const [sidebarActivityTick, setSidebarActivityTick] = useState(0);
   const [routeReady, setRouteReady] = useState(false);
 
+  const { isPwaMode } = usePwa();
   const autoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
   const unlocks = computeStageUnlocks(ecr, rewards, role);
 
   useEffect(() => {
-    if (!desktopSidebarOpen || autoCloseMinutes <= 0 || tourActive) return;
+    if (isPwaMode || !desktopSidebarOpen || autoCloseMinutes <= 0 || tourActive) return;
     const timerId = window.setTimeout(() => {
       setDesktopSidebarOpen(false);
     }, autoCloseMinutes * 60_000);
     return () => window.clearTimeout(timerId);
-  }, [desktopSidebarOpen, autoCloseMinutes, sidebarActivityTick, tourActive]);
+  }, [isPwaMode, desktopSidebarOpen, autoCloseMinutes, sidebarActivityTick, tourActive]);
 
   useEffect(() => {
-    if (tourActive) {
+    if (tourActive || isPwaMode) {
       setMobileNavOpen(false);
     }
-  }, [tourActive]);
+  }, [tourActive, isPwaMode]);
 
   const bumpSidebarActivity = () => {
     if (desktopSidebarOpen && autoCloseMinutes > 0) {
@@ -92,12 +96,19 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('popstate', onPop);
   }, [setRole, setActiveSection]);
 
-  // Keep browser URL synced with active role + section (preserving Back/Forward history)
+  // Keep browser URL synced with active role + section (preserving Back/Forward history).
+  // In PWA mode, leaving the login landing page ('/') replaces history so Android Back
+  // does not unexpectedly return signed-in users to PwaLoginView.
   useEffect(() => {
     if (!routeReady) return;
     const targetPath = buildAppPath(role, activeSection);
     if (window.location.pathname !== targetPath) {
-      if (navigatingFromPopstate.current) {
+      const leavingPwaLogin =
+        isPwaMode &&
+        window.location.pathname === '/' &&
+        activeSection !== 'home' &&
+        authSession.isAuthenticated;
+      if (navigatingFromPopstate.current || leavingPwaLogin) {
         navigatingFromPopstate.current = false;
         window.history.replaceState(null, '', targetPath);
       } else {
@@ -106,11 +117,11 @@ export const AppShell: React.FC = () => {
     } else {
       navigatingFromPopstate.current = false;
     }
-  }, [role, activeSection, routeReady]);
+  }, [role, activeSection, routeReady, isPwaMode, authSession.isAuthenticated]);
 
-  // Auth Guard: unauthenticated deep-links land cleanly on Home / Character Creation
+  // Auth Guard: unauthenticated or root '/' lands on PwaLoginView (in PWA) or HomePage (web)
   if (activeSection === 'home' || !authSession.isAuthenticated) {
-    return <HomePage />;
+    return isPwaMode ? <PwaLoginView /> : <HomePage />;
   }
 
   const renderLockedZoneGate = (stageId: ECRStageId) => {
@@ -172,51 +183,55 @@ export const AppShell: React.FC = () => {
     <div
       className={`${
         isDoctor ? '' : 'hud-grid-bg '
-      }min-h-screen bg-[var(--cb-bg)] text-[var(--cb-text)]`}
+      }cb-page-root min-h-[100dvh] overflow-x-clip bg-[var(--cb-bg)] text-[var(--cb-text)]`}
     >
       <TopHeader
         mobileNavOpen={mobileNavOpen}
         onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
       />
 
-      <div className="flex w-full">
-        {/* Collapsible Desktop Sidebar (Full ↔ Compact Icon Rail) */}
-        <div
-          onMouseEnter={bumpSidebarActivity}
-          onClick={bumpSidebarActivity}
-          onFocusCapture={bumpSidebarActivity}
-          className={`no-print relative hidden shrink-0 border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] transition-[width] duration-300 ease-in-out lg:block ${
-            desktopSidebarOpen ? 'w-72' : 'w-[76px]'
-          }`}
-        >
-          <div className="sticky top-[68px] flex h-[calc(100vh-68px)] flex-col">
-            {/* Half-Circle Edge Pull Tab */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setDesktopSidebarOpen((prev) => !prev);
-              }}
-              aria-label={desktopSidebarOpen ? 'Collapse sidebar to icons' : 'Expand sidebar'}
-              aria-expanded={desktopSidebarOpen}
-              title={desktopSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-              className="absolute -right-[22px] top-6 z-20 flex h-11 w-[22px] items-center justify-center rounded-r-full border border-l-0 border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text-muted)] shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-500/20 dark:hover:text-teal-300"
-            >
-              {desktopSidebarOpen ? (
-                <ChevronLeft className="h-3.5 w-3.5 -ml-0.5" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 -ml-0.5" />
-              )}
-            </button>
+      {isPwaMode && <PwaCaseloadBar />}
 
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-              <SidebarNav collapsed={!desktopSidebarOpen} />
+      <div className="flex w-full">
+        {/* Collapsible Desktop Sidebar (Omitted in Mobile PWA mode) */}
+        {!isPwaMode && (
+          <div
+            onMouseEnter={bumpSidebarActivity}
+            onClick={bumpSidebarActivity}
+            onFocusCapture={bumpSidebarActivity}
+            className={`no-print relative hidden shrink-0 border-r border-[var(--cb-border)] bg-[var(--cb-surface-alt)] transition-[width] duration-300 ease-in-out lg:block ${
+              desktopSidebarOpen ? 'w-72' : 'w-[76px]'
+            }`}
+          >
+            <div className="sticky top-[68px] flex h-[calc(100dvh-68px)] flex-col">
+              {/* Half-Circle Edge Pull Tab */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDesktopSidebarOpen((prev) => !prev);
+                }}
+                aria-label={desktopSidebarOpen ? 'Collapse sidebar to icons' : 'Expand sidebar'}
+                aria-expanded={desktopSidebarOpen}
+                title={desktopSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+                className="absolute -right-[22px] top-6 z-20 flex h-11 w-[22px] items-center justify-center rounded-r-full border border-l-0 border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text-muted)] shadow-sm transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:hover:bg-teal-500/20 dark:hover:text-teal-300"
+              >
+                {desktopSidebarOpen ? (
+                  <ChevronLeft className="h-3.5 w-3.5 -ml-0.5" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 -ml-0.5" />
+                )}
+              </button>
+
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                <SidebarNav collapsed={!desktopSidebarOpen} />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Mobile Drawer */}
-        {mobileNavOpen && (
+        {/* Mobile Drawer (Omitted in Mobile PWA mode) */}
+        {!isPwaMode && mobileNavOpen && (
           <div className="no-print fixed inset-0 z-40 flex lg:hidden">
             <button
               type="button"
@@ -258,12 +273,21 @@ export const AppShell: React.FC = () => {
         )}
 
         {/* Main Content Canvas */}
-        <main className="min-w-0 flex-1 px-4 pt-5 pb-24 transition-all duration-300 sm:px-6 sm:pb-28 lg:px-8 xl:px-10">
+        <main
+          className={`min-w-0 flex-1 px-3.5 pt-4 transition-all duration-300 sm:px-6 sm:pt-5 lg:px-8 xl:px-10 ${
+            isPwaMode
+              ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
+              : 'pb-24 sm:pb-28'
+          }`}
+        >
           <div className="mx-auto w-full max-w-[1680px]">
             {renderSection()}
           </div>
         </main>
       </div>
+
+      {/* Floating Necklace Beads Bottom Navigation (PWA mode) */}
+      {isPwaMode && <NecklaceBeadsNav />}
     </div>
   );
 };

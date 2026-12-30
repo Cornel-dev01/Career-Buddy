@@ -407,14 +407,14 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                   e.preventDefault();
                   addHobby(hobbyInput);
                 }}
-                className="flex min-w-[240px] flex-1 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5 focus-within:border-teal-600"
+                className="flex min-w-0 basis-full items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 focus-within:border-teal-600 sm:min-w-[240px] sm:basis-0 sm:flex-1 sm:px-4"
               >
                 <input
                   type="text"
                   value={hobbyInput}
                   onChange={(e) => setHobbyInput(e.target.value)}
                   placeholder="Type anything you love doing..."
-                  className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none"
+                  className="min-w-0 w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none"
                 />
                 <button
                   type="submit"
@@ -449,28 +449,30 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex min-w-[240px] flex-1 flex-wrap items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-1.5">
+              <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 rounded-2xl border border-slate-300 bg-white px-3.5 py-2 sm:min-w-[240px] sm:basis-0 sm:flex-1 sm:rounded-full sm:px-4 sm:py-1.5">
                 <input
                   type="text"
                   value={subjectInput}
                   onChange={(e) => setSubjectInput(e.target.value)}
                   placeholder="Type any school subject..."
-                  className="min-w-[140px] flex-1 bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none"
+                  className="min-w-0 basis-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none min-[420px]:basis-0 min-[420px]:flex-1"
                 />
-                <button
-                  type="button"
-                  onClick={() => addSubject(subjectInput, 'love')}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  <ThumbsUp className="h-3 w-3" /> Love
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addSubject(subjectInput, 'drain')}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-amber-700"
-                >
-                  <ThumbsDown className="h-3 w-3" /> Drain
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => addSubject(subjectInput, 'love')}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    <ThumbsUp className="h-3 w-3" /> Love
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addSubject(subjectInput, 'drain')}
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-amber-700"
+                  >
+                    <ThumbsDown className="h-3 w-3" /> Drain
+                  </button>
+                </div>
               </div>
 
               <VoiceNoteButton
@@ -627,14 +629,14 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 value={creatorName}
                 onChange={(e) => setCreatorName(e.target.value)}
                 placeholder="Name of someone who inspires you..."
-                className="min-w-[160px] flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+                className="min-w-0 basis-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 sm:min-w-[160px] sm:basis-0 sm:flex-1"
               />
               <input
                 type="text"
                 value={creatorWhy}
                 onChange={(e) => setCreatorWhy(e.target.value)}
                 placeholder="Why do they inspire you?"
-                className="min-w-[180px] flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+                className="min-w-0 basis-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 sm:min-w-[180px] sm:basis-0 sm:flex-1"
               />
               <button
                 type="button"
@@ -654,12 +656,12 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         )}
 
         {/* Footer Navigation */}
-        <div className="mt-4 flex items-center justify-between border-t border-slate-200/80 pt-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3">
           <button
             type="button"
             disabled={checkpoint === 1}
             onClick={() => goToCheckpoint((checkpoint - 1) as CheckpointId)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 font-game text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 font-game text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 sm:px-4"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back
@@ -669,11 +671,11 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
             <button
               type="button"
               onClick={() => goToCheckpoint((checkpoint + 1) as CheckpointId)}
-              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-700 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-800"
+              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-700 px-3.5 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-800 sm:px-5 sm:text-xs"
             >
-              <span className="inline-flex skew-x-12 items-center gap-2">
+              <span className="inline-flex skew-x-12 items-center gap-1.5 sm:gap-2">
                 Next Checkpoint
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </span>
             </button>
           ) : (
@@ -691,11 +693,11 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 soundEngine.levelUp(rewards.soundEnabled ?? true);
                 setIsFinishing(true);
               }}
-              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-600 px-5 py-2 font-game text-xs font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-600 px-3.5 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-700 disabled:opacity-60 sm:px-5 sm:text-xs"
             >
-              <span className="inline-flex skew-x-12 items-center gap-2">
+              <span className="inline-flex skew-x-12 items-center gap-1.5 sm:gap-2">
                 {isFinishing ? 'Launching Finale...' : 'Finish & Headspace Check'}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </span>
             </button>
           )}

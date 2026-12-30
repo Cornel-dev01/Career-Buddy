@@ -4,6 +4,7 @@ import { BootPreloader } from '../shared/components/BootPreloader/BootPreloader'
 import { RegistrationLoader } from '../shared/components/RegistrationLoader/RegistrationLoader';
 import { ThemeSync } from '../shared/theme/ThemeSync';
 import { FallingEffectsOverlay } from '../shared/components/FallingEffectsOverlay';
+import { PwaInstallPrompt, PwaProvider } from '../shared/pwa';
 import { StudentAiChatWidget } from '../features/assistant';
 import { OnboardingTourOverlay } from '../features/onboarding';
 import { OwlIntroOrchestrator } from '../features/intro';
@@ -33,11 +34,12 @@ export function App() {
   }, [syncHeartRegen]);
 
   return (
-    <>
+    <PwaProvider>
       <ThemeSync />
       <FallingEffectsOverlay />
       <AppShell />
       <StudentAiChatWidget />
+      <PwaInstallPrompt bootDone={bootDone} />
       <OnboardingTourOverlay bootDone={bootDone} />
       <BootPreloader onComplete={handleBootComplete} />
       <OwlIntroOrchestrator />
@@ -49,7 +51,7 @@ export function App() {
           onComplete={finishSwitchTo3D}
         />
       )}
-    </>
+    </PwaProvider>
   );
 }
 

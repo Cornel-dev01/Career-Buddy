@@ -291,10 +291,10 @@ export const LearnerDiagnosisView: React.FC = () => {
             aria-modal="true"
             aria-label={`${activeDrawerReport.title} career quest card`}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-xl flex-col border-l border-teal-500/25 bg-white shadow-2xl"
+            className="cb-glass-chrome flex h-full w-full max-w-xl flex-col border-l border-teal-500/25 bg-white shadow-2xl"
           >
             {/* Gamified Drawer Header */}
-            <div className="border-b border-slate-200 bg-slate-50/90 px-6 py-5">
+            <div className="border-b border-slate-200 bg-slate-50/90 px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -324,48 +324,48 @@ export const LearnerDiagnosisView: React.FC = () => {
               </div>
 
               {/* 3-Tab Progressive Disclosure Bar */}
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => setDrawerTab('quest')}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-game text-xs font-bold transition ${
+                  className={`inline-flex min-w-0 items-center justify-center gap-1 rounded-xl px-2 py-2 font-game text-[11px] font-bold transition sm:gap-1.5 sm:px-3 sm:text-xs ${
                     drawerTab === 'quest'
                       ? 'bg-teal-600 text-white shadow'
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400'
                   }`}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Quest &amp; Tasks</span>
+                  <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span className="truncate">Quests</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDrawerTab('subjects')}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-game text-xs font-bold transition ${
+                  className={`inline-flex min-w-0 items-center justify-center gap-1 rounded-xl px-2 py-2 font-game text-[11px] font-bold transition sm:gap-1.5 sm:px-3 sm:text-xs ${
                     drawerTab === 'subjects'
                       ? 'bg-teal-600 text-white shadow'
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400'
                   }`}
                 >
-                  <Zap className="h-3.5 w-3.5" />
-                  <span>Power-Ups</span>
+                  <Zap className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span className="truncate">Power-Ups</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDrawerTab('future')}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-game text-xs font-bold transition ${
+                  className={`inline-flex min-w-0 items-center justify-center gap-1 rounded-xl px-2 py-2 font-game text-[11px] font-bold transition sm:gap-1.5 sm:px-3 sm:text-xs ${
                     drawerTab === 'future'
                       ? 'bg-teal-600 text-white shadow'
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400'
                   }`}
                 >
-                  <TrendingUp className="h-3.5 w-3.5" />
-                  <span>Future &amp; Pay</span>
+                  <TrendingUp className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span className="truncate">Future</span>
                 </button>
               </div>
             </div>
 
             {/* Drawer Scrollable Body (Only 1 Focused Tab at a Time) */}
-            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               {drawerTab === 'quest' && (
                 <>
                   {/* Bite-sized Day in the Life */}
@@ -618,7 +618,7 @@ export const LearnerDiagnosisView: React.FC = () => {
             </div>
 
             {/* Simplified Sticky Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 bg-slate-50 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-6 sm:py-4">
               <button
                 type="button"
                 onClick={() => toggleCareerSelectedPath(activeDrawerReport.id)}

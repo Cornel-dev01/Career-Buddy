@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import { useMockStore } from '../../../shared/store/mockStore';
+import { usePwa } from '../../../shared/pwa';
 import { NavSectionId } from '../../../shared/types/ecr';
 import {
   ChatMessage,
@@ -10,11 +11,12 @@ import {
   getQuickPromptsForSection,
 } from '../studentAssistantEngine';
 
-const AI_ICON_SRC = '/logo/Gemini_Generated_Image.png';
+const AI_ICON_SRC = '/logo/dr-whos-who-avatar.png';
 
 export const StudentAiChatWidget: React.FC = () => {
   const { role, ecr, rewards, activeSection, authSession, tourActive, introStage, setActiveSection } =
     useMockStore();
+  const { isPwaMode, installPromptVisible } = usePwa();
 
   // AppShell renders HomePage whenever unauthenticated, so keep Dr Who's-Who aligned with home.
   const effectiveSection: NavSectionId = !authSession.isAuthenticated ? 'home' : activeSection;
@@ -89,8 +91,14 @@ export const StudentAiChatWidget: React.FC = () => {
     };
   }, [isOpen]);
 
-  // Strictly hide in Career Doctor clinical view or during full-screen owl intro
-  if (role !== 'learner' || introStage !== null) {
+  // Strictly hide in Career Doctor clinical view, during full-screen owl intro,
+  // on the mobile PWA login landing screen, or while the mobile install sheet is open.
+  if (
+    role !== 'learner' ||
+    introStage !== null ||
+    (isPwaMode && (!authSession.isAuthenticated || activeSection === 'home')) ||
+    (installPromptVisible && !isOpen)
+  ) {
     return null;
   }
 
@@ -145,14 +153,22 @@ export const StudentAiChatWidget: React.FC = () => {
   return (
     <div
       ref={widgetContainerRef}
-      className="no-print pointer-events-none fixed bottom-3 right-3 z-40 flex flex-col items-end sm:bottom-5 sm:right-5"
+      className={`no-print pointer-events-none fixed right-3 z-40 flex flex-col items-end sm:right-5 ${
+        isPwaMode
+          ? 'bottom-[calc(6.75rem+env(safe-area-inset-bottom))]'
+          : 'bottom-3 sm:bottom-5'
+      }`}
     >
       {/* Compact Theme-Synced Student Chat Popover */}
       {isOpen && (
         <section
           role="dialog"
           aria-label="Dr Who's-Who AI student assistant"
-          className="pointer-events-auto mb-3 flex h-[min(520px,calc(100dvh-5.5rem))] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-2xl transition-all sm:w-[385px]"
+          className={`cb-glass-chrome pointer-events-auto mb-3 flex w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-2xl transition-all sm:w-[385px] ${
+            isPwaMode
+              ? 'h-[min(450px,calc(100dvh-11.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))]'
+              : 'h-[min(520px,calc(100dvh-5.5rem))]'
+          }`}
         >
           {/* Header */}
           <header className="flex shrink-0 items-center justify-between gap-1.5 border-b border-[var(--cb-border)] bg-gradient-to-r from-teal-600 to-cyan-600 px-3 py-2.5 text-white sm:gap-2 sm:px-4 sm:py-3">
@@ -294,7 +310,7 @@ export const StudentAiChatWidget: React.FC = () => {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Dr Who's-Who anything..."
               aria-label="Ask Dr Who's-Who a question"
-              className="min-w-0 flex-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none sm:text-sm dark:text-white dark:placeholder:text-slate-400"
+              className="min-w-0 flex-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none sm:text-sm dark:text-white dark:placeholder:text-slate-400"
             />
             <button
               type="submit"

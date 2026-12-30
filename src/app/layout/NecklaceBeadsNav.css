@@ -1,0 +1,459 @@
+/* ==========================================================================
+   Mobile ChainNav Bottom Navigation Styling
+   Dynamically adapts to Light palettes, Transparent frosted glass mode,
+   and Dark / Halloween jewel modes with guaranteed text & icon contrast.
+   ========================================================================== */
+.cn {
+  --cn-size: 40px;
+  --cn-tail: 18px;
+
+  /* Default: Light Themes (Classic, Rose, Forest, Sunset, Aurora, Ocean) */
+  --cn-bridge-idle: color-mix(in srgb, var(--cb-border) 74%, var(--cb-text-muted));
+  --cn-bridge-fill: var(--cb-primary);
+  --cn-bridge-highlight: rgba(255, 255, 255, 0.85);
+  --cn-icon-idle: var(--cb-text);
+  --cn-icon-active: #ffffff;
+  --cn-icon-locked: color-mix(in srgb, var(--cb-text-muted) 88%, transparent);
+  --cn-label-idle: color-mix(in srgb, var(--cb-text) 82%, var(--cb-text-muted));
+  --cn-label-active: var(--cb-primary-text);
+  --cn-label-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  --cn-badge-ring: #ffffff;
+  --cn-ripple-color: var(--cb-primary);
+
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  max-width: 348px;
+  margin: 0 auto;
+  padding: 11px 6px 8px;
+  border-radius: 32px;
+  z-index: 35;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--cb-surface) 94%, #ffffff) 0%,
+    color-mix(in srgb, var(--cb-surface) 84%, var(--cb-primary-soft)) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid color-mix(in srgb, var(--cb-border) 88%, #ffffff);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -6px 14px color-mix(in srgb, var(--cb-primary) 10%, transparent),
+    0 12px 28px -8px rgba(15, 23, 42, 0.22);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cn--doctor {
+  --cn-size: 38px;
+  --cn-tail: 16px;
+  max-width: 408px;
+  padding: 10px 5px 8px;
+}
+
+@media (max-width: 359px) {
+  .cn {
+    --cn-size: 36px;
+    --cn-tail: 16px;
+    padding: 10px 4px 7px;
+  }
+  .cn--doctor {
+    --cn-size: 32px;
+    --cn-tail: 14px;
+    padding: 9px 4px 7px;
+  }
+}
+
+.cn-row {
+  position: relative;
+  display: flex;
+}
+
+.cn-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--cn-label-idle);
+  font: 600 10.5px var(--font-sans, system-ui, sans-serif);
+  text-shadow: var(--cn-label-shadow);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cn--doctor .cn-item {
+  font-size: 9.5px;
+  gap: 5px;
+}
+
+.cn-item[aria-current] {
+  color: var(--cn-label-active);
+  font-weight: 700;
+}
+
+/* Keep locked labels softly muted WITHOUT opacity on .cn-item so we never create
+   a stacking context that paints .cn-gem over .cn-icon when tapped. */
+.cn-item--locked:not([aria-current]) {
+  color: var(--cn-icon-locked);
+}
+
+.cn-item:focus-visible {
+  outline: 2px solid var(--cb-primary);
+  outline-offset: 2px;
+  border-radius: 16px;
+}
+
+.cn-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+  line-height: 1.15;
+}
+
+.cn-bead {
+  position: relative;
+  width: var(--cn-size);
+  height: var(--cn-size);
+  display: grid;
+  place-items: center;
+}
+
+.cn-bead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 50%;
+  transform: scale(var(--s));
+  background: radial-gradient(
+    circle at 30% 22%,
+    #ffffff 0%,
+    var(--cb-surface-alt) 52%,
+    color-mix(in srgb, var(--cb-border) 76%, var(--cb-surface-muted)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--cb-border) 82%, #ffffff);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -3px 6px color-mix(in srgb, var(--cb-primary) 16%, transparent),
+    0 3px 8px -2px rgba(15, 23, 42, 0.16);
+}
+
+.cn-icon {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  transform: scale(var(--s));
+}
+
+.cn-done {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  z-index: 5;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #10b981;
+  color: #ffffff;
+  border: 2px solid var(--cn-badge-ring);
+}
+
+.cn-lock {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  z-index: 5;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #475569;
+  color: #f8fafc;
+  border: 2px solid var(--cn-badge-ring);
+}
+
+.cn-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 5;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: #f59e0b;
+  color: #020617;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  border: 2px solid var(--cn-badge-ring);
+}
+
+.cn-link {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  height: var(--cn-size);
+  overflow: visible;
+  z-index: 1;
+  pointer-events: none;
+  fill: none;
+}
+
+.cn-link path {
+  vector-effect: non-scaling-stroke;
+}
+
+.cn-gem {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cn-size);
+  height: var(--cn-size);
+  border-radius: 50%;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 30% 22%,
+    color-mix(in srgb, #ffffff 55%, var(--cb-accent)) 0%,
+    var(--cb-primary) 42%,
+    var(--cb-primary-hover) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 3px rgba(255, 255, 255, 0.72),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.14),
+    0 0 0 3px color-mix(in srgb, var(--cb-primary) 26%, transparent),
+    0 6px 16px color-mix(in srgb, var(--cb-primary) 46%, transparent);
+}
+
+.cn-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--cn-ripple-color);
+  opacity: 0;
+  animation: cn-ripple 0.6s ease-out var(--t);
+}
+
+@keyframes cn-ripple {
+  from {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* ==========================================================================
+   Transparent Mode (Frosted Optical Glass Dock + Crystal Beads)
+   ========================================================================== */
+html[data-theme="liquid-glass"] .cn {
+  --cn-bridge-idle: rgba(147, 197, 253, 0.56);
+  --cn-bridge-fill: #0a84ff;
+  --cn-bridge-highlight: rgba(255, 255, 255, 0.94);
+  --cn-icon-idle: #0b1b34;
+  --cn-icon-active: #ffffff;
+  --cn-icon-locked: #4d678a;
+  --cn-label-idle: #0f2342;
+  --cn-label-active: #004b9e;
+  --cn-label-shadow: 0 1px 2px rgba(255, 255, 255, 0.88);
+  --cn-badge-ring: #ffffff;
+  --cn-ripple-color: #38bdf8;
+
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(235, 246, 255, 0.52) 55%,
+    rgba(216, 237, 255, 0.44) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(210%) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(210%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -8px 16px rgba(56, 189, 248, 0.16),
+    0 14px 32px -10px rgba(11, 40, 96, 0.24);
+}
+
+html[data-theme="liquid-glass"] .cn-bead::before {
+  background: radial-gradient(
+    circle at 30% 22%,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(228, 243, 255, 0.76) 52%,
+    rgba(186, 220, 255, 0.62) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -3px 6px rgba(56, 189, 248, 0.22),
+    0 4px 10px -3px rgba(11, 40, 96, 0.18);
+}
+
+html[data-theme="liquid-glass"] .cn-gem {
+  background: radial-gradient(
+    circle at 30% 22%,
+    #e0f2fe 0%,
+    #38bdf8 26%,
+    #0066d6 66%,
+    #004ca8 100%
+  );
+  box-shadow:
+    inset 0 1.5px 3px rgba(255, 255, 255, 0.86),
+    inset 0 -4px 8px rgba(0, 40, 100, 0.22),
+    0 0 0 3px rgba(56, 189, 248, 0.4),
+    0 6px 18px rgba(10, 132, 255, 0.48);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme="liquid-glass"] .cn {
+    background: rgba(247, 251, 255, 0.96);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="liquid-glass"] .cn {
+    background: rgba(247, 251, 255, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ==========================================================================
+   Dark Themes (Dark Midnight Cyan & Halloween Plum Pumpkin)
+   ========================================================================== */
+html.dark .cn {
+  --cn-bridge-idle: #4a6a92;
+  --cn-bridge-fill: #2dd4bf;
+  --cn-bridge-highlight: #ffffff66;
+  --cn-icon-idle: #e2eefb;
+  --cn-icon-active: #042f2e;
+  --cn-icon-locked: #8da4c2;
+  --cn-label-idle: #c5d4e6;
+  --cn-label-active: #5eead4;
+  --cn-label-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --cn-badge-ring: #0f1b31;
+  --cn-ripple-color: #99f6e4;
+
+  background: linear-gradient(
+    160deg,
+    #ffffff26,
+    #0f1b31a8 35%,
+    #0f1b31c4 70%,
+    #2dd4bf26
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid #ffffff30;
+  box-shadow:
+    inset 0 1px 1px #ffffff66,
+    inset 0 -8px 16px #2dd4bf1f,
+    0 12px 30px #000a;
+}
+
+html.dark .cn-bead::before {
+  background: radial-gradient(
+    circle at 32% 22%,
+    #7b95b8,
+    #263c5e 32%,
+    #132139 75%
+  );
+  border: 0;
+  box-shadow:
+    inset 0 1px 1px #ffffff80,
+    inset 0 -3px 6px #2dd4bf40,
+    0 2px 6px #0008;
+}
+
+html.dark .cn-gem {
+  background: radial-gradient(
+    circle at 32% 24%,
+    #ffffff,
+    #99f6e4 18%,
+    #2dd4bfd9 55%,
+    #0891b2e6
+  );
+  box-shadow:
+    inset 0 -4px 8px #ffffff80,
+    0 0 0 3px #5eead455,
+    0 0 18px #2dd4bf;
+}
+
+html.dark .cn-item:focus-visible {
+  outline-color: var(--cn-label-active);
+}
+
+/* Halloween Dark Variant: Deep Plum Glass + Glowing Pumpkin Liquid */
+html[data-theme="halloween"] .cn {
+  --cn-bridge-idle: #5d4585;
+  --cn-bridge-fill: #f97316;
+  --cn-bridge-highlight: rgba(253, 186, 116, 0.55);
+  --cn-icon-idle: #f3e8ff;
+  --cn-icon-active: #1c142b;
+  --cn-icon-locked: #9e8bbd;
+  --cn-label-idle: #d8c8f0;
+  --cn-label-active: #fdba74;
+  --cn-badge-ring: #1c142b;
+  --cn-ripple-color: #fdba74;
+
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(28, 20, 43, 0.82) 38%,
+    rgba(18, 13, 29, 0.90) 72%,
+    rgba(249, 115, 22, 0.22)
+  );
+  border: 1px solid rgba(192, 132, 252, 0.34);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -8px 16px rgba(249, 115, 22, 0.16),
+    0 12px 30px rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="halloween"] .cn-bead::before {
+  background: radial-gradient(
+    circle at 32% 22%,
+    #7e5ea8,
+    #352454 35%,
+    #1c142b 78%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(249, 115, 22, 0.3),
+    0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="halloween"] .cn-gem {
+  background: radial-gradient(
+    circle at 32% 24%,
+    #fff7ed,
+    #fed7aa 20%,
+    #f97316 58%,
+    #c2410c 100%
+  );
+  box-shadow:
+    inset 0 -4px 8px rgba(255, 255, 255, 0.65),
+    0 0 0 3px rgba(251, 146, 60, 0.4),
+    0 0 18px rgba(249, 115, 22, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-ripple {
+    animation: none !important;
+  }
+}

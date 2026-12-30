@@ -174,7 +174,7 @@ html.dark .cb-intro-overlay {
   max-width: 1200px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 24px 20px 32px;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -233,7 +233,7 @@ html.dark .cb-intro-overlay {
 @media (max-width: 639px) {
   .cb-picker-shell {
     justify-content: flex-start;
-    padding: 20px 14px 28px;
+    padding: max(20px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
     gap: 16px;
   }
 
@@ -406,7 +406,7 @@ html.dark .cb-intro-overlay {
   height: 100dvh;
   max-height: 100dvh;
   margin: 0 auto;
-  padding: 18px 24px 20px;
+  padding: max(18px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: center;

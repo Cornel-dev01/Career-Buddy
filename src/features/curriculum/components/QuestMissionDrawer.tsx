@@ -47,12 +47,13 @@ const PHASES: {
   id: QuestPhaseId;
   num: number;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'learn', num: 1, label: 'Briefing', icon: BookOpen },
-  { id: 'plan', num: 2, label: 'Blueprint', icon: Compass },
-  { id: 'practice', num: 3, label: 'Practice', icon: FlaskConical },
-  { id: 'diy', num: 4, label: 'DIY Turn-In', icon: Wrench },
+  { id: 'learn', num: 1, label: 'Briefing', shortLabel: 'Briefing', icon: BookOpen },
+  { id: 'plan', num: 2, label: 'Blueprint', shortLabel: 'Blueprint', icon: Compass },
+  { id: 'practice', num: 3, label: 'Practice', shortLabel: 'Practice', icon: FlaskConical },
+  { id: 'diy', num: 4, label: 'DIY Turn-In', shortLabel: 'DIY', icon: Wrench },
 ];
 
 export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
@@ -342,16 +343,18 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/55 p-2 backdrop-blur-xs sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Quest Mission: ${mission.islandName}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text)] shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Quest Mission: ${mission.islandName}`}
+        className="cb-glass-chrome flex h-full max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text)] shadow-2xl"
+      >
         {/* Top Mission Header */}
-        <header className="shrink-0 border-b border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-5 py-4">
+        <header className="shrink-0 border-b border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
@@ -393,7 +396,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
           {!justFinishedMission && (
             <nav
               aria-label="Mission steps"
-              className="mt-3.5 grid grid-cols-4 gap-1.5"
+              className="mt-3.5 grid grid-cols-4 gap-1 sm:gap-1.5"
             >
               {PHASES.map((p) => {
                 const Icon = p.icon;
@@ -405,8 +408,10 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                     key={p.id}
                     type="button"
                     disabled={!unlocked}
+                    aria-label={`Step ${p.num}: ${p.label}`}
+                    aria-current={current ? 'step' : undefined}
                     onClick={() => unlocked && setActivePhase(p.id)}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 font-bold transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-xs ${
                       current
                         ? 'border-teal-500 bg-teal-600 text-white shadow-xs'
                         : done
@@ -414,12 +419,18 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
                         : 'border-[var(--cb-border)] bg-[var(--cb-surface)] text-[var(--cb-text-muted)] hover:border-teal-400'
                     }`}
                   >
-                    {done && !current ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                    ) : (
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span className="truncate">
+                    <span className="inline-flex items-center gap-1 text-[10px] leading-none sm:text-xs">
+                      {done && !current ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      <span className="sm:hidden">{p.num}</span>
+                    </span>
+                    <span className="whitespace-nowrap text-[10px] leading-tight tracking-tight sm:hidden">
+                      {p.shortLabel}
+                    </span>
+                    <span className="hidden truncate sm:inline">
                       {p.num} · {p.label}
                     </span>
                   </button>
@@ -430,7 +441,7 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
         </header>
 
         {/* Scrollable Mission Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5">
           {justFinishedMission ? (
             /* CELEBRATION SCREEN */
             <div className="flex flex-col items-center py-6 text-center">
@@ -893,8 +904,8 @@ export const QuestMissionDrawer: React.FC<QuestMissionDrawerProps> = ({
 
         {/* Bottom Single Obvious Primary Action Bar */}
         {!justFinishedMission && (
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-5 py-3.5">
-            <span className="text-[11px] text-[var(--cb-text-muted)]">
+          <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-5 sm:py-3.5">
+            <span className="min-w-0 text-[11px] leading-snug text-[var(--cb-text-muted)]">
               {activePhase === 'learn'
                 ? 'No timers · Read at your own pace'
                 : activePhase === 'plan'

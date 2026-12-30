@@ -9,11 +9,13 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Sparkles,
   Stethoscope,
   Sun,
   X,
 } from 'lucide-react';
 import { useMockStore } from '../../../shared/store/mockStore';
+import { usePwa } from '../../../shared/pwa';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import type {
   MentorSessionMode,
@@ -70,6 +72,7 @@ export const DoctorProfileView: React.FC = () => {
   const [savedNotice, setSavedNotice] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const { isPwaMode } = usePwa();
   const activeThemeId = appearance?.colorTheme ?? 'ocean';
   const activeTheme = getColorTheme(activeThemeId);
   const sidebarAutoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
@@ -116,7 +119,7 @@ export const DoctorProfileView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs sm:p-6">
+      <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-2xs sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-700 font-display text-lg font-bold text-white shadow-xs">
@@ -152,7 +155,7 @@ export const DoctorProfileView: React.FC = () => {
         {/* Left: Mentor Identity & Availability */}
         <form
           onSubmit={handleSave}
-          className="space-y-5 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs sm:p-6 lg:col-span-7"
+          className="min-w-0 space-y-5 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-2xs sm:p-6 lg:col-span-7"
         >
           <div className="border-b border-[var(--cb-border)] pb-3.5">
             <h2 className="font-display text-base font-bold text-[var(--cb-text)]">
@@ -342,7 +345,7 @@ export const DoctorProfileView: React.FC = () => {
         </form>
 
         {/* Right: Color Theme & Workspace Preferences */}
-        <section className="space-y-5 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-2xs sm:p-6 lg:col-span-5">
+        <section className="min-w-0 space-y-5 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-2xs sm:p-6 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cb-border)] pb-3.5">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
@@ -369,6 +372,49 @@ export const DoctorProfileView: React.FC = () => {
           <div className="grid grid-cols-2 gap-2.5">
             {COLOR_THEMES.map((theme) => {
               const isSelected = theme.id === activeThemeId;
+              const isGlass = theme.id === 'liquid-glass';
+              if (isGlass) {
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setColorTheme(theme.id)}
+                    aria-pressed={isSelected}
+                    className={`cb-glass-card col-span-full flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
+                      isSelected
+                        ? 'border-teal-600 bg-teal-50/80 ring-1 ring-teal-500/30 dark:border-teal-400 dark:bg-teal-500/15'
+                        : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] hover:border-teal-400'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/85 shadow-2xs"
+                        style={{
+                          background:
+                            'radial-gradient(circle at 28% 22%, #ffffff 0%, #7dd3fc 48%, #0066d6 100%)',
+                        }}
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-white" />
+                      </span>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-display text-xs font-bold text-[var(--cb-text)]">
+                            {theme.name}
+                          </p>
+                          {theme.badge && (
+                            <span className="rounded-full bg-teal-700 px-2 py-0.5 text-[9.5px] font-bold tracking-wide text-white">
+                              {theme.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[var(--cb-text-muted)]">
+                          {theme.tagline}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              }
               return (
                 <button
                   key={theme.id}
@@ -437,41 +483,43 @@ export const DoctorProfileView: React.FC = () => {
             </button>
           </div>
 
-          {/* Sidebar Auto-Hide */}
-          <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5">
-            <div className="flex items-center gap-2.5">
-              <PanelLeftClose className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
-              <div>
-                <p className="text-xs font-semibold text-[var(--cb-text)]">
-                  Sidebar Auto-Hide Timer
-                </p>
-                <p className="text-[11px] text-[var(--cb-text-muted)]">
-                  {sidebarAutoCloseMinutes === 0
-                    ? 'Stays open until collapsed manually'
-                    : `Auto-collapses after ${sidebarAutoCloseMinutes} minutes`}
-                </p>
+          {/* Sidebar Auto-Hide (hidden in mobile PWA mode) */}
+          {!isPwaMode && (
+            <div className="rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5">
+              <div className="flex items-center gap-2.5">
+                <PanelLeftClose className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+                <div>
+                  <p className="text-xs font-semibold text-[var(--cb-text)]">
+                    Sidebar Auto-Hide Timer
+                  </p>
+                  <p className="text-[11px] text-[var(--cb-text-muted)]">
+                    {sidebarAutoCloseMinutes === 0
+                      ? 'Stays open until collapsed manually'
+                      : `Auto-collapses after ${sidebarAutoCloseMinutes} minutes`}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-2.5 grid grid-cols-4 gap-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-1">
+                {SIDEBAR_TIMER_OPTIONS.map((opt) => {
+                  const active = sidebarAutoCloseMinutes === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setSidebarAutoCloseMinutes(opt.value)}
+                      className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? 'bg-teal-700 text-white shadow-2xs'
+                          : 'text-[var(--cb-text-muted)] hover:text-[var(--cb-text)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="mt-2.5 grid grid-cols-4 gap-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-1">
-              {SIDEBAR_TIMER_OPTIONS.map((opt) => {
-                const active = sidebarAutoCloseMinutes === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setSidebarAutoCloseMinutes(opt.value)}
-                    className={`rounded-lg py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? 'bg-teal-700 text-white shadow-2xs'
-                        : 'text-[var(--cb-text-muted)] hover:text-[var(--cb-text)]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           {/* Reset Demo Data */}
           <div className="border-t border-[var(--cb-border)] pt-3.5">

@@ -111,7 +111,7 @@ export const SkillAcademyMinimap: React.FC<SkillAcademyMinimapProps> = ({
   return (
     <aside
       aria-label="Skill Academy Satellite Minimap"
-      className="absolute top-3 right-3 z-20 w-[204px] overflow-hidden rounded-2xl border border-cyan-300/30 bg-slate-950/85 text-white shadow-xl backdrop-blur-md sm:w-[252px]"
+      className="absolute top-3 right-3 z-20 w-[min(204px,calc(100%-1.5rem))] overflow-hidden rounded-2xl border border-cyan-300/30 bg-slate-950/85 text-white shadow-xl backdrop-blur-md sm:w-[252px]"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">

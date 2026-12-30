@@ -119,7 +119,7 @@ export const CareerToolkitGenerator: React.FC<CareerToolkitGeneratorProps> = ({
   };
 
   return (
-    <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-6 shadow-xs">
+    <section className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-xs sm:p-6">
       {/* Toolkit Header */}
       <div className="no-print flex flex-col justify-between gap-4 border-b border-[var(--cb-border)] pb-5 sm:flex-row sm:items-center">
         <div>
@@ -268,7 +268,7 @@ export const CareerToolkitGenerator: React.FC<CareerToolkitGeneratorProps> = ({
                     value={newAward}
                     onChange={(e) => setNewAward(e.target.value)}
                     placeholder="Add a club, sport, hobby win, or award..."
-                    className="flex-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)] px-3 py-2 text-xs text-[var(--cb-text)] outline-none focus:border-teal-500"
+                    className="min-w-0 flex-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)] px-3 py-2 text-xs text-[var(--cb-text)] outline-none focus:border-teal-500"
                   />
                   <button
                     type="button"
@@ -310,7 +310,7 @@ export const CareerToolkitGenerator: React.FC<CareerToolkitGeneratorProps> = ({
           )}
 
           {/* Printable CV Sheet */}
-          <div className="print-cv-sheet mx-auto max-w-4xl rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-6 shadow-xs sm:p-8 print:border-slate-300 print:bg-white print:text-slate-900">
+          <div className="print-cv-sheet mx-auto max-w-4xl rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-4 shadow-xs sm:p-8 print:border-slate-300 print:bg-white print:text-slate-900">
             <header className="border-b-2 border-teal-600 pb-4 dark:border-teal-400">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--cb-text)] print:text-slate-900">
@@ -425,7 +425,7 @@ export const CareerToolkitGenerator: React.FC<CareerToolkitGeneratorProps> = ({
                             </p>
                           )}
                           {mod.submittedProjectUrl && (
-                            <p className="mt-0.5 text-[11px] text-teal-700 underline dark:text-teal-300">
+                            <p className="mt-0.5 break-all text-[11px] text-teal-700 underline dark:text-teal-300">
                               {mod.submittedProjectUrl}
                             </p>
                           )}

@@ -50,16 +50,19 @@ import { FocusHeartsBadge } from '../../../shared/components/FocusHeartsBadge';
 import { MomentumStatusWidget } from '../../../shared/components/MomentumStatusWidget';
 import { ActiveQuestBoard } from '../../overview/components/GameHubWidgets';
 import { CharacterHubTourOverlay, RoomHintHotspot } from '../../onboarding';
-import {
-  AeroOwlPreview3D,
-  type AeroOwlPreviewPose,
-} from './AeroOwlPreview3D';
+import type { AeroOwlPreviewPose } from './AeroOwlPreview3D';
 import type {
   AeroOwlColorPresetId,
   AeroOwlCustomColors,
   HeroAvatarEmblemId,
   HeroPlaystyleId,
 } from '../../../shared/types/ecr';
+
+const AeroOwlPreview3D = React.lazy(() =>
+  import('./AeroOwlPreview3D').then((m) => ({
+    default: m.AeroOwlPreview3D,
+  }))
+);
 
 const OwlEvolution3D = React.lazy(() =>
   import('../../../shared/components/three/OwlEvolution3D').then((m) => ({
@@ -316,15 +319,23 @@ export const CharacterHubView: React.FC = () => {
         <div className="grid items-center gap-6 lg:grid-cols-12">
           {/* Live Interactive 3D / 2D Flying Owl Preview */}
           <div data-tour="char-preview" className="space-y-3 lg:col-span-5">
-            <AeroOwlPreview3D
-              level={levelInfo.level}
-              cosmeticId={equippedCosmetic}
-              owlAppearance={owlAppearance}
-              colorThemeId={appearance?.colorTheme}
-              pose={pose}
-              naturalFeatherMode={Boolean(owlAppearance.naturalMode)}
-              reducedMotion={rewards.reducedMotion3D}
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-[240px] items-center justify-center rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] font-game text-xs font-semibold text-teal-600 dark:text-teal-300">
+                  Loading Aero-Owl Preview...
+                </div>
+              }
+            >
+              <AeroOwlPreview3D
+                level={levelInfo.level}
+                cosmeticId={equippedCosmetic}
+                owlAppearance={owlAppearance}
+                colorThemeId={appearance?.colorTheme}
+                pose={pose}
+                naturalFeatherMode={Boolean(owlAppearance.naturalMode)}
+                reducedMotion={rewards.reducedMotion3D}
+              />
+            </Suspense>
 
             {/* Pose & Feather Style Controls */}
             <div className="flex flex-wrap items-center justify-center gap-2">
