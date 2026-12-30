@@ -596,11 +596,13 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       camera,
       renderer,
       container,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLDivElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const checkDark = () => document.documentElement.classList.contains('dark');
       const checkHalloween = () => document.documentElement.dataset.theme === 'halloween';
@@ -1158,6 +1160,10 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
 
       const animate = () => {
         animId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(clock.getDelta(), 0.05);
         const elapsed = clock.elapsedTime;
 

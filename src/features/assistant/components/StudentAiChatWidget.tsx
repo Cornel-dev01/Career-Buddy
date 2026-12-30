@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { useMockStore } from '../../../shared/store/mockStore';
 import { usePwa } from '../../../shared/pwa';
 import { NavSectionId } from '../../../shared/types/ecr';
@@ -15,7 +16,18 @@ const AI_ICON_SRC = '/logo/dr-whos-who-avatar.png';
 
 export const StudentAiChatWidget: React.FC = () => {
   const { role, ecr, rewards, activeSection, authSession, tourActive, introStage, setActiveSection } =
-    useMockStore();
+    useMockStore(
+      useShallow((s) => ({
+        role: s.role,
+        ecr: s.ecr,
+        rewards: s.rewards,
+        activeSection: s.activeSection,
+        authSession: s.authSession,
+        tourActive: s.tourActive,
+        introStage: s.introStage,
+        setActiveSection: s.setActiveSection,
+      }))
+    );
   const { isPwaMode, installPromptVisible } = usePwa();
 
   // AppShell renders HomePage whenever unauthenticated, so keep Dr Who's-Who aligned with home.

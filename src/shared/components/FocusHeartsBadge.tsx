@@ -130,7 +130,7 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
   return (
     <div
       aria-label={`${recovered.hearts} of ${recovered.maxHearts} Focus Hearts. ${statusText}`}
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2 text-xs text-[var(--cb-text)] ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2.5 text-xs text-[var(--cb-text)] dark:border-slate-700/80 dark:bg-slate-800/65 ${className}`}
     >
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-0.5" aria-hidden="true">
@@ -142,29 +142,29 @@ export const FocusHeartsBadge: React.FC<FocusHeartsBadgeProps> = ({
                 className={`h-4 w-4 transition-all duration-300 ${
                   filled
                     ? 'fill-rose-500 text-rose-500'
-                    : 'text-[var(--cb-text-muted)] opacity-45'
+                    : 'text-[var(--cb-text-muted)] opacity-55'
                 }`}
               />
             );
           })}
         </span>
-        <span className="font-game text-[11px] font-bold text-[var(--cb-text)]">
+        <span className="font-game text-xs font-bold text-[var(--cb-text)]">
           {recovered.hearts}/{recovered.maxHearts} Focus Hearts
         </span>
       </div>
 
       <span
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
           isFull
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
             : recovered.hearts === 0
-              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-              : 'bg-[var(--cb-surface)] text-[var(--cb-text-muted)] ring-1 ring-[var(--cb-border)]'
+              ? 'border border-amber-400/40 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+              : 'bg-[var(--cb-surface)] text-[var(--cb-text)] ring-1 ring-[var(--cb-border)] dark:bg-slate-700/70 dark:text-slate-200'
         }`}
       >
         {isFull ? (
           <>
-            <Sparkles className="h-3 w-3" />
+            <Sparkles className="h-3.5 w-3.5" />
             <span>Full Focus · {recovered.regenIntervalLabel} / ♥</span>
           </>
         ) : (

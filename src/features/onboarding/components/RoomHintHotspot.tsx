@@ -88,7 +88,7 @@ export const RoomHintHotspot: React.FC<RoomHintHotspotProps> = ({
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span
-                className="shrink-0 rounded-full px-2 py-0.5 font-game text-[10px] font-bold uppercase tracking-wider"
+                className="shrink-0 rounded-full px-2.5 py-0.5 font-game text-xs font-bold uppercase tracking-wider"
                 style={{
                   backgroundColor: activeTheme.tokens.primarySoft,
                   color: activeTheme.tokens.primaryText,
@@ -97,7 +97,7 @@ export const RoomHintHotspot: React.FC<RoomHintHotspotProps> = ({
                 {badge}
               </span>
               <p
-                className="font-display text-xs font-bold leading-snug sm:text-sm"
+                className="font-display text-sm font-bold leading-snug"
                 style={{ color: activeTheme.tokens.text }}
               >
                 {title}
@@ -108,18 +108,20 @@ export const RoomHintHotspot: React.FC<RoomHintHotspotProps> = ({
               type="button"
               onClick={() => markViewHintSeen(hintId)}
               aria-label={`Dismiss ${title}`}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-70 transition hover:opacity-100"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-80 transition hover:opacity-100"
               style={{ color: activeTheme.tokens.textMuted }}
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
 
           {expanded && (
-            <div className="mt-1.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <p
-                className="text-xs leading-relaxed"
-                style={{ color: activeTheme.tokens.textMuted }}
+                className="text-[13px] leading-relaxed"
+                style={{
+                  color: activeTheme.isDark ? '#cbd5e1' : activeTheme.tokens.textMuted,
+                }}
               >
                 {description}
               </p>

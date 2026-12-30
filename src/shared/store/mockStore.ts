@@ -1,5 +1,89 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
+
+/**
+ * Debounced localStorage adapter so rapid bottom-nav taps, typing, and UI toggles
+ * never stall the mobile main thread with synchronous 150–250 KB JSON writes.
+ * Pending writes flush immediately when the tab/app hides or unloads.
+ */
+function createDebouncedLocalStorage(delayMs = 350): StateStorage {
+  const pending = new Map<string, string>();
+  const timers = new Map<string, number>();
+
+  const flushKey = (key: string) => {
+    const t = timers.get(key);
+    if (t !== undefined) {
+      window.clearTimeout(t);
+      timers.delete(key);
+    }
+    const val = pending.get(key);
+    if (val !== undefined) {
+      pending.delete(key);
+      try {
+        window.localStorage.setItem(key, val);
+      } catch {
+        // Ignore quota / private-browsing storage errors
+      }
+    }
+  };
+
+  const flushAll = () => {
+    for (const key of Array.from(pending.keys())) {
+      flushKey(key);
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushAll);
+    window.addEventListener('beforeunload', flushAll);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushAll();
+      }
+    });
+  }
+
+  return {
+    getItem: (name) => {
+      if (pending.has(name)) return pending.get(name) ?? null;
+      try {
+        return window.localStorage.getItem(name);
+      } catch {
+        return null;
+      }
+    },
+    setItem: (name, value) => {
+      pending.set(name, value);
+      const prev = timers.get(name);
+      if (prev !== undefined) {
+        window.clearTimeout(prev);
+      }
+      if (typeof window !== 'undefined') {
+        timers.set(
+          name,
+          window.setTimeout(() => flushKey(name), delayMs)
+        );
+      } else {
+        flushKey(name);
+      }
+    },
+    removeItem: (name) => {
+      const prev = timers.get(name);
+      if (prev !== undefined) {
+        window.clearTimeout(prev);
+        timers.delete(name);
+      }
+      pending.delete(name);
+      try {
+        window.localStorage.removeItem(name);
+      } catch {
+        // Ignore storage errors
+      }
+    },
+  };
+}
+
+const debouncedLocalStorage = createDebouncedLocalStorage(350);
 import { INITIAL_ECR_DATA } from '../data/initialEcrData';
 import { CURATED_CAREER_DATABASE } from '../data/careerDatabase';
 import {
@@ -3776,7 +3860,7 @@ export const useMockStore = create<MockEcrStoreState>()(
           onboarding: withOnboardingDefaults(raw.onboarding),
         } as MockEcrStoreState;
       },
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => debouncedLocalStorage),
       partialize: (state) => ({
         role: state.role,
         activeSection: state.activeSection,

@@ -5,6 +5,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Sparkles } from 'lucide-react';
 import { readThemePalette } from '../../theme/readThemePalette';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import {
+  shouldEnableThreePMREM,
+  shouldEnableThreeShadows,
+} from './mobilePerf';
 import { OWL_GROWTH_PHASES, getOwlGrowthPhase } from './owlGrowthPhases';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 import {
@@ -290,11 +294,13 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
       camera,
       renderer,
       container,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const checkDark = () => document.documentElement.classList.contains('dark');
       const getThemeMode = () => {
@@ -320,17 +326,22 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
 
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = isDark ? 1.02 : 1.08;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = shouldEnableThreeShadows();
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      }
 
-      // Soft natural woodland IBL via RoomEnvironment + PMREMGenerator
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const roomEnv = new RoomEnvironment();
-      const envRT = pmrem.fromScene(roomEnv, 0.04);
-      scene.environment = envRT.texture;
-      scene.environmentIntensity = isDark ? 0.28 : 0.42;
-      roomEnv.dispose();
-      pmrem.dispose();
+      // Soft natural woodland IBL via RoomEnvironment + PMREMGenerator (desktop only; avoids mobile startup stall)
+      let envRT: THREE.WebGLRenderTarget | null = null;
+      if (shouldEnableThreePMREM()) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const roomEnv = new RoomEnvironment();
+        envRT = pmrem.fromScene(roomEnv, 0.04);
+        scene.environment = envRT.texture;
+        scene.environmentIntensity = isDark ? 0.28 : 0.42;
+        roomEnv.dispose();
+        pmrem.dispose();
+      }
 
       const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       const loader = new THREE.TextureLoader();
@@ -1256,6 +1267,10 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
       let animId = 0;
       const animate = () => {
         animId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(0.05, clock.getDelta());
         const t = clock.elapsedTime;
 
@@ -1362,7 +1377,7 @@ export const OwlEvolution3D: React.FC<OwlEvolution3DProps> = ({
         cosmeticDisposers.forEach((fn) => fn());
         owlRigLib.dispose();
         disposableTextures.forEach((tex) => tex.dispose());
-        envRT.dispose();
+        envRT?.dispose();
         controls.dispose();
       };
     },

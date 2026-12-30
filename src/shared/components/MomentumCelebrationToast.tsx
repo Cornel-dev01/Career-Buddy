@@ -10,11 +10,17 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { useMockStore } from '../store/mockStore';
 
 export const MomentumCelebrationToast: React.FC = () => {
-  const { rewards, role, dismissRewardCelebration } = useMockStore();
-  const celebration = rewards.lastCelebration;
+  const { celebration, role, dismissRewardCelebration } = useMockStore(
+    useShallow((s) => ({
+      celebration: s.rewards.lastCelebration,
+      role: s.role,
+      dismissRewardCelebration: s.dismissRewardCelebration,
+    }))
+  );
 
   useEffect(() => {
     if (!celebration || role !== 'learner') return;

@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Compass, RotateCcw } from 'lucide-react';
 import { CareerPossibilityReport } from '../../types/ecr';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
+import { getOptimalPixelRatio, shouldEnableThreeShadows } from './mobilePerf';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
 
 interface CareerBasecamp3DProps {
@@ -183,11 +184,13 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
       camera,
       renderer,
       container,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLDivElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const checkDark = () => document.documentElement.classList.contains('dark');
       const checkHalloween = () => document.documentElement.dataset.theme === 'halloween';
@@ -199,10 +202,12 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
       const getFloorHex = (dk: boolean, hw: boolean) =>
         hw ? 0x2a1e38 : dk ? 0x1d3024 : 0x7ca355;
 
-      // Bright modern Three.js renderer & sky backdrop
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Bright modern Three.js renderer & sky backdrop (mobile-tuned DPR & shadows)
+      renderer.setPixelRatio(getOptimalPixelRatio());
+      renderer.shadowMap.enabled = shouldEnableThreeShadows();
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      }
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = isDark || isHalloween ? 1.0 : 1.16;
@@ -1882,6 +1887,10 @@ export const CareerBasecamp3D: React.FC<CareerBasecamp3DProps> = ({
       const clock = new THREE.Clock();
       const animate = () => {
         frameId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          clock.getDelta();
+          return;
+        }
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.getElapsedTime();
 

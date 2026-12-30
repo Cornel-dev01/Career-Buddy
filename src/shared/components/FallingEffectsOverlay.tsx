@@ -362,7 +362,10 @@ export const FallingEffectsOverlay: React.FC = () => {
     if (!ctx) return;
 
     const theme = getColorTheme(colorThemeId);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isMobile =
+      window.innerWidth < 1024 ||
+      window.matchMedia('(pointer: coarse)').matches;
+    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -386,8 +389,14 @@ export const FallingEffectsOverlay: React.FC = () => {
         : fallingEffect === 'dev-icons'
         ? 22
         : 28;
-    const count =
-      effectIntensity === 'lively' ? Math.round(baseCount * 1.55) : baseCount;
+    const mobileScale = isMobile ? 0.55 : 1;
+    const count = Math.max(
+      6,
+      Math.round(
+        (effectIntensity === 'lively' ? baseCount * 1.55 : baseCount) *
+          mobileScale
+      )
+    );
 
     const particles: Particle[] = Array.from({ length: count }, () =>
       createParticle(
@@ -405,6 +414,11 @@ export const FallingEffectsOverlay: React.FC = () => {
     let lastTime = performance.now();
 
     const frame = (now: number) => {
+      rafId = window.requestAnimationFrame(frame);
+      if (document.hidden) {
+        lastTime = now;
+        return;
+      }
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       const timeSec = now / 1000;
@@ -466,8 +480,6 @@ export const FallingEffectsOverlay: React.FC = () => {
             drawStarlight(ctx, p, timeSec);
         }
       }
-
-      rafId = window.requestAnimationFrame(frame);
     };
 
     rafId = window.requestAnimationFrame(frame);

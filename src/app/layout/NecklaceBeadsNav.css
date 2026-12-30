@@ -29,19 +29,20 @@
   padding: 11px 6px 8px;
   border-radius: 32px;
   z-index: 35;
+  contain: layout style;
   background: linear-gradient(
     160deg,
     color-mix(in srgb, var(--cb-surface) 94%, #ffffff) 0%,
     color-mix(in srgb, var(--cb-surface) 84%, var(--cb-primary-soft)) 100%
   );
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
   border: 1px solid color-mix(in srgb, var(--cb-border) 88%, #ffffff);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.9),
     inset 0 -6px 14px color-mix(in srgb, var(--cb-primary) 10%, transparent),
     0 12px 28px -8px rgba(15, 23, 42, 0.22);
-  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .cn--doctor {
@@ -84,6 +85,7 @@
   color: var(--cn-label-idle);
   font: 600 10.5px var(--font-sans, system-ui, sans-serif);
   text-shadow: var(--cn-label-shadow);
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -227,6 +229,7 @@
   border-radius: 50%;
   z-index: 3;
   pointer-events: none;
+  will-change: transform;
   background: radial-gradient(
     circle at 30% 22%,
     color-mix(in srgb, #ffffff 55%, var(--cb-accent)) 0%,
@@ -240,13 +243,21 @@
     0 6px 16px color-mix(in srgb, var(--cb-primary) 46%, transparent);
 }
 
+.cn-gem--tail {
+  width: var(--cn-tail);
+  height: var(--cn-tail);
+}
+
 .cn-ripple {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   border: 2px solid var(--cn-ripple-color);
   opacity: 0;
-  animation: cn-ripple 0.6s ease-out var(--t);
+}
+
+.cn-ripple--play {
+  animation: cn-ripple 0.55s ease-out var(--t, 0ms);
 }
 
 @keyframes cn-ripple {
@@ -278,12 +289,12 @@ html[data-theme="liquid-glass"] .cn {
 
   background: linear-gradient(
     155deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(235, 246, 255, 0.52) 55%,
-    rgba(216, 237, 255, 0.44) 100%
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(235, 246, 255, 0.56) 55%,
+    rgba(216, 237, 255, 0.48) 100%
   );
-  -webkit-backdrop-filter: blur(24px) saturate(210%) brightness(1.04);
-  backdrop-filter: blur(24px) saturate(210%) brightness(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(175%) brightness(1.03);
+  backdrop-filter: blur(14px) saturate(175%) brightness(1.03);
   border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
@@ -357,8 +368,8 @@ html.dark .cn {
     #0f1b31c4 70%,
     #2dd4bf26
   );
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
   border: 1px solid #ffffff30;
   box-shadow:
     inset 0 1px 1px #ffffff66,

@@ -312,11 +312,13 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
       camera,
       renderer,
       container,
+      isVisibleRef,
     }: {
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       renderer: THREE.WebGLRenderer;
       container: HTMLDivElement;
+      isVisibleRef: React.MutableRefObject<boolean>;
     }) => {
       const disposableGeos: THREE.BufferGeometry[] = [];
       const disposableMats: THREE.Material[] = [];
@@ -1053,6 +1055,10 @@ export const SkillAcademyWorld3D: React.FC<SkillAcademyWorld3DProps> = ({
 
       const animate = (now: number) => {
         rafId = requestAnimationFrame(animate);
+        if (!isVisibleRef.current) {
+          prevTime = now;
+          return;
+        }
         const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
         prevTime = now;
         elapsedTotal += dt;
