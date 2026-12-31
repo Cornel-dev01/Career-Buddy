@@ -17,6 +17,7 @@ import { VoiceNoteClip } from '../../../shared/types/ecr';
 import { EmotionalGauge } from './EmotionalGauge';
 import { StreetStoryWizard } from './StreetStoryWizard';
 import { EmotionalMappingWizard } from './EmotionalMappingWizard';
+import { DISCOVERY_STEP1_LIMITS } from '../discoveryLimits';
 import { RoomHintHotspot } from '../../onboarding';
 
 type WizardStep = 1 | 2 | 3;
@@ -68,6 +69,10 @@ export const LearnerFirstContactWizard: React.FC = () => {
     emotionalMapping.voiceNotes?.hopes ?? []
   );
   const [justSaved, setJustSaved] = useState(false);
+  const [stepGuardNotice, setStepGuardNotice] = useState<string | null>(null);
+
+  const totalSubjects = lovedSubjects.length + hatedSubjects.length;
+  const hasMinSubjects = totalSubjects >= DISCOVERY_STEP1_LIMITS.minSubjects;
 
   const handleCompleteFirstContact = () => {
     saveDiscoveryFirstContact({
@@ -183,7 +188,16 @@ export const LearnerFirstContactWizard: React.FC = () => {
               <button
                 key={item.num}
                 type="button"
-                onClick={() => setStep(item.num)}
+                onClick={() => {
+                  if (item.num > 1 && !hasMinSubjects) {
+                    setStepGuardNotice(
+                      `Add at least ${DISCOVERY_STEP1_LIMITS.minSubjects} school subjects (Love + Drain) in Step 1 before moving on (${totalSubjects}/${DISCOVERY_STEP1_LIMITS.minSubjects} added).`
+                    );
+                    return;
+                  }
+                  setStepGuardNotice(null);
+                  setStep(item.num);
+                }}
                 className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition sm:gap-3 sm:p-3 ${
                   active
                     ? 'border-teal-500 bg-teal-50/80 ring-2 ring-teal-500/15'
@@ -212,6 +226,14 @@ export const LearnerFirstContactWizard: React.FC = () => {
           })}
         </div>
         )}
+        {!showSummaryOnly && stepGuardNotice && !hasMinSubjects && (
+          <p
+            role="status"
+            className="mt-3 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+          >
+            {stepGuardNotice}
+          </p>
+        )}
       </section>
 
       {/* STEP 1: INTERESTS & STORY (ANIME STREET RACING 3D) */}
@@ -229,7 +251,16 @@ export const LearnerFirstContactWizard: React.FC = () => {
           setRoleModels={setRoleModels}
           voiceNotes={voiceNotes}
           setVoiceNotes={setVoiceNotes}
-          onFinishStep1={() => setStep(2)}
+          onFinishStep1={() => {
+            if (!hasMinSubjects) {
+              setStepGuardNotice(
+                `Add at least ${DISCOVERY_STEP1_LIMITS.minSubjects} school subjects (Love + Drain) in Step 1 before moving on (${totalSubjects}/${DISCOVERY_STEP1_LIMITS.minSubjects} added).`
+              );
+              return;
+            }
+            setStepGuardNotice(null);
+            setStep(2);
+          }}
         />
       )}
 
