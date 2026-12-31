@@ -109,29 +109,29 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
   };
 
   return (
-    <div className={`hud-panel p-4 sm:p-5 shadow-xs ${className}`}>
+    <div className={`hud-panel p-3 shadow-xs sm:p-5 ${className}`}>
       {/* Root Node */}
-      <div className="rounded-xl border border-teal-300/60 bg-[var(--cb-surface-alt)] p-3.5 dark:border-teal-500/35">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+      <div className="rounded-xl border border-teal-300/60 bg-[var(--cb-surface-alt)] p-3 sm:p-3.5 dark:border-teal-500/35">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-2.5">
             {rootIcon && (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600/15 text-teal-600 dark:text-teal-300">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600/15 text-teal-600 sm:h-9 sm:w-9 sm:rounded-xl dark:text-teal-300">
                 {rootIcon}
               </span>
             )}
-            <div>
-              <h3 className="font-game text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <h3 className="font-game text-xs font-bold uppercase tracking-wider text-slate-900 sm:text-sm dark:text-white">
                 {rootTitle}
               </h3>
               {rootSubtitle && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
                   {rootSubtitle}
                 </p>
               )}
             </div>
           </div>
           {rootBadge && (
-            <span className="rounded-full border border-teal-300/60 bg-teal-50 px-2.5 py-0.5 font-game text-[11px] font-bold text-teal-800 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-teal-300/60 bg-teal-50 px-2 py-0.5 font-game text-[10px] font-bold text-teal-800 sm:px-2.5 sm:text-[11px] dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200">
               {rootBadge}
             </span>
           )}
@@ -139,7 +139,7 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
 
         {/* Optional Filter Bar */}
         {filters && filters.length > 0 && onFilterChange && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--cb-border)] pt-3">
+          <div className="mt-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[var(--cb-border)] pt-2.5 pb-0.5 sm:mt-3 sm:flex-wrap sm:pt-3">
             {filters.map((f) => {
               const isActive = activeFilter === f.key;
               return (
@@ -147,7 +147,7 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
                   key={f.key}
                   type="button"
                   onClick={() => onFilterChange(f.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                     isActive
                       ? 'border-teal-500 bg-teal-600 text-white shadow-2xs'
                       : 'border-[var(--cb-border)] bg-[var(--cb-surface)] text-slate-600 hover:border-teal-400 dark:text-slate-300'
@@ -173,7 +173,7 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
           {emptyMessage}
         </p>
       ) : (
-        <div className="relative ml-4 mt-2 space-y-2.5 border-l-2 border-dashed border-teal-500/40 pl-5 pt-2 sm:ml-6 sm:pl-6">
+        <div className="relative ml-2 mt-2 space-y-2 border-l-2 border-dashed border-teal-500/40 pl-3.5 pt-1.5 sm:ml-6 sm:space-y-2.5 sm:pl-6 sm:pt-2">
           {orderedNodes.map((node) => {
             const isSelected = selectedId === node.id || node.highlighted;
             const isDragging = draggingId === node.id;
@@ -184,11 +184,11 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
                 {/* Horizontal branch connector */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -left-5 top-1/2 h-0.5 w-5 -translate-y-1/2 bg-teal-500/40 sm:-left-6 sm:w-6"
+                  className="pointer-events-none absolute -left-3.5 top-1/2 h-0.5 w-3.5 -translate-y-1/2 bg-teal-500/40 sm:-left-6 sm:w-6"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -left-[25px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-[var(--cb-surface)] sm:-left-[29px]"
+                  className="pointer-events-none absolute -left-[19px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-[var(--cb-surface)] sm:-left-[29px]"
                   style={{
                     backgroundColor: node.dotColor ?? 'var(--cb-primary, #0d9488)',
                   }}
@@ -226,7 +226,7 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
                       onSelect(node.id);
                     }
                   }}
-                  className={`group flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                  className={`group flex flex-col justify-between gap-2 rounded-xl border p-2.5 transition sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:p-3 ${
                     onSelect ? 'cursor-pointer' : 'cursor-grab'
                   } ${
                     isDragging
@@ -238,26 +238,39 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
                       : 'border-[var(--cb-border)] bg-[var(--cb-surface)] hover:border-teal-400/70 hover:bg-[var(--cb-surface-alt)]'
                   }`}
                 >
-                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-2.5">
                     <span
                       title="Drag to reorder"
-                      className="mt-0.5 shrink-0 cursor-grab text-slate-400 transition group-hover:text-teal-500 active:cursor-grabbing"
+                      className="mt-0.5 hidden shrink-0 cursor-grab text-slate-400 transition group-hover:text-teal-500 active:cursor-grabbing sm:inline-flex"
                     >
                       <GripVertical className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {node.meta && (
+                      {node.meta && (
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:inline-flex sm:mr-2">
                           <span className="font-game text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                             {node.meta}
                           </span>
-                        )}
-                        <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                          {node.badge && (
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold sm:hidden ${
+                                BADGE_TONES[node.badgeTone ?? 'teal']
+                              }`}
+                            >
+                              {node.badge}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 sm:mt-0 sm:inline-flex sm:gap-2">
+                        <p className="font-display text-sm font-bold leading-snug text-slate-900 sm:truncate dark:text-white">
                           {node.title}
                         </p>
                         {node.badge && (
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                            className={`${
+                              node.meta ? 'hidden sm:inline-flex' : 'inline-flex'
+                            } rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                               BADGE_TONES[node.badgeTone ?? 'teal']
                             }`}
                           >
@@ -266,16 +279,16 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
                         )}
                       </div>
                       {node.subtitle && (
-                        <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        <p className="mt-0.5 text-[11px] leading-snug text-slate-600 sm:text-xs sm:leading-relaxed dark:text-slate-300">
                           {node.subtitle}
                         </p>
                       )}
                       {node.chips && node.chips.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
+                        <div className="mt-1.5 flex flex-wrap gap-1.5 sm:mt-2">
                           {node.chips.map((chip, idx) => (
                             <span
                               key={`${node.id}-chip-${idx}`}
-                              className="rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-200"
+                              className="rounded-lg border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2 py-0.5 text-[10.5px] font-medium text-slate-700 sm:text-[11px] dark:text-slate-200"
                             >
                               {chip}
                             </span>
@@ -292,7 +305,7 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
                         e.stopPropagation();
                         node.onAction?.();
                       }}
-                      className="shrink-0 rounded-lg bg-teal-600 px-3 py-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow-2xs transition hover:bg-teal-700"
+                      className="inline-flex min-h-[36px] w-full shrink-0 items-center justify-center rounded-lg bg-teal-600 px-3 py-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow-2xs transition hover:bg-teal-700 sm:min-h-0 sm:w-auto"
                     >
                       {node.actionLabel}
                     </button>
@@ -305,7 +318,7 @@ export const InteractiveTree2D: React.FC<InteractiveTree2DProps> = ({
       )}
 
       {hintText && orderedNodes.length > 1 && (
-        <p className="mt-3 text-right text-[11px] text-slate-400 dark:text-slate-500">
+        <p className="mt-2.5 hidden text-right text-[11px] text-slate-400 sm:mt-3 sm:block dark:text-slate-500">
           {hintText}
         </p>
       )}

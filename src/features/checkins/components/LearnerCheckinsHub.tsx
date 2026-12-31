@@ -202,54 +202,54 @@ export const LearnerCheckinsHub: React.FC = () => {
       ?.label ?? 'Balanced';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* RPG Hero Companion Header */}
-      <section className="hud-panel overflow-hidden p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      <section className="hud-panel overflow-hidden p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col justify-between gap-3 sm:gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-800 dark:bg-teal-500/15 dark:text-teal-200">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-800 sm:px-3 sm:py-1 sm:text-xs dark:bg-teal-500/15 dark:text-teal-200">
                 <CalendarClock className="h-3.5 w-3.5" />
                 Zone 4 · Mentor Tower
               </span>
               <StatusBadge status={checkins.status} />
-              <span className="inline-flex items-center gap-1 rounded-full border border-teal-300/60 bg-teal-50 px-2.5 py-0.5 font-game text-[11px] font-bold text-teal-800 dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-teal-300/60 bg-teal-50 px-2 py-0.5 font-game text-[10px] font-bold text-teal-800 sm:px-2.5 sm:text-[11px] dark:border-teal-500/35 dark:bg-teal-500/15 dark:text-teal-200">
                 <Compass className="h-3 w-3" />
                 {pacingLabel}
               </span>
             </div>
-            <h1 className="mt-2 font-display text-2xl font-bold text-[var(--cb-text)] sm:text-3xl">
+            <h1 className="mt-2 font-display text-xl font-bold leading-tight text-[var(--cb-text)] sm:text-2xl lg:text-3xl">
               Your Story, Your Pace &amp; Mentor Check-In
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-[var(--cb-text-muted)]">
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--cb-text-muted)] sm:text-sm">
               Check in on how you feel, book a calm chat with {learner.mentorName}, or freely steer your career story in any direction you choose.
             </p>
           </div>
 
           {/* Live RPG Player Snapshot */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
-            <div className="rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3.5 py-2.5 text-xs">
-              <p className="font-game text-[10px] font-bold uppercase tracking-wider text-[var(--cb-text-muted)]">
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center sm:gap-2.5">
+            <div className="min-w-0 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-2.5 py-2 text-xs sm:rounded-2xl sm:px-3.5 sm:py-2.5">
+              <p className="truncate font-game text-[10px] font-bold uppercase tracking-wider text-[var(--cb-text-muted)]">
                 Hero Level
               </p>
-              <p className="mt-0.5 font-game text-sm font-bold text-teal-700 dark:text-teal-300">
+              <p className="mt-0.5 truncate font-game text-xs font-bold text-teal-700 sm:text-sm dark:text-teal-300">
                 Lv {levelInfo.level} · {levelInfo.title}
               </p>
             </div>
-            <div className="rounded-2xl border border-amber-300/50 bg-amber-50/70 px-3.5 py-2.5 text-xs dark:border-amber-500/35 dark:bg-amber-500/10">
-              <p className="font-game text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+            <div className="min-w-0 rounded-xl border border-amber-300/50 bg-amber-50/70 px-2.5 py-2 text-xs sm:rounded-2xl sm:px-3.5 sm:py-2.5 dark:border-amber-500/35 dark:bg-amber-500/10">
+              <p className="truncate font-game text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                 Coins
               </p>
-              <p className="mt-0.5 inline-flex items-center gap-1 font-game text-sm font-bold text-amber-900 dark:text-amber-200">
-                <Coins className="h-3.5 w-3.5" />
+              <p className="mt-0.5 inline-flex items-center gap-1 font-game text-xs font-bold text-amber-900 sm:text-sm dark:text-amber-200">
+                <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 {rewards.careerCoins ?? 0}
               </p>
             </div>
-            <div className="rounded-2xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs dark:border-teal-500/35 dark:bg-teal-500/10">
-              <p className="font-game text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+            <div className="min-w-0 rounded-xl border border-teal-200 bg-teal-50/70 px-2.5 py-2 text-xs sm:rounded-2xl sm:px-3.5 sm:py-2.5 dark:border-teal-500/35 dark:bg-teal-500/10">
+              <p className="truncate font-game text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                 Next Chat
               </p>
-              <p className="mt-0.5 font-display text-xs font-bold text-[var(--cb-text)]">
+              <p className="mt-0.5 truncate font-display text-[11px] font-bold text-[var(--cb-text)] sm:text-xs">
                 {checkins.nextScheduledSession.date || 'Unbooked'}
               </p>
             </div>
@@ -257,7 +257,7 @@ export const LearnerCheckinsHub: React.FC = () => {
         </div>
 
         {/* Clean 3-Tab RPG Navigation (Progressive Disclosure) */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--cb-border)] pt-3.5">
+        <div className="mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-[var(--cb-border)] pt-3 pb-0.5 sm:mt-4 sm:flex-wrap sm:gap-2 sm:pt-3.5">
           <button
             type="button"
             onClick={() => setActiveTab('pulse')}

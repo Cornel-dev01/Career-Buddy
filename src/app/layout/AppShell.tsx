@@ -397,9 +397,9 @@ export const AppShell: React.FC = () => {
 
         {/* Main Content Canvas */}
         <main
-          className={`min-w-0 flex-1 px-3.5 pt-4 transition-all duration-300 sm:px-6 sm:pt-5 lg:px-8 xl:px-10 ${
+          className={`min-w-0 flex-1 px-3 pt-3 transition-all duration-300 sm:px-6 sm:pt-5 lg:px-8 xl:px-10 ${
             isPwaMode
-              ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
+              ? 'pb-[calc(6.75rem+env(safe-area-inset-bottom))]'
               : 'pb-24 sm:pb-28'
           }`}
         >

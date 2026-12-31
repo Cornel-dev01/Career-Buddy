@@ -101,7 +101,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <RoomHintHotspot
         hintId={rewards.reducedMotion3D ? 'discovery-2d' : 'discovery'}
         badge="Explorer tip"
@@ -114,24 +114,24 @@ export const LearnerFirstContactWizard: React.FC = () => {
       />
 
       {/* Conversational Wizard Header */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 sm:px-3 sm:py-1 sm:text-xs">
                 <HeartPulse className="h-3.5 w-3.5" />
                 Stage 1 · Discovery Consultation
               </span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 sm:py-1 sm:text-xs">
                 {showSummaryOnly ? 'Stage 1 Completed' : '“First Contact” Intake'}
               </span>
             </div>
-            <h1 className="mt-2 font-display text-2xl font-bold text-slate-900">
+            <h1 className="mt-2 font-display text-xl font-bold leading-tight text-slate-900 sm:text-2xl">
               {showSummaryOnly
                 ? 'Your Discovery Story & Baseline Summary'
                 : 'First Contact: Let’s Map Your Story & Headspace'}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
               {showSummaryOnly
                 ? `You’ve unlocked your career matches! Here is your saved snapshot for ${ecr.learner.companionName || "Dr Who's-Who"} — update it anytime if your interests or mood change.`
                 : `Not a test, and nothing here locks you in. Share what makes you curious in your own words—so ${ecr.learner.companionName || "Dr Who's-Who"} · your AI Career Doctor can craft Zone 2 (Career Village) around the real you.`}
@@ -169,7 +169,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
 
         {/* 3-Step Interactive Progress Bar (hidden in completed summary-only mode) */}
         {!showSummaryOnly && (
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+        <div className="mt-4 grid gap-2 sm:mt-5 sm:grid-cols-3 sm:gap-2.5">
           {(
             [
               { num: 1, title: 'Step 1 · Interests & Story', sub: 'Hobbies, subjects & wild dreams' },
@@ -184,7 +184,7 @@ export const LearnerFirstContactWizard: React.FC = () => {
                 key={item.num}
                 type="button"
                 onClick={() => setStep(item.num)}
-                className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${
+                className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition sm:gap-3 sm:p-3 ${
                   active
                     ? 'border-teal-500 bg-teal-50/80 ring-2 ring-teal-500/15'
                     : completed
