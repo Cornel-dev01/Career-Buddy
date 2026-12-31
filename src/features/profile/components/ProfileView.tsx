@@ -24,6 +24,7 @@ import { getLevelProgress, useMockStore } from '../../../shared/store/mockStore'
 import { usePwa } from '../../../shared/pwa';
 import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
+import { resolveDeviceDefaultTheme } from '../../../shared/theme/deviceTheme';
 import { FALLING_EFFECTS } from '../../../shared/theme/effects';
 import type {
   GlassStyleId,
@@ -134,6 +135,7 @@ const LearnerProfileView: React.FC = () => {
     toggleSound,
     toggleReducedMotion3D,
     setColorTheme,
+    setFollowDeviceTheme,
     toggleDarkTheme,
     setFallingEffect,
     setEffectIntensity,
@@ -199,6 +201,9 @@ const LearnerProfileView: React.FC = () => {
   const glassOnAllThemes = appearance?.glassOnAllThemes ?? true;
   const glassStyle: GlassStyleId = appearance?.glassStyle ?? 'frosted';
   const glassAmbientGlow = appearance?.glassAmbientGlow ?? true;
+  const followDeviceTheme =
+    appearance?.followDeviceTheme !== false && !appearance?.hasCustomThemeChoice;
+  const deviceThemeInfo = resolveDeviceDefaultTheme({ isPwaMode });
   const isGlassActiveForTheme =
     activeThemeId === 'liquid-glass' || glassOnAllThemes;
 
@@ -651,6 +656,27 @@ const LearnerProfileView: React.FC = () => {
               <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
                 Fine-tune audio chimes and animation comfort.
               </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <Smartphone className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Match device theme
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {followDeviceTheme
+                      ? `On — Following device (${deviceThemeInfo.deviceSummary})`
+                      : `Off — Using your custom pick (${activeTheme.name})`}
+                  </p>
+                </div>
+              </div>
+              <Toggle
+                on={followDeviceTheme}
+                onClick={() => setFollowDeviceTheme(!followDeviceTheme, isPwaMode)}
+                label="Match device theme"
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">

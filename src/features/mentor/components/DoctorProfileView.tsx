@@ -9,6 +9,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Smartphone,
   Sparkles,
   Stethoscope,
   Sun,
@@ -17,6 +18,7 @@ import {
 import { useMockStore } from '../../../shared/store/mockStore';
 import { usePwa } from '../../../shared/pwa';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
+import { resolveDeviceDefaultTheme } from '../../../shared/theme/deviceTheme';
 import type {
   GlassStyleId,
   MentorSessionMode,
@@ -51,6 +53,7 @@ export const DoctorProfileView: React.FC = () => {
     appearance,
     updateMentorProfile,
     setColorTheme,
+    setFollowDeviceTheme,
     toggleDarkTheme,
     setSidebarAutoCloseMinutes,
     setGlassTransparency,
@@ -91,6 +94,9 @@ export const DoctorProfileView: React.FC = () => {
   const glassOnAllThemes = appearance?.glassOnAllThemes ?? true;
   const glassStyle: GlassStyleId = appearance?.glassStyle ?? 'frosted';
   const glassAmbientGlow = appearance?.glassAmbientGlow ?? true;
+  const followDeviceTheme =
+    appearance?.followDeviceTheme !== false && !appearance?.hasCustomThemeChoice;
+  const deviceThemeInfo = resolveDeviceDefaultTheme({ isPwaMode });
   const isGlassActiveForTheme =
     activeThemeId === 'liquid-glass' || glassOnAllThemes;
 
@@ -561,6 +567,39 @@ export const DoctorProfileView: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Match Device Theme Toggle */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5">
+            <div className="flex items-center gap-2.5">
+              <Smartphone className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
+              <div>
+                <p className="text-xs font-semibold text-[var(--cb-text)]">
+                  Match Device Theme
+                </p>
+                <p className="text-[11px] text-[var(--cb-text-muted)]">
+                  {followDeviceTheme
+                    ? `On — ${deviceThemeInfo.deviceSummary}`
+                    : `Off — Custom (${activeTheme.name})`}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={followDeviceTheme}
+              aria-label="Match device theme"
+              onClick={() => setFollowDeviceTheme(!followDeviceTheme, isPwaMode)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                followDeviceTheme ? 'bg-teal-700' : 'bg-slate-300 dark:bg-slate-600'
+              }`}
+            >
+              <span
+                className={`dark-mode-switch-thumb inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                  followDeviceTheme ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
           </div>
 
           {/* Quick Dark Mode Toggle */}

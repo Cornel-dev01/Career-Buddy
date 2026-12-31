@@ -13,6 +13,66 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Career Buddy" />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var storedTheme = null;
+          var hasCustom = false;
+          var raw = window.localStorage.getItem('career-doctor-ecr-store-v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var app = parsed && parsed.state && parsed.state.appearance;
+            if (app && (app.hasCustomThemeChoice || app.followDeviceTheme === false) && app.colorTheme) {
+              storedTheme = app.colorTheme;
+              hasCustom = true;
+            }
+          }
+          var themeId = storedTheme;
+          if (!hasCustom) {
+            var prefersDark =
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var params = new URLSearchParams(window.location.search);
+            var isStandalone =
+              window.navigator.standalone === true ||
+              (typeof window.matchMedia === 'function' &&
+                (window.matchMedia('(display-mode: standalone)').matches ||
+                  window.matchMedia('(display-mode: fullscreen)').matches ||
+                  window.matchMedia('(display-mode: minimal-ui)').matches));
+            var isMobile =
+              isStandalone ||
+              params.get('source') === 'pwa' ||
+              params.get('pwa') === '1' ||
+              params.get('pwa') === 'true' ||
+              (typeof window.matchMedia === 'function' &&
+                window.matchMedia('(pointer: coarse)').matches) ||
+              window.innerWidth < 1024;
+            themeId = prefersDark ? 'dark' : isMobile ? 'liquid-glass' : 'ocean';
+          }
+          var darkThemes = { dark: '#090F1D', halloween: '#120D1D' };
+          var lightBgs = {
+            'liquid-glass': '#EAF2FF',
+            classic: '#FBF7F0',
+            rose: '#FDF6F9',
+            forest: '#F4F9F5',
+            sunset: '#FFF8F3',
+            aurora: '#F7F5FC',
+            ocean: '#F6F8FB'
+          };
+          var isDark = Boolean(darkThemes[themeId]);
+          var bg = darkThemes[themeId] || lightBgs[themeId] || '#F6F8FB';
+          root.dataset.theme = themeId || 'ocean';
+          root.classList.toggle('dark', isDark);
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+          root.style.setProperty('--cb-bg', bg);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', bg);
+          var statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+          if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/logo/owl-doctor.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,7 +81,7 @@
       href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-MjHMXY3X.js"></script>
+    <script type="module" crossorigin src="/assets/index-CEb9g_b2.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-VBP7pVWn.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body class="bg-[var(--cb-bg)] text-[var(--cb-text)] antialiased">

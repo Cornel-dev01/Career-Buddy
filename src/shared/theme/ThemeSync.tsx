@@ -1,10 +1,10 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { getColorTheme } from './themes';
 
 /**
  * Synchronizes the active color theme from Zustand to `<html>` (`data-theme`, `.dark` class,
- * and CSS custom properties) so every component and Tailwind token updates seamlessly.
+ * and CSS custom properties) and listens for live OS Dark/Light changes when following device theme.
  */
 export const ThemeSync: React.FC = () => {
   const colorTheme = useMockStore((s) => s.appearance?.colorTheme ?? 'ocean');
@@ -18,6 +18,50 @@ export const ThemeSync: React.FC = () => {
   const glassAmbientGlow = useMockStore(
     (s) => s.appearance?.glassAmbientGlow ?? true
   );
+  const followDeviceTheme = useMockStore(
+    (s) =>
+      s.appearance?.followDeviceTheme !== false &&
+      !s.appearance?.hasCustomThemeChoice
+  );
+  const syncDeviceDefaultTheme = useMockStore((s) => s.syncDeviceDefaultTheme);
+
+  // Live-sync with OS Dark/Light preference and viewport switches while Match Device Theme is ON
+  useEffect(() => {
+    if (!followDeviceTheme || typeof window === 'undefined') return;
+
+    const handleDeviceChange = () => {
+      const isPwa = document.documentElement.dataset.pwa === 'true';
+      syncDeviceDefaultTheme(isPwa);
+    };
+
+    handleDeviceChange();
+
+    const colorSchemeMq =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+
+    if (colorSchemeMq) {
+      if (typeof colorSchemeMq.addEventListener === 'function') {
+        colorSchemeMq.addEventListener('change', handleDeviceChange);
+      } else if (typeof colorSchemeMq.addListener === 'function') {
+        colorSchemeMq.addListener(handleDeviceChange);
+      }
+    }
+
+    window.addEventListener('resize', handleDeviceChange);
+
+    return () => {
+      if (colorSchemeMq) {
+        if (typeof colorSchemeMq.removeEventListener === 'function') {
+          colorSchemeMq.removeEventListener('change', handleDeviceChange);
+        } else if (typeof colorSchemeMq.removeListener === 'function') {
+          colorSchemeMq.removeListener(handleDeviceChange);
+        }
+      }
+      window.removeEventListener('resize', handleDeviceChange);
+    };
+  }, [followDeviceTheme, syncDeviceDefaultTheme]);
 
   useLayoutEffect(() => {
     const theme = getColorTheme(colorTheme);
@@ -158,6 +202,13 @@ export const ThemeSync: React.FC = () => {
       document.head.appendChild(themeColorMeta);
     }
     themeColorMeta.content = tokens.bg;
+
+    const statusBarMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="apple-mobile-web-app-status-bar-style"]'
+    );
+    if (statusBarMeta) {
+      statusBarMeta.content = theme.isDark ? 'black-translucent' : 'default';
+    }
 
     // Legacy key compatibility
     window.localStorage.setItem(

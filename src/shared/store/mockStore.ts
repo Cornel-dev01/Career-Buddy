@@ -124,6 +124,7 @@ import {
   deriveInitials,
 } from '../data/mentorCaseloadData';
 import { COLOR_THEME_MAP, ColorThemeId } from '../theme/themes';
+import { resolveDeviceDefaultTheme } from '../theme/deviceTheme';
 import { FallingEffectId } from '../theme/effects';
 import { soundEngine } from '../utils/soundEngine';
 import type {
@@ -373,12 +374,10 @@ const createInitialAuthSession = (): AuthSession => ({
 });
 
 const createInitialAppearance = (): AppearancePreferences => {
-  const legacyDark =
-    typeof window !== 'undefined' &&
-    window.localStorage.getItem('career-buddy-theme') === 'dark';
+  const deviceDefault = resolveDeviceDefaultTheme();
   return {
-    colorTheme: legacyDark ? 'dark' : 'ocean',
-    lastLightTheme: 'ocean',
+    colorTheme: deviceDefault.colorTheme,
+    lastLightTheme: deviceDefault.lastLightTheme,
     fallingEffect: 'none',
     effectIntensity: 'gentle',
     sidebarAutoCloseMinutes: 5,
@@ -386,6 +385,8 @@ const createInitialAppearance = (): AppearancePreferences => {
     glassOnAllThemes: true,
     glassStyle: 'frosted',
     glassAmbientGlow: true,
+    followDeviceTheme: true,
+    hasCustomThemeChoice: false,
   };
 };
 
@@ -650,6 +651,8 @@ interface MockEcrStoreState {
   finishSwitchTo3D: () => void;
   setColorTheme: (colorTheme: ColorThemeId) => void;
   applyPwaDefaultTheme: () => void;
+  syncDeviceDefaultTheme: (isPwaMode?: boolean) => void;
+  setFollowDeviceTheme: (enabled: boolean, isPwaMode?: boolean) => void;
   toggleDarkTheme: () => void;
   setFallingEffect: (fallingEffect: FallingEffectId) => void;
   setEffectIntensity: (effectIntensity: 'gentle' | 'lively') => void;
@@ -1803,6 +1806,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             appearance: {
               ...state.appearance,
               colorTheme,
+              followDeviceTheme: false,
               hasCustomThemeChoice: true,
               lastLightTheme:
                 theme && !theme.isDark
@@ -1812,19 +1816,55 @@ export const useMockStore = create<MockEcrStoreState>()(
           };
         }),
 
-      applyPwaDefaultTheme: () =>
+      syncDeviceDefaultTheme: (isPwaMode) =>
         set((state) => {
+          const shouldFollow =
+            state.appearance.followDeviceTheme !== false &&
+            !state.appearance.hasCustomThemeChoice;
+          if (!shouldFollow) {
+            return state;
+          }
+          const resolved = resolveDeviceDefaultTheme({ isPwaMode });
           if (
-            state.appearance.hasCustomThemeChoice ||
-            state.appearance.colorTheme !== 'ocean'
+            state.appearance.colorTheme === resolved.colorTheme &&
+            state.appearance.lastLightTheme === resolved.lastLightTheme
           ) {
             return state;
           }
           return {
             appearance: {
               ...state.appearance,
-              colorTheme: 'liquid-glass',
-              lastLightTheme: 'liquid-glass',
+              colorTheme: resolved.colorTheme,
+              lastLightTheme: resolved.lastLightTheme,
+              followDeviceTheme: true,
+            },
+          };
+        }),
+
+      applyPwaDefaultTheme: () => {
+        get().syncDeviceDefaultTheme(true);
+      },
+
+      setFollowDeviceTheme: (enabled, isPwaMode) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          if (!enabled) {
+            return {
+              appearance: {
+                ...state.appearance,
+                followDeviceTheme: false,
+                hasCustomThemeChoice: true,
+              },
+            };
+          }
+          const resolved = resolveDeviceDefaultTheme({ isPwaMode });
+          return {
+            appearance: {
+              ...state.appearance,
+              colorTheme: resolved.colorTheme,
+              lastLightTheme: resolved.lastLightTheme,
+              followDeviceTheme: true,
+              hasCustomThemeChoice: false,
             },
           };
         }),
@@ -1840,6 +1880,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             appearance: {
               ...state.appearance,
               colorTheme: nextTheme,
+              followDeviceTheme: false,
               hasCustomThemeChoice: true,
             },
           };
@@ -3953,6 +3994,29 @@ export const useMockStore = create<MockEcrStoreState>()(
                 }
               : q
           );
+        const mergedAppearance: AppearancePreferences = (() => {
+          const base = {
+            ...seedAppearance,
+            ...persisted.appearance,
+          };
+          const hasExplicitCustom =
+            Boolean(persisted.appearance?.hasCustomThemeChoice) ||
+            persisted.appearance?.followDeviceTheme === false;
+          if (hasExplicitCustom) {
+            return {
+              ...base,
+              followDeviceTheme: false,
+              hasCustomThemeChoice: true,
+            };
+          }
+          return {
+            ...base,
+            colorTheme: seedAppearance.colorTheme,
+            lastLightTheme: seedAppearance.lastLightTheme,
+            followDeviceTheme: true,
+            hasCustomThemeChoice: false,
+          };
+        })();
         if (!persistedEcr) {
           return {
             ...currentState,
@@ -3966,10 +4030,7 @@ export const useMockStore = create<MockEcrStoreState>()(
               quests: normalizeMigratedQuests(persisted.rewards?.quests),
             },
             authSession: persisted.authSession ?? seedAuth,
-            appearance: {
-              ...seedAppearance,
-              ...persisted.appearance,
-            },
+            appearance: mergedAppearance,
             onboarding: withOnboardingDefaults(persisted.onboarding),
             tourActive: false,
             characterTourActive: false,
@@ -4109,10 +4170,7 @@ export const useMockStore = create<MockEcrStoreState>()(
             ...seedAuth,
             ...persisted.authSession,
           },
-          appearance: {
-            ...seedAppearance,
-            ...persisted.appearance,
-          },
+          appearance: mergedAppearance,
           onboarding: withOnboardingDefaults(persisted.onboarding),
           mentorProfile: {
             ...createInitialMentorProfile(),

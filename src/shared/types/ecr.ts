@@ -546,6 +546,8 @@ export interface AppearancePreferences {
   glassStyle?: GlassStyleId;
   /** Soft theme-tinted ambient backdrop behind frosted glass cards. */
   glassAmbientGlow?: boolean;
+  /** When true, automatically follows device OS Dark/Light mode and Mobile/Desktop form factor. */
+  followDeviceTheme?: boolean;
   hasCustomThemeChoice?: boolean;
 }
 
