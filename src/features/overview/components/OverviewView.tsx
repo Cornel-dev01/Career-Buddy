@@ -144,31 +144,33 @@ const LearnerOverviewView: React.FC = () => {
     stageCards.find((s) => s.id === unlocks.nextActiveStage) ?? stageCards[0];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Clean Hero Banner with 1 Clear Primary Action */}
-      <section className="hud-panel p-6 shadow-xs">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="space-y-2">
+      <section className="hud-panel p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col justify-between gap-3 sm:gap-4 lg:flex-row lg:items-center">
+          <div className="space-y-1.5 sm:space-y-2">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-game text-xs font-bold uppercase tracking-wider ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-game text-[11px] font-bold uppercase tracking-wider sm:px-3 sm:py-1 sm:text-xs ${
                 isDoctor
                   ? 'bg-indigo-500/15 text-indigo-400'
                   : 'bg-teal-500/15 text-teal-400'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               {isDoctor ? 'Mentor Overview' : `Welcome back, ${ecr.learner.preferredName}!`}
             </span>
 
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="font-display text-xl font-bold leading-tight tracking-tight text-slate-900 sm:text-2xl lg:text-3xl">
               {isDoctor
                 ? `${ecr.learner.name}'s Career Record`
                 : 'Your Career Quest World'}
             </h1>
-            <p className="max-w-xl text-sm text-slate-600">
+            <p className="max-w-xl text-xs leading-relaxed text-slate-600 sm:text-sm">
               {isDoctor
                 ? ecr.diagnosis.diagnosticSummary
-                : 'Click any hub on your 3D globe below to jump into a quest, or continue your current step.'}
+                : rewards.reducedMotion3D
+                ? 'Tap any hub on your quest map below to jump into a quest, or continue your current step.'
+                : 'Tap any hub on your 3D globe below to jump into a quest, or continue your current step.'}
             </p>
           </div>
 
@@ -176,10 +178,10 @@ const LearnerOverviewView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveSection(nextActiveStage.id)}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-500 px-5 py-3.5 font-game text-sm font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-teal-500/20 transition hover:brightness-110"
+              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-teal-500/20 transition hover:brightness-110 sm:w-auto sm:rounded-2xl sm:px-5 sm:py-3.5 sm:text-sm"
             >
-              <span>Continue: {nextActiveStage.title}</span>
-              <ArrowRight className="h-4 w-4" />
+              <span className="truncate">Continue: {nextActiveStage.title}</span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
             </button>
           ) : (
             <div className="flex items-center gap-3 rounded-2xl border border-indigo-200/70 bg-indigo-50/40 px-4 py-3 text-xs">
@@ -198,7 +200,7 @@ const LearnerOverviewView: React.FC = () => {
       {/* 3D Interactive Career World Map */}
       <Suspense
         fallback={
-          <div className="flex h-[430px] items-center justify-center rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] font-game text-xs text-teal-600 dark:text-cyan-400">
+          <div className="flex h-[310px] items-center justify-center rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] font-game text-xs text-teal-600 sm:h-[430px] dark:text-cyan-400">
             Loading 3D Career World Map...
           </div>
         }
@@ -223,42 +225,42 @@ const LearnerOverviewView: React.FC = () => {
 
       {/* Progressive Disclosure Tabs for Learners (Less Is More) */}
       {!isDoctor ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-3 sm:space-y-4">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:gap-2">
             <button
               type="button"
               onClick={() => setHubTab('quests')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-game text-[11px] font-bold uppercase tracking-wider transition sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs ${
                 hubTab === 'quests'
                   ? 'bg-teal-500 text-slate-950 shadow'
                   : 'hud-panel text-slate-500 hover:text-teal-400'
               }`}
             >
-              <Target className="h-4 w-4" />
+              <Target className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Active Quests
             </button>
             <button
               type="button"
               onClick={() => setHubTab('shop')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-game text-[11px] font-bold uppercase tracking-wider transition sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs ${
                 hubTab === 'shop'
                   ? 'bg-teal-500 text-slate-950 shadow'
                   : 'hud-panel text-slate-500 hover:text-teal-400'
               }`}
             >
-              <Palette className="h-4 w-4" />
+              <Palette className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Stats &amp; Buddy Shop
             </button>
             <button
               type="button"
               onClick={() => setHubTab('stages')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-game text-xs font-bold uppercase tracking-wider transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-game text-[11px] font-bold uppercase tracking-wider transition sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs ${
                 hubTab === 'stages'
                   ? 'bg-teal-500 text-slate-950 shadow'
                   : 'hud-panel text-slate-500 hover:text-teal-400'
               }`}
             >
-              <Swords className="h-4 w-4" />
+              <Swords className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               All 5 Stages
             </button>
           </div>
@@ -266,7 +268,7 @@ const LearnerOverviewView: React.FC = () => {
           {hubTab === 'quests' && <ActiveQuestBoard />}
           {hubTab === 'shop' && <RpgStatsAndShop />}
           {hubTab === 'stages' && (
-            <div ref={stagesSectionRef} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div ref={stagesSectionRef} className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
               {stageCards.map((card) => {
                 const Icon = card.icon;
                 const isMapSelected = mapStageSelection?.id === card.id;
@@ -284,7 +286,7 @@ const LearnerOverviewView: React.FC = () => {
                     }}
                     type="button"
                     onClick={() => setActiveSection(card.id)}
-                    className={`hud-panel group flex flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 ${
+                    className={`hud-panel group flex flex-col justify-between p-3.5 text-left transition hover:-translate-y-0.5 sm:p-5 ${
                       isLocked
                         ? 'opacity-75 hover:border-slate-300'
                         : 'hover:border-teal-400'

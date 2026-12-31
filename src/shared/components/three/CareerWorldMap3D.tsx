@@ -1314,7 +1314,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
   }
 
   return (
-    <div className="relative h-[470px] sm:h-[520px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl">
+    <div className="relative h-[310px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl sm:h-[460px] lg:h-[520px]">
       <ThreeCanvasBase onMountScene={handleMount} className="h-full w-full" />
 
       {/* Projected 2D Hub Labels */}
@@ -1324,14 +1324,14 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       />
 
       {/* World Map Menu */}
-      <div className="absolute right-4 top-4 z-10">
+      <div className="absolute right-2.5 top-2.5 z-10 sm:right-4 sm:top-4">
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
           aria-label={menuOpen ? 'Close world map menu' : 'Open world map menu'}
           aria-expanded={menuOpen}
           aria-controls="career-world-map-menu"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/30 bg-slate-950/75 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-slate-950/75 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900 sm:h-11 sm:w-11"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -1339,7 +1339,7 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
         <div
           id="career-world-map-menu"
           hidden={!menuOpen}
-          className="hud-panel absolute right-0 top-14 max-h-[calc(100dvh-8rem)] w-[min(295px,calc(100vw-2rem))] overflow-y-auto p-4 shadow-xl"
+          className="hud-panel absolute right-0 top-12 max-h-[calc(100dvh-8rem)] w-[min(295px,calc(100vw-2rem))] overflow-y-auto p-3.5 shadow-xl sm:top-14 sm:p-4"
         >
           <h2 className="font-game text-base font-bold leading-tight tracking-wider text-teal-600 dark:text-teal-400">
             CAREER QUEST WORLD MAP
@@ -1402,8 +1402,8 @@ export const CareerWorldMap3D: React.FC<CareerWorldMap3DProps> = ({
       </div>
 
       {/* Bottom-Left Hint */}
-      <div className="pointer-events-none absolute bottom-3 left-4 z-10 rounded-full border border-white/25 bg-slate-950/60 px-3 py-1 text-[11px] text-white backdrop-blur-sm">
-        Drag to rotate globe &bull; Click any hub pin to jump to its stage
+      <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-14 z-10 truncate rounded-full border border-white/25 bg-slate-950/60 px-2.5 py-1 text-[10px] text-white backdrop-blur-sm sm:bottom-3 sm:left-4 sm:right-auto sm:px-3 sm:text-[11px]">
+        Drag to rotate globe &bull; Tap any hub pin to jump to its stage
       </div>
     </div>
   );

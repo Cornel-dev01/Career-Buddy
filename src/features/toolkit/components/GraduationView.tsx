@@ -32,11 +32,11 @@ export const GraduationView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Compact Anti-Overwhelm Stage 5 Tab Switcher */}
       <nav
         aria-label="Trophy Case Sections"
-        className="no-print flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-2 shadow-xs"
+        className="no-print flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-1.5 shadow-xs sm:flex-wrap sm:gap-2 sm:p-2"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -46,13 +46,13 @@ export const GraduationView: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[11px] font-bold transition sm:gap-2 sm:px-4 sm:text-xs ${
                 active
                   ? 'bg-teal-700 text-white shadow-xs'
                   : 'text-[var(--cb-text-muted)] hover:bg-[var(--cb-surface-alt)] hover:text-[var(--cb-text)]'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>{tab.label}</span>
             </button>
           );

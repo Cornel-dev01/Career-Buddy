@@ -14,6 +14,7 @@ import { readThemePalette } from '../../../shared/theme/readThemePalette';
 import { createOwlBySpecies } from '../../../features/character/three/characterHubOwl';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
 import { InteractiveTree2D, TreeNodeItem } from '../InteractiveTree2D';
+import { DISCOVERY_STEP1_LIMITS } from '../../../features/discovery/discoveryLimits';
 
 export interface StreetStoryWorld3DProps {
   checkpoint: 1 | 2 | 3 | 4;
@@ -1163,6 +1164,13 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
   );
 
   if (reducedMotion) {
+    const totalSubjects = lovedSubjects.length + hatedSubjects.length;
+    const subjectsMet = totalSubjects >= DISCOVERY_STEP1_LIMITS.minSubjects;
+    const combinedSubjectChips = [
+      ...lovedSubjects,
+      ...hatedSubjects,
+    ].slice(0, DISCOVERY_STEP1_LIMITS.maxSubjects);
+
     const storyNodes: TreeNodeItem[] = [
       {
         id: 'story-hobbies',
@@ -1172,7 +1180,7 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
         badge: `${hobbies.length} added`,
         badgeTone: hobbies.length > 0 ? 'emerald' : 'slate',
         dotColor: checkpoint === 1 ? '#14b8a6' : '#10b981',
-        chips: hobbies.slice(0, 6),
+        chips: hobbies.slice(0, DISCOVERY_STEP1_LIMITS.maxHobbies),
         highlighted: checkpoint === 1,
       },
       {
@@ -1180,10 +1188,12 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
         meta: 'Checkpoint 2',
         title: 'School Subjects',
         subtitle: `${lovedSubjects.length} loved · ${hatedSubjects.length} challenging`,
-        badge: lovedSubjects.length > 0 ? 'Mapped' : 'Up Next',
-        badgeTone: lovedSubjects.length > 0 ? 'cyan' : 'slate',
+        badge: subjectsMet
+          ? `${totalSubjects}/${DISCOVERY_STEP1_LIMITS.maxSubjects} Mapped`
+          : `${totalSubjects}/${DISCOVERY_STEP1_LIMITS.minSubjects} Min`,
+        badgeTone: subjectsMet ? 'cyan' : 'amber',
         dotColor: checkpoint === 2 ? '#14b8a6' : '#06b6d4',
-        chips: lovedSubjects.slice(0, 6),
+        chips: combinedSubjectChips,
         highlighted: checkpoint === 2,
       },
       {
@@ -1204,7 +1214,7 @@ export const StreetStoryWorld3D: React.FC<StreetStoryWorld3DProps> = ({
         badge: `${creators.length} listed`,
         badgeTone: creators.length > 0 ? 'teal' : 'slate',
         dotColor: checkpoint === 4 ? '#14b8a6' : '#8b5cf6',
-        chips: creators.slice(0, 5),
+        chips: creators.slice(0, DISCOVERY_STEP1_LIMITS.maxRoleModels),
         highlighted: checkpoint === 4,
       },
     ];

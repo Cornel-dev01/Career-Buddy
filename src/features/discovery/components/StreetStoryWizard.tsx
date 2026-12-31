@@ -17,6 +17,7 @@ import {
   useMockStore,
 } from '../../../shared/store/mockStore';
 import { soundEngine } from '../../../shared/utils/soundEngine';
+import { DISCOVERY_STEP1_LIMITS } from '../discoveryLimits';
 import { VoiceNoteButton } from './VoiceNoteButton';
 
 const StreetStoryWorld3D = React.lazy(() =>
@@ -82,9 +83,27 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   const [creatorWhy, setCreatorWhy] = useState('');
   const [isFinishing, setIsFinishing] = useState(false);
 
+  const totalSubjects = lovedSubjects.length + hatedSubjects.length;
+  const hasMinSubjects = totalSubjects >= DISCOVERY_STEP1_LIMITS.minSubjects;
+  const atMaxSubjects = totalSubjects >= DISCOVERY_STEP1_LIMITS.maxSubjects;
+  const subjectsRemaining = Math.max(
+    0,
+    DISCOVERY_STEP1_LIMITS.minSubjects - totalSubjects
+  );
+  const atMaxHobbies = hobbies.length >= DISCOVERY_STEP1_LIMITS.maxHobbies;
+  const atMaxRoleModels =
+    roleModels.length >= DISCOVERY_STEP1_LIMITS.maxRoleModels;
+
+  const trimmedSubjectLower = subjectInput.trim().toLowerCase();
+  const isMovingExistingSubject =
+    trimmedSubjectLower.length > 0 &&
+    (lovedSubjects.some((s) => s.toLowerCase() === trimmedSubjectLower) ||
+      hatedSubjects.some((s) => s.toLowerCase() === trimmedSubjectLower));
+  const blockNewSubjectAdd = atMaxSubjects && !isMovingExistingSubject;
+
   const completedCount =
     (hobbies.length > 0 ? 1 : 0) +
-    (lovedSubjects.length > 0 || hatedSubjects.length > 0 ? 1 : 0) +
+    (hasMinSubjects ? 1 : 0) +
     (farFetchedDreams.trim().length > 0 ? 1 : 0) +
     (roleModels.length > 0 ? 1 : 0);
   const allCompleted = completedCount === 4;
@@ -98,8 +117,9 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
 
   const addHobby = (val: string) => {
     const clean = val.trim();
-    if (!clean) return;
-    if (!hobbies.includes(clean)) {
+    if (!clean || atMaxHobbies) return;
+    const exists = hobbies.some((h) => h.toLowerCase() === clean.toLowerCase());
+    if (!exists) {
       setHobbies([...hobbies, clean]);
       triggerBoost();
       awardMomentumTask(
@@ -114,25 +134,60 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
   const addSubject = (val: string, kind: 'love' | 'drain') => {
     const clean = val.trim();
     if (!clean) return;
+    const lower = clean.toLowerCase();
+    const inLove = lovedSubjects.some((s) => s.toLowerCase() === lower);
+    const inDrain = hatedSubjects.some((s) => s.toLowerCase() === lower);
+    const isExisting = inLove || inDrain;
+
+    // Enforce max 8 subjects total; allow moving an existing subject between Love and Drain
+    if (!isExisting && atMaxSubjects) return;
+
+    let nextLoved = lovedSubjects;
+    let nextHated = hatedSubjects;
+
     if (kind === 'love') {
-      if (!lovedSubjects.includes(clean)) setLovedSubjects([...lovedSubjects, clean]);
-      setHatedSubjects(hatedSubjects.filter((s) => s !== clean));
+      if (!inLove) {
+        nextLoved = [...lovedSubjects, clean];
+        setLovedSubjects(nextLoved);
+      }
+      if (inDrain) {
+        nextHated = hatedSubjects.filter((s) => s.toLowerCase() !== lower);
+        setHatedSubjects(nextHated);
+      }
     } else {
-      if (!hatedSubjects.includes(clean)) setHatedSubjects([...hatedSubjects, clean]);
-      setLovedSubjects(lovedSubjects.filter((s) => s !== clean));
+      if (!inDrain) {
+        nextHated = [...hatedSubjects, clean];
+        setHatedSubjects(nextHated);
+      }
+      if (inLove) {
+        nextLoved = lovedSubjects.filter((s) => s.toLowerCase() !== lower);
+        setLovedSubjects(nextLoved);
+      }
     }
+
+    const nextTotal = nextLoved.length + nextHated.length;
     triggerBoost();
-    awardMomentumTask(
-      'discovery:subjects',
-      DISCOVERY_CARD_POINTS.subjects,
-      'Bay 2 · Love vs Drag'
-    );
+    if (nextTotal >= DISCOVERY_STEP1_LIMITS.minSubjects) {
+      awardMomentumTask(
+        'discovery:subjects',
+        DISCOVERY_CARD_POINTS.subjects,
+        'Bay 2 · Love vs Drag'
+      );
+    }
     setSubjectInput('');
   };
 
   const addCreator = () => {
     const name = creatorName.trim();
-    if (!name) return;
+    if (!name || atMaxRoleModels) return;
+    const exists = roleModels.some(
+      (rm) => rm.name.toLowerCase() === name.toLowerCase()
+    );
+    if (exists) {
+      setCreatorName('');
+      setCreatorWhy('');
+      return;
+    }
     setRoleModels([
       ...roleModels,
       {
@@ -412,13 +467,15 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 <input
                   type="text"
                   value={hobbyInput}
+                  disabled={atMaxHobbies}
                   onChange={(e) => setHobbyInput(e.target.value)}
                   placeholder="Type anything you love doing..."
-                  className="min-w-0 w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none"
+                  className="min-w-0 w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 />
                 <button
                   type="submit"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-700 px-3.5 py-1.5 font-game text-xs font-bold text-white transition hover:bg-teal-800"
+                  disabled={atMaxHobbies || !hobbyInput.trim()}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-700 px-3.5 py-1.5 font-game text-xs font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -438,14 +495,31 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
         {/* BAY 2: SUBJECTS LOVE VS DRAIN */}
         {checkpoint === 2 && (
           <div className="space-y-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-                <Zap className="h-3.5 w-3.5" />
-                Flight 02 · Lift vs. Drag
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <span className="inline-flex items-center gap-1.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+                  <Zap className="h-3.5 w-3.5" />
+                  Flight 02 · Lift vs. Drag
+                </span>
+                <h2 className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">
+                  Subjects you love vs. subjects that drain you
+                </h2>
+              </div>
+              <span
+                className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 font-game text-[11px] font-bold ${
+                  !hasMinSubjects
+                    ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200'
+                    : atMaxSubjects
+                    ? 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-200'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                }`}
+              >
+                {!hasMinSubjects
+                  ? `${totalSubjects}/${DISCOVERY_STEP1_LIMITS.minSubjects}–${DISCOVERY_STEP1_LIMITS.maxSubjects} subjects · Add ${subjectsRemaining} more`
+                  : atMaxSubjects
+                  ? `${totalSubjects}/${DISCOVERY_STEP1_LIMITS.maxSubjects} subjects · Max reached`
+                  : `${totalSubjects}/${DISCOVERY_STEP1_LIMITS.maxSubjects} subjects · Ready!`}
               </span>
-              <h2 className="font-display text-lg font-extrabold text-slate-900 sm:text-xl">
-                Subjects you love vs. subjects that drain you
-              </h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -454,21 +528,27 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                   type="text"
                   value={subjectInput}
                   onChange={(e) => setSubjectInput(e.target.value)}
-                  placeholder="Type any school subject..."
+                  placeholder={
+                    atMaxSubjects
+                      ? 'Max 8 subjects reached — remove one to swap'
+                      : 'Type any school subject (add 6–8 total)...'
+                  }
                   className="min-w-0 basis-full bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none min-[420px]:basis-0 min-[420px]:flex-1"
                 />
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
+                    disabled={blockNewSubjectAdd || !subjectInput.trim()}
                     onClick={() => addSubject(subjectInput, 'love')}
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-emerald-700"
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <ThumbsUp className="h-3 w-3" /> Love
                   </button>
                   <button
                     type="button"
+                    disabled={blockNewSubjectAdd || !subjectInput.trim()}
                     onClick={() => addSubject(subjectInput, 'drain')}
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-amber-700"
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 font-game text-xs font-bold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <ThumbsDown className="h-3 w-3" /> Drain
                   </button>
@@ -537,8 +617,13 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
 
             <textarea
               rows={2}
+              maxLength={DISCOVERY_STEP1_LIMITS.maxDreamChars}
               value={farFetchedDreams}
-              onChange={(e) => setFarFetchedDreams(e.target.value)}
+              onChange={(e) =>
+                setFarFetchedDreams(
+                  e.target.value.slice(0, DISCOVERY_STEP1_LIMITS.maxDreamChars)
+                )
+              }
               onBlur={() => {
                 if (farFetchedDreams.trim()) {
                   triggerBoost();
@@ -579,9 +664,14 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
                 maxClips={4}
                 onAddClip={(c) => addVoiceClip('dreams', c)}
                 onDeleteClip={(idx) => deleteVoiceClip('dreams', idx)}
-                onTranscript={(txt) =>
-                  setFarFetchedDreams(farFetchedDreams ? `${farFetchedDreams} ${txt}` : txt)
-                }
+                onTranscript={(txt) => {
+                  const combined = farFetchedDreams
+                    ? `${farFetchedDreams} ${txt}`
+                    : txt;
+                  setFarFetchedDreams(
+                    combined.slice(0, DISCOVERY_STEP1_LIMITS.maxDreamChars)
+                  );
+                }}
               />
             </div>
           </div>
@@ -627,21 +717,24 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
               <input
                 type="text"
                 value={creatorName}
+                disabled={atMaxRoleModels}
                 onChange={(e) => setCreatorName(e.target.value)}
                 placeholder="Name of someone who inspires you..."
-                className="min-w-0 basis-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 sm:min-w-[160px] sm:basis-0 sm:flex-1"
+                className="min-w-0 basis-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[160px] sm:basis-0 sm:flex-1"
               />
               <input
                 type="text"
                 value={creatorWhy}
+                disabled={atMaxRoleModels}
                 onChange={(e) => setCreatorWhy(e.target.value)}
                 placeholder="Why do they inspire you?"
-                className="min-w-0 basis-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 sm:min-w-[180px] sm:basis-0 sm:flex-1"
+                className="min-w-0 basis-full rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[180px] sm:basis-0 sm:flex-1"
               />
               <button
                 type="button"
+                disabled={atMaxRoleModels || !creatorName.trim()}
                 onClick={addCreator}
-                className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-4 py-2 font-game text-xs font-bold text-white transition hover:bg-teal-700"
+                className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-4 py-2 font-game text-xs font-bold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -668,16 +761,47 @@ export const StreetStoryWizard: React.FC<StreetStoryWizardProps> = ({
           </button>
 
           {checkpoint < 4 ? (
-            <button
-              type="button"
-              onClick={() => goToCheckpoint((checkpoint + 1) as CheckpointId)}
-              className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-700 px-3.5 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-800 sm:px-5 sm:text-xs"
-            >
-              <span className="inline-flex skew-x-12 items-center gap-1.5 sm:gap-2">
-                Next Checkpoint
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {checkpoint === 2 && !hasMinSubjects && (
+                <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                  Add {subjectsRemaining} more subject{subjectsRemaining === 1 ? '' : 's'} to continue
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={checkpoint === 2 && !hasMinSubjects}
+                onClick={() => goToCheckpoint((checkpoint + 1) as CheckpointId)}
+                className="inline-flex items-center gap-2 -skew-x-12 rounded-xl bg-teal-700 px-3.5 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white shadow transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-xs"
+              >
+                <span className="inline-flex skew-x-12 items-center gap-1.5 sm:gap-2">
+                  Next Checkpoint
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </span>
+              </button>
+            </div>
+          ) : !hasMinSubjects ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => goToCheckpoint(2)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-2 font-game text-[11px] font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+              >
+                <span>
+                  Complete 02 · Subjects ({totalSubjects}/{DISCOVERY_STEP1_LIMITS.minSubjects})
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+              <button
+                type="button"
+                disabled
+                className="inline-flex cursor-not-allowed items-center gap-2 -skew-x-12 rounded-xl bg-teal-600 px-3.5 py-2 font-game text-[11px] font-bold uppercase tracking-wider text-white opacity-45 shadow sm:px-5 sm:text-xs"
+              >
+                <span className="inline-flex skew-x-12 items-center gap-1.5 sm:gap-2">
+                  Finish &amp; Headspace Check
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </span>
+              </button>
+            </div>
           ) : (
             <button
               type="button"

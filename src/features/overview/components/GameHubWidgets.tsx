@@ -23,28 +23,28 @@ export const ActiveQuestBoard: React.FC = () => {
   const quests = rewards.quests ?? createInitialQuests();
 
   return (
-    <section className="hud-panel p-5 shadow-xs">
+    <section className="hud-panel p-3.5 shadow-xs sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400 ring-1 ring-teal-400/30">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400 ring-1 ring-teal-400/30">
             <Target className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
+            <h2 className="font-game text-sm font-bold uppercase tracking-wide text-[var(--cb-text)] sm:text-base">
               Active Quest Board
             </h2>
-            <p className="text-[13px] text-[var(--cb-text-muted)] dark:text-slate-300">
+            <p className="text-xs text-[var(--cb-text-muted)] sm:text-[13px] dark:text-slate-300">
               Complete learning actions to unlock bonus XP and Career Coins
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10 px-3 py-1 font-game text-xs font-bold text-amber-700 dark:text-yellow-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-400/40 bg-yellow-500/10 px-2.5 py-0.5 font-game text-[11px] font-bold text-amber-700 sm:px-3 sm:py-1 sm:text-xs dark:text-yellow-300">
           <Coins className="h-3.5 w-3.5" />
           {rewards.careerCoins ?? 25} Coins
         </span>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:grid-cols-3">
         {quests.map((quest) => {
           const pct = Math.min(100, Math.round((quest.progress / quest.target) * 100));
           const readyToClaim = quest.progress >= quest.target && !quest.claimed;
@@ -52,7 +52,7 @@ export const ActiveQuestBoard: React.FC = () => {
           return (
             <div
               key={quest.id}
-              className={`flex flex-col justify-between rounded-xl border p-4 transition ${
+              className={`flex flex-col justify-between rounded-xl border p-3 transition sm:p-4 ${
                 readyToClaim
                   ? 'quest-pulse border-amber-400/60 bg-amber-500/12'
                   : quest.claimed
@@ -151,10 +151,10 @@ export const RpgStatsAndShop: React.FC = () => {
   const coins = rewards.careerCoins ?? 25;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
       {/* RPG Character Attributes */}
-      <section className="hud-panel p-5 shadow-xs">
-        <h3 className="font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
+      <section className="hud-panel p-3.5 shadow-xs sm:p-5">
+        <h3 className="font-game text-sm font-bold uppercase tracking-wide text-[var(--cb-text)] sm:text-base">
           Player Attributes (Live Stats)
         </h3>
         <p className="mt-0.5 text-xs text-[var(--cb-text-muted)]">
@@ -239,10 +239,10 @@ export const RpgStatsAndShop: React.FC = () => {
       </section>
 
       {/* Companion 3D Loadout Shop */}
-      <section className="hud-panel p-5 shadow-xs">
-        <div className="flex items-center justify-between">
+      <section className="hud-panel p-3.5 shadow-xs sm:p-5">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-2 font-game text-base font-bold uppercase tracking-wide text-[var(--cb-text)]">
+            <h3 className="flex items-center gap-2 font-game text-sm font-bold uppercase tracking-wide text-[var(--cb-text)] sm:text-base">
               <Palette className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
               3D Companion Gear Shop
             </h3>

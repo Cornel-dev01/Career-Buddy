@@ -300,7 +300,7 @@ export const CharacterHubView: React.FC = () => {
   } as const;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <CharacterHubTourOverlay
         onEnsureCustomizeTab={() => setActiveTab('customize')}
       />
@@ -315,8 +315,8 @@ export const CharacterHubView: React.FC = () => {
       )}
 
       {/* Persistent Flying Aero-Owl Showcase Banner */}
-      <section className="hud-panel overflow-hidden p-5 shadow-xs sm:p-6">
-        <div className="grid items-center gap-6 lg:grid-cols-12">
+      <section className="hud-panel overflow-hidden p-3.5 shadow-xs sm:p-6">
+        <div className="grid items-center gap-4 sm:gap-6 lg:grid-cols-12">
           {/* Live Interactive 3D / 2D Flying Owl Preview */}
           <div data-tour="char-preview" className="space-y-3 lg:col-span-5">
             <Suspense

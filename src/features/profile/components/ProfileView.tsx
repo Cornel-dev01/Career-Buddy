@@ -197,7 +197,7 @@ const LearnerProfileView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hidden avatar file picker */}
       <input
         ref={fileInputRef}
@@ -210,13 +210,13 @@ const LearnerProfileView: React.FC = () => {
 
       {/* Header */}
       <section className="hud-panel p-4 shadow-xs sm:p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Change profile picture"
-              className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 font-display text-lg font-bold text-white shadow-sm ring-2 ring-teal-500/30 transition hover:ring-teal-500"
+              className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 font-display text-base font-bold text-white shadow-sm ring-2 ring-teal-500/30 transition hover:ring-teal-500 sm:h-14 sm:w-14 sm:text-lg"
             >
               {ecr.learner.avatarDataUrl ? (
                 <img
@@ -232,20 +232,20 @@ const LearnerProfileView: React.FC = () => {
               </span>
             </button>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-800 dark:bg-teal-500/20 dark:text-teal-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 sm:text-xs dark:bg-teal-500/20 dark:text-teal-200">
                 <Sparkles className="h-3 w-3" />
                 Level {levelInfo.level} · {levelInfo.title}
               </span>
-              <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 sm:mt-1.5 sm:text-2xl dark:text-white">
                 My Profile
               </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-xs text-slate-600 sm:text-sm dark:text-slate-300">
                 Update your details, pick your favorite theme &amp; animations, and watch your owl grow.
               </p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3 sm:text-right dark:border-teal-500/30 dark:bg-slate-800">
+          <div className="rounded-2xl border border-teal-200 bg-teal-50 px-3.5 py-2.5 sm:px-4 sm:py-3 sm:text-right dark:border-teal-500/30 dark:bg-slate-800">
             <p className="text-xs font-medium text-teal-700 dark:text-teal-300">
               Your owl right now
             </p>
@@ -630,7 +630,7 @@ const LearnerProfileView: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
               <div className="flex items-center gap-3">
                 {activeTheme.isDark ? (
                   <Moon className="h-5 w-5 text-teal-400" />
@@ -655,7 +655,7 @@ const LearnerProfileView: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
               <div className="flex items-center gap-3">
                 {soundEnabled ? (
                   <Volume2 className="h-5 w-5 text-teal-600 dark:text-teal-300" />
@@ -678,7 +678,7 @@ const LearnerProfileView: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
               <div className="flex items-center gap-3">
                 <Sparkles className="h-5 w-5 text-teal-600 dark:text-teal-300" />
                 <div>
@@ -737,7 +737,7 @@ const LearnerProfileView: React.FC = () => {
             )}
 
             {!isStandalonePwa && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
                 <div className="flex items-center gap-3">
                   <Smartphone className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
                   <div>
@@ -771,7 +771,7 @@ const LearnerProfileView: React.FC = () => {
 
             {role === 'learner' && (
               <>
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4 dark:border-slate-700">
                   <div className="flex items-center gap-3">
                     <Lightbulb className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
                     <div>

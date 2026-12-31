@@ -79,7 +79,7 @@ export const LearnerDiagnosisView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <RoomHintHotspot
         hintId={rewards.reducedMotion3D ? 'diagnosis-2d' : 'diagnosis'}
         badge="Unlock tip"
@@ -108,25 +108,25 @@ export const LearnerDiagnosisView: React.FC = () => {
       </Suspense>
 
       {/* Clean Gamified Header & Start Learning Plan CTA */}
-      <section className="hud-panel p-6 shadow-xs">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      <section className="hud-panel p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col justify-between gap-3 sm:gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/15 px-3 py-1 font-game text-xs font-bold uppercase tracking-wider text-teal-700">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/15 px-2.5 py-0.5 font-game text-[11px] font-bold uppercase tracking-wider text-teal-700 sm:px-3 sm:py-1 sm:text-xs">
                 <Compass className="h-3.5 w-3.5" />
                 Career Explorer
               </span>
               <StatusBadge status={diagnosis.status} />
             </div>
-            <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h1 className="mt-2 font-display text-xl font-bold leading-tight text-slate-900 sm:text-2xl lg:text-3xl">
               Pick Your Top 1–2 Career Quests
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Click any 3D pavilion above or a Quest Card below to try mini-quests, check subject power-ups, and pick your favorite paths.
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+              Tap any 3D pavilion above or a Quest Card below to try mini-quests, check subject power-ups, and pick your favorite paths.
             </p>
           </div>
 
-          <div className="shrink-0 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-500/35 dark:bg-teal-500/10 lg:min-w-[270px]">
+          <div className="shrink-0 rounded-2xl border border-teal-200 bg-teal-50/70 p-3 sm:p-4 dark:border-teal-500/35 dark:bg-teal-500/10 lg:min-w-[270px]">
             <div className="flex items-center justify-between text-xs font-bold text-teal-900 dark:text-teal-200">
               <span className="font-game uppercase tracking-wider">Picked Paths</span>
               <span className="rounded-full bg-white px-2.5 py-0.5 font-game text-teal-800 ring-1 ring-teal-200 dark:bg-[var(--cb-surface)] dark:text-teal-200 dark:ring-teal-500/40">
@@ -163,7 +163,7 @@ export const LearnerDiagnosisView: React.FC = () => {
       </section>
 
       {/* Clean RPG Quest Cards */}
-      <section className="grid gap-5 md:grid-cols-2">
+      <section className="grid gap-3.5 sm:gap-5 md:grid-cols-2">
         {diagnosis.reports.map((report) => {
           const totalTasks = report.assignedExplorationMicroTasks.length;
           const completedTasks = report.assignedExplorationMicroTasks.filter(
@@ -183,19 +183,19 @@ export const LearnerDiagnosisView: React.FC = () => {
                   openCareerDrawer(report.id);
                 }
               }}
-              className={`hud-panel group flex cursor-pointer flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-md ${
+              className={`hud-panel group flex cursor-pointer flex-col justify-between p-3.5 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 ${
                 report.isSelectedPath
                   ? 'border-teal-500 ring-2 ring-teal-500/20'
                   : 'hover:border-teal-400'
               }`}
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                   <div>
                     <span className="font-game text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       {report.cluster}
                     </span>
-                    <h2 className="mt-1 font-display text-xl font-bold text-slate-900 group-hover:text-teal-700 dark:group-hover:text-teal-300">
+                    <h2 className="mt-0.5 font-display text-lg font-bold leading-snug text-slate-900 group-hover:text-teal-700 sm:mt-1 sm:text-xl dark:group-hover:text-teal-300">
                       {report.title}
                     </h2>
                   </div>

@@ -255,17 +255,17 @@ export const PwaLoginView: React.FC = () => {
       </div>
 
       {/* Main Centered Login Canvas */}
-      <main className="mx-auto my-auto flex w-full max-w-md flex-col gap-4 py-5">
+      <main className="mx-auto my-auto flex w-full max-w-md flex-col gap-3 py-3 sm:gap-4 sm:py-5">
         {/* Centered Brand Emblem & Greeting */}
         <div className="flex flex-col items-center text-center">
-          <div className="cb-glass-card flex h-18 w-18 items-center justify-center overflow-hidden rounded-[22px] border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 p-2 shadow-lg">
+          <div className="cb-glass-card flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 p-1.5 shadow-lg sm:h-18 sm:w-18 sm:rounded-[22px] sm:p-2">
             <img
               src="/logo/owl-doctor.svg"
               alt="Career Buddy"
               className="h-full w-full object-contain"
             />
           </div>
-          <h1 className="mt-3.5 font-display text-2xl font-extrabold tracking-tight text-[var(--cb-text)] sm:text-[26px]">
+          <h1 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[var(--cb-text)] sm:mt-3.5 sm:text-[26px]">
             Welcome to Career Buddy
           </h1>
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--cb-text-muted)] sm:text-sm">
@@ -324,7 +324,7 @@ export const PwaLoginView: React.FC = () => {
         )}
 
         {/* Primary Auth Card */}
-        <section className="cb-glass-card rounded-3xl border border-[var(--cb-border)] bg-white p-5 shadow-xl sm:p-6">
+        <section className="cb-glass-card rounded-3xl border border-[var(--cb-border)] bg-white p-4 shadow-xl sm:p-6">
           {/* Segmented Tab Switcher: Sign In (default) <-> Create Hero */}
           <div
             role="tablist"
