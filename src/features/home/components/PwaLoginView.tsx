@@ -21,6 +21,7 @@ import { usePwa } from '../../../shared/pwa';
 import { useMockStore } from '../../../shared/store/mockStore';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import type { UserRole } from '../../../shared/types/ecr';
+import { PwaLoginBackdrop } from './PwaLoginBackdrop';
 
 const GRADE_OPTIONS = [
   'Grade 4',
@@ -211,8 +212,11 @@ export const PwaLoginView: React.FC = () => {
 
   return (
     <div className="cb-page-root relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-clip bg-[var(--cb-bg)] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-[var(--cb-text)]">
+      {/* Creative Theme-Reactive Sky Quest Horizon Backdrop */}
+      <PwaLoginBackdrop theme={activeTheme} />
+
       {/* Compact Top Utility Strip */}
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2">
+      <div className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)]/85 px-3 py-1 text-[11px] font-semibold text-[var(--cb-text-muted)] shadow-2xs backdrop-blur-md">
           <Sparkles className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
           <span>{activeTheme.name}</span>
@@ -255,17 +259,26 @@ export const PwaLoginView: React.FC = () => {
       </div>
 
       {/* Main Centered Login Canvas */}
-      <main className="mx-auto my-auto flex w-full max-w-md flex-col gap-3 py-3 sm:gap-4 sm:py-5">
+      <main className="relative z-10 mx-auto my-auto flex w-full max-w-md flex-col gap-3 py-3 sm:gap-4 sm:py-5">
         {/* Centered Brand Emblem & Greeting */}
         <div className="flex flex-col items-center text-center">
-          <div className="cb-glass-card flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 p-1.5 shadow-lg sm:h-18 sm:w-18 sm:rounded-[22px] sm:p-2">
-            <img
-              src="/logo/owl-doctor.svg"
-              alt="Career Buddy"
-              className="h-full w-full object-contain"
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-2 rounded-[26px] opacity-60 blur-md"
+              style={{
+                background: `radial-gradient(circle, ${activeTheme.tokens.accent}55 0%, transparent 72%)`,
+              }}
             />
+            <div className="cb-glass-card relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 p-1.5 shadow-lg sm:h-18 sm:w-18 sm:rounded-[22px] sm:p-2">
+              <img
+                src="/logo/owl-doctor.svg"
+                alt="Career Buddy"
+                className="h-full w-full object-contain"
+              />
+            </div>
           </div>
-          <h1 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[var(--cb-text)] sm:mt-3.5 sm:text-[26px]">
+          <h1 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[var(--cb-text)] drop-shadow-2xs sm:mt-3.5 sm:text-[26px]">
             Welcome to Career Buddy
           </h1>
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--cb-text-muted)] sm:text-sm">
@@ -821,9 +834,11 @@ export const PwaLoginView: React.FC = () => {
       </main>
 
       {/* Calm Youth-Safe Footer Note */}
-      <footer className="mx-auto flex w-full max-w-md items-center justify-center gap-1.5 pt-2 text-center text-[11px] text-[var(--cb-text-muted)]">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-300" />
-        <span>Ad-free, stress-free, and youth-safe for Grades 4–12.</span>
+      <footer className="relative z-10 mx-auto flex w-full max-w-md items-center justify-center pt-2 text-center">
+        <div className="cb-glass-card inline-flex items-center gap-1.5 rounded-full border border-[var(--cb-border)] px-3 py-1 text-[11px] font-medium text-[var(--cb-text-muted)] shadow-2xs">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-300" />
+          <span>Ad-free, stress-free, and youth-safe for Grades 4–12.</span>
+        </div>
       </footer>
     </div>
   );

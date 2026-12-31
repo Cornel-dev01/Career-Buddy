@@ -112,6 +112,7 @@ import {
   PulseCheckRecord,
   QuestPhaseId,
   RoadmapTrack,
+  GlassStyleId,
   SidebarAutoCloseMinutes,
   TaskStatus,
   UserRole,
@@ -381,6 +382,10 @@ const createInitialAppearance = (): AppearancePreferences => {
     fallingEffect: 'none',
     effectIntensity: 'gentle',
     sidebarAutoCloseMinutes: 5,
+    glassTransparency: 50,
+    glassOnAllThemes: true,
+    glassStyle: 'frosted',
+    glassAmbientGlow: true,
   };
 };
 
@@ -649,6 +654,10 @@ interface MockEcrStoreState {
   setFallingEffect: (fallingEffect: FallingEffectId) => void;
   setEffectIntensity: (effectIntensity: 'gentle' | 'lively') => void;
   setSidebarAutoCloseMinutes: (minutes: SidebarAutoCloseMinutes) => void;
+  setGlassTransparency: (glassTransparency: number) => void;
+  toggleGlassOnAllThemes: () => void;
+  setGlassStyle: (glassStyle: GlassStyleId) => void;
+  toggleGlassAmbientGlow: () => void;
   updateLearnerProfile: (
     updates: Partial<
       Pick<
@@ -1862,6 +1871,52 @@ export const useMockStore = create<MockEcrStoreState>()(
             appearance: {
               ...state.appearance,
               sidebarAutoCloseMinutes,
+            },
+          };
+        }),
+
+      setGlassTransparency: (glassTransparency) =>
+        set((state) => ({
+          appearance: {
+            ...state.appearance,
+            glassTransparency: Math.max(
+              0,
+              Math.min(100, Math.round(glassTransparency))
+            ),
+          },
+        })),
+
+      toggleGlassOnAllThemes: () =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          const current = state.appearance?.glassOnAllThemes ?? true;
+          return {
+            appearance: {
+              ...state.appearance,
+              glassOnAllThemes: !current,
+            },
+          };
+        }),
+
+      setGlassStyle: (glassStyle) =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          return {
+            appearance: {
+              ...state.appearance,
+              glassStyle,
+            },
+          };
+        }),
+
+      toggleGlassAmbientGlow: () =>
+        set((state) => {
+          soundEngine.click(state.rewards.soundEnabled ?? true);
+          const current = state.appearance?.glassAmbientGlow ?? true;
+          return {
+            appearance: {
+              ...state.appearance,
+              glassAmbientGlow: !current,
             },
           };
         }),

@@ -25,8 +25,21 @@ import { usePwa } from '../../../shared/pwa';
 import { getOwlGrowthPhase } from '../../../shared/components/three/owlGrowthPhases';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import { FALLING_EFFECTS } from '../../../shared/theme/effects';
-import type { SidebarAutoCloseMinutes } from '../../../shared/types/ecr';
+import type {
+  GlassStyleId,
+  SidebarAutoCloseMinutes,
+} from '../../../shared/types/ecr';
 import { DoctorProfileView } from '../../mentor/components/DoctorProfileView';
+
+const GLASS_STYLE_OPTIONS: {
+  id: GlassStyleId;
+  label: string;
+  desc: string;
+}[] = [
+  { id: 'frosted', label: 'Frosted', desc: 'Balanced soft blur' },
+  { id: 'crystal', label: 'Crystal', desc: 'Crisp glass sheen' },
+  { id: 'matte', label: 'Soft Matte', desc: 'Calm low-glare' },
+];
 
 const SIDEBAR_TIMER_OPTIONS: { value: SidebarAutoCloseMinutes; label: string }[] = [
   { value: 0, label: 'Off' },
@@ -125,6 +138,10 @@ const LearnerProfileView: React.FC = () => {
     setFallingEffect,
     setEffectIntensity,
     setSidebarAutoCloseMinutes,
+    setGlassTransparency,
+    toggleGlassOnAllThemes,
+    setGlassStyle,
+    toggleGlassAmbientGlow,
     toggleHintsEnabled,
     replayLearnerTour,
     logoutToHome,
@@ -178,6 +195,12 @@ const LearnerProfileView: React.FC = () => {
   const activeEffectId = appearance?.fallingEffect ?? 'none';
   const effectIntensity = appearance?.effectIntensity ?? 'gentle';
   const sidebarAutoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
+  const glassTransparency = appearance?.glassTransparency ?? 50;
+  const glassOnAllThemes = appearance?.glassOnAllThemes ?? true;
+  const glassStyle: GlassStyleId = appearance?.glassStyle ?? 'frosted';
+  const glassAmbientGlow = appearance?.glassAmbientGlow ?? true;
+  const isGlassActiveForTheme =
+    activeThemeId === 'liquid-glass' || glassOnAllThemes;
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -697,6 +720,183 @@ const LearnerProfileView: React.FC = () => {
                 onClick={toggleReducedMotion3D}
                 label="3D and screen animations"
               />
+            </div>
+
+            <div className="space-y-3.5 rounded-xl border border-slate-200 p-3.5 sm:p-4 dark:border-slate-700">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="h-5 w-5 shrink-0 text-teal-600 dark:text-teal-300" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Glass &amp; Transparency
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Customize frosted depth across {activeTheme.name} &amp; all themes
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-teal-500/15 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:text-teal-300">
+                  {!isGlassActiveForTheme
+                    ? 'Off'
+                    : glassTransparency <= 20
+                    ? 'Solid'
+                    : glassTransparency >= 80
+                    ? 'Ultra'
+                    : `${glassTransparency}%`}
+                </span>
+              </div>
+
+              {/* Compact Live Preview Strip */}
+              <div
+                className="relative overflow-hidden rounded-xl border border-[var(--cb-border)] p-3"
+                style={{
+                  background: `linear-gradient(125deg, ${activeTheme.swatches[0]} 0%, ${activeTheme.swatches[1]} 100%)`,
+                }}
+              >
+                <div
+                  className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-all"
+                  style={{
+                    backgroundColor: isGlassActiveForTheme
+                      ? `color-mix(in srgb, var(--cb-surface) var(--cb-glass-surface-pct, 73%), transparent)`
+                      : 'var(--cb-surface)',
+                    backdropFilter: isGlassActiveForTheme
+                      ? 'blur(var(--cb-glass-blur, 14px)) saturate(var(--cb-glass-sat, 165%))'
+                      : 'none',
+                    WebkitBackdropFilter: isGlassActiveForTheme
+                      ? 'blur(var(--cb-glass-blur, 14px)) saturate(var(--cb-glass-sat, 165%))'
+                      : 'none',
+                    borderColor: isGlassActiveForTheme
+                      ? 'rgba(255, 255, 255, 0.55)'
+                      : 'var(--cb-border)',
+                    color: 'var(--cb-text)',
+                  }}
+                >
+                  <span className="truncate">
+                    {activeTheme.name} ·{' '}
+                    {isGlassActiveForTheme
+                      ? GLASS_STYLE_OPTIONS.find((o) => o.id === glassStyle)?.label
+                      : 'Classic Solid'}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    Live Preview
+                  </span>
+                </div>
+              </div>
+
+              {/* Toggle: Apply Glass to All Themes */}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2.5">
+                <div>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Apply glass to all themes
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {activeThemeId === 'liquid-glass'
+                      ? 'Carry Transparent glass onto Sunset, Rose, Forest, Dark & more'
+                      : glassOnAllThemes
+                      ? `On — ${activeTheme.name} adapts with frosted glass`
+                      : `Off — ${activeTheme.name} uses classic solid cards`}
+                  </p>
+                </div>
+                <Toggle
+                  on={glassOnAllThemes}
+                  onClick={toggleGlassOnAllThemes}
+                  label="Apply glass effect to all themes"
+                />
+              </div>
+
+              {/* Transparency Level + Finish + Ambient Glow (active when glass is enabled) */}
+              {isGlassActiveForTheme && (
+                <div className="space-y-3 pt-0.5">
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <span>Transparency level</span>
+                      <span className="font-semibold text-teal-700 dark:text-teal-300">
+                        {glassTransparency}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={glassTransparency}
+                      onChange={(e) => setGlassTransparency(Number(e.target.value))}
+                      aria-label="Glass transparency level"
+                      className="mt-2 h-2 w-full cursor-pointer accent-teal-600"
+                    />
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-1">
+                      {(
+                        [
+                          { label: 'Less Glass', value: 15 },
+                          { label: 'Balanced', value: 50 },
+                          { label: 'More Glass', value: 85 },
+                        ] as const
+                      ).map((preset) => {
+                        const active = Math.abs(glassTransparency - preset.value) <= 10;
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => setGlassTransparency(preset.value)}
+                            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                              active
+                                ? 'bg-teal-600 text-white shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Glass Finish Selector */}
+                  <div>
+                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Glass finish
+                    </p>
+                    <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                      {GLASS_STYLE_OPTIONS.map((opt) => {
+                        const active = glassStyle === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setGlassStyle(opt.id)}
+                            aria-pressed={active}
+                            className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                              active
+                                ? 'border-teal-600 bg-teal-50/90 text-teal-900 ring-1 ring-teal-500/25 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-100'
+                                : 'border-[var(--cb-border)] bg-[var(--cb-surface-alt)] text-slate-700 hover:border-teal-400 dark:text-slate-200'
+                            }`}
+                          >
+                            <p className="text-xs font-bold">{opt.label}</p>
+                            <p className="text-[10px] opacity-75">{opt.desc}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Ambient Background Glow Toggle */}
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] px-3 py-2.5">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                        Ambient background glow
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Soft color aura behind glass panels for extra depth
+                      </p>
+                    </div>
+                    <Toggle
+                      on={glassAmbientGlow}
+                      onClick={toggleGlassAmbientGlow}
+                      label="Ambient background glow"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {!isPwaMode && (

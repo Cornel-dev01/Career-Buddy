@@ -18,9 +18,16 @@ import { useMockStore } from '../../../shared/store/mockStore';
 import { usePwa } from '../../../shared/pwa';
 import { COLOR_THEMES, getColorTheme } from '../../../shared/theme/themes';
 import type {
+  GlassStyleId,
   MentorSessionMode,
   SidebarAutoCloseMinutes,
 } from '../../../shared/types/ecr';
+
+const GLASS_STYLE_OPTIONS: { id: GlassStyleId; label: string }[] = [
+  { id: 'frosted', label: 'Frosted' },
+  { id: 'crystal', label: 'Crystal' },
+  { id: 'matte', label: 'Soft Matte' },
+];
 
 const SIDEBAR_TIMER_OPTIONS: { value: SidebarAutoCloseMinutes; label: string }[] = [
   { value: 0, label: 'Off' },
@@ -46,6 +53,10 @@ export const DoctorProfileView: React.FC = () => {
     setColorTheme,
     toggleDarkTheme,
     setSidebarAutoCloseMinutes,
+    setGlassTransparency,
+    toggleGlassOnAllThemes,
+    setGlassStyle,
+    toggleGlassAmbientGlow,
     logoutToHome,
     resetDemoData,
   } = useMockStore();
@@ -76,6 +87,12 @@ export const DoctorProfileView: React.FC = () => {
   const activeThemeId = appearance?.colorTheme ?? 'ocean';
   const activeTheme = getColorTheme(activeThemeId);
   const sidebarAutoCloseMinutes = appearance?.sidebarAutoCloseMinutes ?? 5;
+  const glassTransparency = appearance?.glassTransparency ?? 50;
+  const glassOnAllThemes = appearance?.glassOnAllThemes ?? true;
+  const glassStyle: GlassStyleId = appearance?.glassStyle ?? 'frosted';
+  const glassAmbientGlow = appearance?.glassAmbientGlow ?? true;
+  const isGlassActiveForTheme =
+    activeThemeId === 'liquid-glass' || glassOnAllThemes;
 
   const toggleMode = (mode: MentorSessionMode) => {
     setSessionModes((prev) =>
@@ -446,6 +463,104 @@ export const DoctorProfileView: React.FC = () => {
                 </button>
               );
             })}
+          </div>
+
+          {/* Glass & Transparency Studio */}
+          <div className="space-y-3 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
+                <div>
+                  <p className="text-xs font-semibold text-[var(--cb-text)]">
+                    Glass &amp; Transparency
+                  </p>
+                  <p className="text-[11px] text-[var(--cb-text-muted)]">
+                    Apply frosted glass across {activeTheme.name} &amp; other themes.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={glassOnAllThemes}
+                aria-label="Apply glass effect to all themes"
+                onClick={toggleGlassOnAllThemes}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                  glassOnAllThemes ? 'bg-teal-700' : 'bg-slate-300 dark:bg-slate-600'
+                }`}
+              >
+                <span
+                  className={`dark-mode-switch-thumb inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                    glassOnAllThemes ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {isGlassActiveForTheme && (
+              <div className="space-y-2.5 border-t border-[var(--cb-border)] pt-2.5">
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[var(--cb-text-muted)]">
+                    <span>Transparency</span>
+                    <span className="font-bold text-teal-700 dark:text-teal-300">
+                      {glassTransparency}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={glassTransparency}
+                    onChange={(e) => setGlassTransparency(Number(e.target.value))}
+                    aria-label="Glass transparency level"
+                    className="mt-1.5 h-1.5 w-full cursor-pointer accent-teal-600"
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-1">
+                  {GLASS_STYLE_OPTIONS.map((opt) => {
+                    const active = glassStyle === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setGlassStyle(opt.id)}
+                        className={`rounded-lg py-1 text-[11px] font-semibold transition ${
+                          active
+                            ? 'bg-teal-700 text-white shadow-2xs'
+                            : 'text-[var(--cb-text-muted)] hover:text-[var(--cb-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-[11px] font-medium text-[var(--cb-text-muted)]">
+                    Ambient background glow
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={glassAmbientGlow}
+                    aria-label="Ambient background glow"
+                    onClick={toggleGlassAmbientGlow}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                      glassAmbientGlow ? 'bg-teal-700' : 'bg-slate-300 dark:bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`dark-mode-switch-thumb inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                        glassAmbientGlow ? 'translate-x-4' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick Dark Mode Toggle */}
