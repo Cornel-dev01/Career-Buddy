@@ -530,12 +530,24 @@ export interface AuthSession {
 
 export type SidebarAutoCloseMinutes = 0 | 3 | 5 | 8;
 
+export type GlassStyleId = 'frosted' | 'crystal' | 'matte';
+
 export interface AppearancePreferences {
   colorTheme: ColorThemeId;
   lastLightTheme: ColorThemeId;
   fallingEffect: FallingEffectId;
   effectIntensity: 'gentle' | 'lively';
   sidebarAutoCloseMinutes: SidebarAutoCloseMinutes;
+  /** Glassiness intensity from 0 (solid / less glassy) to 100 (ultra glassy). Defaults to 50. */
+  glassTransparency?: number;
+  /** Whether to apply frosted glass styling to all color themes (Sunset, Rose, Forest, Ocean, Dark, etc.). */
+  glassOnAllThemes?: boolean;
+  /** Visual finish of frosted glass surfaces. */
+  glassStyle?: GlassStyleId;
+  /** Soft theme-tinted ambient backdrop behind frosted glass cards. */
+  glassAmbientGlow?: boolean;
+  /** When true, automatically follows device OS Dark/Light mode and Mobile/Desktop form factor. */
+  followDeviceTheme?: boolean;
   hasCustomThemeChoice?: boolean;
 }
 

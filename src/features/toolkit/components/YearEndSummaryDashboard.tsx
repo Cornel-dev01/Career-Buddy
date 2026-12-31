@@ -374,7 +374,7 @@ export const YearEndSummaryDashboard: React.FC<YearEndSummaryDashboardProps> = (
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* 3D Achievement Trophy Vault */}
       <div className="no-print">
         <Suspense
@@ -393,7 +393,13 @@ export const YearEndSummaryDashboard: React.FC<YearEndSummaryDashboardProps> = (
 
       {/* Celebratory RPG Hero Banner */}
       <section className="no-print overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] shadow-xs">
-        <div className="bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-700 p-4 text-white sm:p-6">
+        <div
+          className="p-4 text-white sm:p-6"
+          style={{
+            background:
+              'linear-gradient(115deg, var(--cb-primary-hover) 0%, var(--cb-primary) 58%, color-mix(in srgb, var(--cb-accent) 72%, var(--cb-primary-hover)) 100%)',
+          }}
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -521,7 +527,7 @@ export const YearEndSummaryDashboard: React.FC<YearEndSummaryDashboardProps> = (
       </section>
 
       {/* Quick-Equip 3D Owl Loadout Strip */}
-      <section className="no-print rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-5 shadow-xs">
+      <section className="no-print rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-xs sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Palette className="h-4 w-4 text-teal-600 dark:text-teal-300" />
@@ -569,7 +575,7 @@ export const YearEndSummaryDashboard: React.FC<YearEndSummaryDashboardProps> = (
       </section>
 
       {/* Unlocked Milestones (Click to Pin Showcase Trophy!) */}
-      <section className="no-print rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-6 shadow-xs">
+      <section className="no-print rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
             Unlocked Milestones &amp; Showcase Trophy
@@ -633,7 +639,7 @@ export const YearEndSummaryDashboard: React.FC<YearEndSummaryDashboardProps> = (
       </section>
 
       {/* Anxiety-to-Confidence SVG Growth Chart */}
-      <section className="no-print min-w-0 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-6 shadow-xs">
+      <section className="no-print min-w-0 rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface)] p-4 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">

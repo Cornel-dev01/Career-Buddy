@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Award } from 'lucide-react';
 import type { AchievementBadge } from '../../types/ecr';
+import { readThemePalette } from '../../theme/readThemePalette';
 import { ThreeCanvasBase } from './ThreeCanvasBase';
 import {
   shouldEnableThreePMREM,
@@ -35,19 +36,95 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-/** Read active site primary theme color from CSS variables for the showcase LED strip. */
-function readThemeAccentHex(): number {
-  try {
-    const raw = getComputedStyle(document.documentElement)
-      .getPropertyValue('--cb-primary')
-      .trim();
-    if (raw) {
-      return new THREE.Color(raw).getHex();
-    }
-  } catch {
-    // fallback below
+interface GalleryThemePalette {
+  isDark: boolean;
+  isHalloween: boolean;
+  primaryHex: string;
+  accentHex: string;
+  primaryColor: THREE.Color;
+  accentColor: THREE.Color;
+  bgColor: THREE.Color;
+  wallColor: THREE.Color;
+  floorColor: THREE.Color;
+  plinthBodyColor: THREE.Color;
+  plinthTopColor: THREE.Color;
+  hemiSky: number;
+  hemiGround: number;
+  hemiIntensity: number;
+  envIntensity: number;
+  moteColor: THREE.Color;
+  rimRightColor: THREE.Color;
+}
+
+/** Build a full 3D museum gallery palette synchronized to the active site theme. */
+function buildGalleryThemePalette(): GalleryThemePalette {
+  const palette = readThemePalette();
+
+  if (palette.isHalloween) {
+    return {
+      isDark: true,
+      isHalloween: true,
+      primaryHex: palette.primaryHex,
+      accentHex: palette.accentHex,
+      primaryColor: palette.primaryColor,
+      accentColor: palette.accentColor,
+      bgColor: new THREE.Color('#190f2b'),
+      wallColor: new THREE.Color('#271842'),
+      floorColor: new THREE.Color('#1e1233'),
+      plinthBodyColor: new THREE.Color('#301e4f'),
+      plinthTopColor: new THREE.Color('#41296b'),
+      hemiSky: 0xf3e8ff,
+      hemiGround: 0x2e1065,
+      hemiIntensity: 1.15,
+      envIntensity: 1.25,
+      moteColor: new THREE.Color('#fdba74'),
+      rimRightColor: new THREE.Color('#a855f7'),
+    };
   }
-  return 0x22d3ee;
+
+  if (palette.isDark) {
+    return {
+      isDark: true,
+      isHalloween: false,
+      primaryHex: palette.primaryHex,
+      accentHex: palette.accentHex,
+      primaryColor: palette.primaryColor,
+      accentColor: palette.accentColor,
+      bgColor: new THREE.Color('#0f1b33'),
+      wallColor: new THREE.Color('#182a4a'),
+      floorColor: new THREE.Color('#12203a'),
+      plinthBodyColor: new THREE.Color('#1e3154'),
+      plinthTopColor: new THREE.Color('#2b436e'),
+      hemiSky: 0xe0f2fe,
+      hemiGround: 0x1e3a5f,
+      hemiIntensity: 1.12,
+      envIntensity: 1.28,
+      moteColor: new THREE.Color('#fde68a'),
+      rimRightColor: new THREE.Color('#fbbf24'),
+    };
+  }
+
+  // Light & Transparent Themes: Bright Architectural Museum Gallery harmonized with user's palette
+  const baseBg = palette.bgColor.clone();
+  return {
+    isDark: false,
+    isHalloween: false,
+    primaryHex: palette.primaryHex,
+    accentHex: palette.accentHex,
+    primaryColor: palette.primaryColor,
+    accentColor: palette.accentColor,
+    bgColor: baseBg.clone().lerp(new THREE.Color('#dbeafe'), 0.14),
+    wallColor: baseBg.clone().lerp(new THREE.Color('#ffffff'), 0.42),
+    floorColor: baseBg.clone().lerp(palette.primaryColor, 0.12),
+    plinthBodyColor: baseBg.clone().lerp(new THREE.Color('#94a3b8'), 0.24),
+    plinthTopColor: new THREE.Color('#ffffff').lerp(palette.primaryColor, 0.08),
+    hemiSky: 0xffffff,
+    hemiGround: baseBg.getHex(),
+    hemiIntensity: 1.38,
+    envIntensity: 1.22,
+    moteColor: palette.primaryColor.clone().lerp(new THREE.Color('#f59e0b'), 0.42),
+    rimRightColor: palette.accentColor.clone().lerp(new THREE.Color('#fbbf24'), 0.4),
+  };
 }
 
 /** Procedural illuminated manuscript texture (512px) for the Loremaster Scroll trophy. */
@@ -106,36 +183,45 @@ function createScrollTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Subtle floating holographic gallery wall display texture (512x256). */
-function createGalleryWallPanelTexture(title: string, accentHex: string): THREE.CanvasTexture {
+/** Theme-adaptive floating holographic gallery wall display texture (512x256). */
+function createGalleryWallPanelTexture(
+  title: string,
+  accentHex: string,
+  isDark: boolean,
+  isHalloween: boolean
+): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = 'rgba(14, 24, 38, 0.58)';
+  ctx.fillStyle = isHalloween
+    ? 'rgba(48, 28, 82, 0.78)'
+    : isDark
+    ? 'rgba(24, 42, 74, 0.78)'
+    : 'rgba(255, 255, 255, 0.82)';
   ctx.beginPath();
   ctx.roundRect(8, 8, 496, 240, 16);
   ctx.fill();
 
   ctx.strokeStyle = accentHex;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 3;
+  ctx.globalAlpha = isDark ? 0.68 : 0.52;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  ctx.fillStyle = '#e2e8f0';
+  ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.fillText(title.toUpperCase(), 32, 52);
 
   // Architectural wireframe motif lines
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+  ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.30)' : 'rgba(15, 23, 42, 0.14)';
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) {
     ctx.strokeRect(32 + i * 112, 86, 94, 124);
   }
   ctx.fillStyle = accentHex;
-  ctx.globalAlpha = 0.28;
+  ctx.globalAlpha = isDark ? 0.48 : 0.4;
   ctx.fillRect(32, 66, 448, 3);
   ctx.globalAlpha = 1;
 
@@ -204,55 +290,57 @@ function createMaterials(
   return {
     obsidian: trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x10151e,
-        metalness: 0.52,
-        roughness: 0.14,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
+        color: 0x1e293b,
+        metalness: 0.42,
+        roughness: 0.22,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.12,
       })
     ),
     gold: trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xf6c445,
-        metalness: 0.96,
-        roughness: 0.15,
+        color: 0xf8c94c,
+        metalness: 0.82,
+        roughness: 0.22,
       })
     ),
     chrome: trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xf1f5f9,
-        metalness: 0.98,
-        roughness: 0.1,
+        metalness: 0.8,
+        roughness: 0.2,
       })
     ),
     cobalt: trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x2563eb,
-        metalness: 0.78,
-        roughness: 0.18,
+        color: 0x3b82f6,
+        emissive: 0x1d4ed8,
+        emissiveIntensity: 0.24,
+        metalness: 0.58,
+        roughness: 0.22,
         clearcoat: 0.9,
-        clearcoatRoughness: 0.1,
+        clearcoatRoughness: 0.12,
       })
     ),
     bronze: trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x9c6234,
-        metalness: 0.86,
+        color: 0xb97843,
+        metalness: 0.7,
         roughness: 0.28,
       })
     ),
     bronzeLight: trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xc88d55,
-        metalness: 0.88,
-        roughness: 0.22,
+        color: 0xe0a569,
+        metalness: 0.72,
+        roughness: 0.24,
       })
     ),
     wood: trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x4b2e1b,
+        color: 0x6b4226,
         metalness: 0.15,
-        roughness: 0.58,
+        roughness: 0.52,
       })
     ),
     crystal: trackMat(
@@ -966,9 +1054,7 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       const spacing = 3.2;
       const plinthWidth = Math.max(16.4, count * spacing + 2.2);
 
-      const checkDark = () => document.documentElement.classList.contains('dark');
-      let isDark = checkDark();
-      let accentHex = readThemeAccentHex();
+      let galleryPalette = buildGalleryThemePalette();
 
       const disposableGeos: THREE.BufferGeometry[] = [];
       const disposableMats: THREE.Material[] = [];
@@ -994,18 +1080,17 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
         const roomEnv = new RoomEnvironment();
         envRT = pmrem.fromScene(roomEnv, 0.04);
         scene.environment = envRT.texture;
-        scene.environmentIntensity = isDark ? 1.05 : 1.18;
+        scene.environmentIntensity = galleryPalette.envIntensity;
         roomEnv.dispose();
       }
 
-      // Sleek museum gallery atmosphere (always rich obsidian-slate so metallic reflections pop!)
-      const getGalleryBg = (dk: boolean) => (dk ? 0x090d14 : 0x131c28);
-      scene.background = new THREE.Color(getGalleryBg(isDark));
-      const fog = new THREE.FogExp2(getGalleryBg(isDark), 0.022);
+      // Theme-synchronized museum gallery atmosphere (adapts live across all 9 themes)
+      scene.background = galleryPalette.bgColor.clone();
+      const fog = new THREE.FogExp2(galleryPalette.bgColor.getHex(), 0.017);
       scene.fog = fog;
 
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.24;
       renderer.shadowMap.enabled = shouldEnableThreeShadows();
       if (renderer.shadowMap.enabled) {
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1026,34 +1111,50 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       controls.minPolarAngle = Math.PI * 0.16;
       controls.target.copy(overviewTarget);
 
-      // Dramatic Museum Gallery Lighting
-      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.55);
+      // Multi-Point Studio Museum Gallery Lighting (evenly illuminates every trophy from edge to edge)
+      const hemi = new THREE.HemisphereLight(
+        galleryPalette.hemiSky,
+        galleryPalette.hemiGround,
+        galleryPalette.hemiIntensity
+      );
       scene.add(hemi);
 
-      const keySpot = new THREE.SpotLight(0xfff5e4, 165);
-      keySpot.position.set(0, 12.5, 8.5);
-      keySpot.angle = Math.PI / 3.2;
-      keySpot.penumbra = 0.6;
-      keySpot.decay = 1.5;
+      const frontKey = new THREE.DirectionalLight(0xfff9f0, 1.45);
+      frontKey.position.set(5, 10, 12);
+      scene.add(frontKey);
+
+      const frontFill = new THREE.DirectionalLight(0xdbeafe, 0.95);
+      frontFill.position.set(-8, 7.5, 10.5);
+      scene.add(frontFill);
+
+      const keySpot = new THREE.SpotLight(0xfff6e8, 175);
+      keySpot.position.set(0, 13.5, 9.5);
+      keySpot.angle = Math.PI / 2.2;
+      keySpot.penumbra = 0.78;
+      keySpot.decay = 1.15;
       keySpot.castShadow = true;
       keySpot.shadow.mapSize.set(1024, 1024);
       keySpot.shadow.bias = -0.0005;
       scene.add(keySpot);
 
-      const rimLeft = new THREE.PointLight(accentHex, 22, 28);
-      rimLeft.position.set(-plinthWidth * 0.58, 5.2, -5.2);
+      const plinthFill = new THREE.PointLight(0xffffff, 14, 30, 1.4);
+      plinthFill.position.set(0, 3.2, 6.2);
+      scene.add(plinthFill);
+
+      const rimLeft = new THREE.PointLight(galleryPalette.primaryColor.getHex(), 26, 32);
+      rimLeft.position.set(-plinthWidth * 0.56, 5.2, -4.6);
       scene.add(rimLeft);
 
-      const rimRight = new THREE.PointLight(0xfbbf24, 18, 28);
-      rimRight.position.set(plinthWidth * 0.58, 5.2, -5.2);
+      const rimRight = new THREE.PointLight(galleryPalette.rimRightColor.getHex(), 24, 32);
+      rimRight.position.set(plinthWidth * 0.56, 5.2, -4.6);
       scene.add(rimRight);
 
-      // Glossy Dark Gallery Floor & Curved Back Exhibition Wall
+      // Theme-Adaptive Gallery Floor & Back Exhibition Wall
       const floorMat = trackMat(
         new THREE.MeshStandardMaterial({
-          color: 0x0c121b,
-          roughness: 0.2,
-          metalness: 0.55,
+          color: galleryPalette.floorColor.clone(),
+          roughness: 0.3,
+          metalness: 0.3,
         })
       );
       const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(66, 66)), floorMat);
@@ -1063,27 +1164,32 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
 
       const wallMat = trackMat(
         new THREE.MeshStandardMaterial({
-          color: 0x111926,
-          roughness: 0.78,
-          metalness: 0.2,
+          color: galleryPalette.wallColor.clone(),
+          roughness: 0.74,
+          metalness: 0.14,
         })
       );
       const backWall = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(58, 24)), wallMat);
       backWall.position.set(0, 10, -8.5);
       scene.add(backWall);
 
-      // Subtle Floating Holographic Gallery Wall Panels (inspired by reference background!)
-      const accentCssHex = `#${accentHex.toString(16).padStart(6, '0')}`;
+      // Floating Holographic Gallery Wall Panels (live-updated on every theme change)
+      const wallPanelEntries: { title: string; mat: THREE.MeshBasicMaterial }[] = [];
       [
         { title: 'Hall of Champions', x: 5.5, y: 4.5, z: -6.8, ry: -0.14 },
         { title: 'Learner Milestones', x: -6.2, y: 4.2, z: -6.6, ry: 0.16 },
       ].forEach((wp) => {
-        const panelTex = trackTex(createGalleryWallPanelTexture(wp.title, accentCssHex));
+        const panelTex = createGalleryWallPanelTexture(
+          wp.title,
+          galleryPalette.primaryHex,
+          galleryPalette.isDark,
+          galleryPalette.isHalloween
+        );
         const panelMat = trackMat(
           new THREE.MeshBasicMaterial({
             map: panelTex,
             transparent: true,
-            opacity: 0.42,
+            opacity: galleryPalette.isDark ? 0.68 : 0.78,
             depthWrite: false,
           })
         );
@@ -1091,26 +1197,27 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
         panel.position.set(wp.x, wp.y, wp.z);
         panel.rotation.y = wp.ry;
         scene.add(panel);
+        wallPanelEntries.push({ title: wp.title, mat: panelMat });
       });
 
-      // ---------- Sleek Beveled Brushed-Obsidian Showcase Plinth with Recessed LED Strip ----------
+      // ---------- Sleek Beveled Showcase Plinth with Recessed LED Strip ----------
       const plinthGroup = new THREE.Group();
       const plinthBodyMat = trackMat(
         new THREE.MeshPhysicalMaterial({
-          color: 0x151e2c,
-          metalness: 0.72,
-          roughness: 0.22,
-          clearcoat: 0.65,
-          clearcoatRoughness: 0.18,
+          color: galleryPalette.plinthBodyColor.clone(),
+          metalness: 0.34,
+          roughness: 0.32,
+          clearcoat: 0.45,
+          clearcoatRoughness: 0.22,
         })
       );
       const plinthTopMat = trackMat(
         new THREE.MeshPhysicalMaterial({
-          color: 0x1e293b,
-          metalness: 0.82,
-          roughness: 0.14,
-          clearcoat: 0.9,
-          clearcoatRoughness: 0.1,
+          color: galleryPalette.plinthTopColor.clone(),
+          metalness: 0.42,
+          roughness: 0.22,
+          clearcoat: 0.75,
+          clearcoatRoughness: 0.14,
         })
       );
 
@@ -1135,10 +1242,10 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       // Recessed Glowing LED Edge Strip (synced live to site's active color theme!)
       const ledMat = trackMat(
         new THREE.MeshStandardMaterial({
-          color: accentHex,
-          emissive: accentHex,
-          emissiveIntensity: 2.2,
-          roughness: 0.1,
+          color: galleryPalette.primaryColor.clone(),
+          emissive: galleryPalette.primaryColor.clone(),
+          emissiveIntensity: 2.0,
+          roughness: 0.12,
         })
       );
       const ledFront = new THREE.Mesh(
@@ -1151,8 +1258,8 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       const goldAccentMat = trackMat(
         new THREE.MeshStandardMaterial({
           color: 0xf6c445,
-          metalness: 0.92,
-          roughness: 0.2,
+          metalness: 0.85,
+          roughness: 0.22,
         })
       );
       const goldTrim = new THREE.Mesh(
@@ -1163,7 +1270,7 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       plinthGroup.add(goldTrim);
       scene.add(plinthGroup);
 
-      // Gentle Rising Golden Gallery Dust Motes
+      // Gentle Rising Gallery Dust Motes
       const MOTE_COUNT = 36;
       const motePos = new Float32Array(MOTE_COUNT * 3);
       const motePhases = new Float32Array(MOTE_COUNT);
@@ -1177,11 +1284,11 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
       moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
       const moteMat = trackMat(
         new THREE.PointsMaterial({
-          color: 0xfde68a,
+          color: galleryPalette.moteColor.clone(),
           size: 0.08,
           transparent: true,
-          opacity: 0.5,
-          blending: THREE.AdditiveBlending,
+          opacity: galleryPalette.isDark ? 0.55 : 0.42,
+          blending: galleryPalette.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
           depthWrite: false,
         })
       );
@@ -1218,17 +1325,46 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
         trophyGroups.push(trophyGroup);
       });
 
-      // Live Theme Observer (syncs plinth LED strip & gallery backdrop with all 8 themes)
+      // Live Theme Observer (syncs entire 3D gallery room, plinth, lights, LEDs & wall panels across all 9 themes)
       const themeObserver = new MutationObserver(() => {
-        isDark = checkDark();
-        accentHex = readThemeAccentHex();
-        const bgHex = getGalleryBg(isDark);
-        scene.background = new THREE.Color(bgHex);
-        fog.color.setHex(bgHex);
-        scene.environmentIntensity = isDark ? 1.05 : 1.18;
-        ledMat.color.setHex(accentHex);
-        ledMat.emissive.setHex(accentHex);
-        rimLeft.color.setHex(accentHex);
+        galleryPalette = buildGalleryThemePalette();
+        scene.background = galleryPalette.bgColor.clone();
+        fog.color.copy(galleryPalette.bgColor);
+        scene.environmentIntensity = galleryPalette.envIntensity;
+
+        hemi.color.setHex(galleryPalette.hemiSky);
+        hemi.groundColor.setHex(galleryPalette.hemiGround);
+        hemi.intensity = galleryPalette.hemiIntensity;
+
+        floorMat.color.copy(galleryPalette.floorColor);
+        wallMat.color.copy(galleryPalette.wallColor);
+        plinthBodyMat.color.copy(galleryPalette.plinthBodyColor);
+        plinthTopMat.color.copy(galleryPalette.plinthTopColor);
+
+        ledMat.color.copy(galleryPalette.primaryColor);
+        ledMat.emissive.copy(galleryPalette.primaryColor);
+        rimLeft.color.copy(galleryPalette.primaryColor);
+        rimRight.color.copy(galleryPalette.rimRightColor);
+
+        moteMat.color.copy(galleryPalette.moteColor);
+        moteMat.opacity = galleryPalette.isDark ? 0.55 : 0.42;
+        moteMat.blending = galleryPalette.isDark
+          ? THREE.AdditiveBlending
+          : THREE.NormalBlending;
+        moteMat.needsUpdate = true;
+
+        wallPanelEntries.forEach(({ title, mat }) => {
+          const oldMap = mat.map;
+          mat.map = createGalleryWallPanelTexture(
+            title,
+            galleryPalette.primaryHex,
+            galleryPalette.isDark,
+            galleryPalette.isHalloween
+          );
+          mat.opacity = galleryPalette.isDark ? 0.68 : 0.78;
+          mat.needsUpdate = true;
+          oldMap?.dispose();
+        });
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
@@ -1342,6 +1478,7 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
         controls.dispose();
         envRT?.dispose();
         pmrem?.dispose();
+        wallPanelEntries.forEach(({ mat }) => mat.map?.dispose());
         disposableTexs.forEach((tx) => tx.dispose());
         disposableGeos.forEach((g) => g.dispose());
         disposableMats.forEach((m) => m.dispose());
@@ -1393,51 +1530,51 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
   }
 
   return (
-    <div className="relative h-[410px] sm:h-[460px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl">
+    <div className="relative h-[350px] w-full overflow-hidden rounded-2xl border border-[var(--cb-border)] bg-[var(--cb-surface-alt)] shadow-xl sm:h-[450px]">
       <ThreeCanvasBase onMountScene={onMountScene} className="h-full w-full" />
 
-      {/* Top-Left Inspect Card (Theme-Aware & High-Contrast) */}
-      <div className="pointer-events-none absolute left-4 top-4 max-w-[275px] rounded-xl border border-white/15 bg-slate-950/80 px-4 py-3 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <h3 className="font-display text-sm font-bold tracking-wide text-teal-300">
+      {/* Top-Left Inspect Card (Theme-Synced across all 9 themes) */}
+      <div className="cb-glass-chrome pointer-events-none absolute left-2.5 top-2.5 max-w-[215px] rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 px-3 py-2 text-[var(--cb-text)] shadow-lg backdrop-blur-md sm:left-4 sm:top-4 sm:max-w-[275px] sm:px-4 sm:py-3">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <h3 className="font-display text-xs font-bold tracking-wide text-[var(--cb-primary-text)] sm:text-sm">
             {activeBadge ? activeBadge.title : 'Hall of Champions'}
           </h3>
           {activeBadge && (
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                 activeBadge.unlocked
-                  ? 'border border-emerald-400/35 bg-emerald-500/20 text-emerald-300'
-                  : 'border border-slate-600 bg-slate-700/60 text-slate-300'
+                  ? 'border border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border border-[var(--cb-border)] bg-[var(--cb-surface-muted)] text-[var(--cb-text-muted)]'
               }`}
             >
               {activeBadge.unlocked ? 'Unlocked' : 'Locked'}
             </span>
           )}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-slate-200">
+        <p className="mt-1 text-[11px] leading-snug text-[var(--cb-text-muted)] sm:text-xs sm:leading-relaxed">
           {activeBadge
             ? activeBadge.description
-            : 'Click any trophy on the plinth or use the bar below to inspect and spin it. Drag to orbit.'}
+            : 'Tap any trophy on the plinth or use the bar below to inspect and spin it. Drag to orbit.'}
         </p>
       </div>
 
       {/* Top-Right Counter Pill */}
-      <div className="pointer-events-none absolute right-4 top-4 rounded-xl border border-teal-400/35 bg-slate-950/80 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 shadow-lg backdrop-blur-md">
+      <div className="cb-glass-chrome pointer-events-none absolute right-2.5 top-2.5 rounded-xl border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--cb-text-muted)] shadow-lg backdrop-blur-md sm:right-4 sm:top-4 sm:px-3.5 sm:py-2 sm:text-[11px]">
         Trophies:{' '}
-        <span className="font-bold text-teal-300">
+        <span className="font-bold text-[var(--cb-primary-text)]">
           {unlockedCount} / {achievements.length}
         </span>
       </div>
 
-      {/* Bottom Pill Selector */}
-      <div className="absolute bottom-3.5 left-1/2 flex max-w-[94%] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-full border border-white/15 bg-slate-950/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+      {/* Bottom Pill Selector (Theme-Synced, clean horizontal scroll without scrollbar clutter) */}
+      <div className="cb-glass-chrome no-scrollbar absolute bottom-3 left-1/2 flex max-w-[94%] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-full border border-[var(--cb-border)] bg-[var(--cb-surface)]/90 px-2 py-1.5 shadow-lg backdrop-blur-md sm:bottom-3.5 sm:px-2.5">
         <button
           type="button"
           onClick={() => selectTrophy(-1)}
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition-colors sm:text-xs ${
             selectedIndex === -1
-              ? 'bg-teal-500 text-slate-950 shadow-xs'
-              : 'border border-slate-700/80 text-slate-200 hover:border-teal-400/70 hover:text-white'
+              ? 'bg-[var(--cb-primary)] text-white shadow-xs'
+              : 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)]/80 text-[var(--cb-text)] hover:border-[var(--cb-primary)]'
           }`}
         >
           Overview
@@ -1447,12 +1584,12 @@ export const TrophyVault3D: React.FC<TrophyVault3DProps> = ({
             key={badge.id}
             type="button"
             onClick={() => selectTrophy(idx)}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition-colors sm:text-xs ${
               selectedIndex === idx
-                ? 'bg-teal-500 text-slate-950 shadow-xs'
+                ? 'bg-[var(--cb-primary)] text-white shadow-xs'
                 : badge.unlocked
-                ? 'border border-slate-700/80 text-slate-200 hover:border-teal-400/70 hover:text-white'
-                : 'border border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                ? 'border border-[var(--cb-border)] bg-[var(--cb-surface-alt)]/80 text-[var(--cb-text)] hover:border-[var(--cb-primary)]'
+                : 'border border-[var(--cb-border)] bg-[var(--cb-surface-muted)]/70 text-[var(--cb-text-muted)] opacity-75 hover:opacity-100'
             }`}
           >
             {badge.title}

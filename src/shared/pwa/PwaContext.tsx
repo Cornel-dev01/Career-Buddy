@@ -172,7 +172,9 @@ const PwaContext = createContext<PwaContextValue | null>(null);
 export const PwaProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const applyPwaDefaultTheme = useMockStore((s) => s.applyPwaDefaultTheme);
+  const syncDeviceDefaultTheme = useMockStore(
+    (s) => s.syncDeviceDefaultTheme
+  );
 
   const [isDisplayStandalone, setIsDisplayStandalone] = useState<boolean>(() =>
     detectDisplayStandalone()
@@ -268,12 +270,10 @@ export const PwaProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [isPwaMode]);
 
-  // Auto-select Transparent theme on first mobile app launch if user has not picked a custom theme
+  // Keep automatic device default theme synchronized when entering/exiting PWA mode
   useEffect(() => {
-    if (isPwaMode) {
-      applyPwaDefaultTheme();
-    }
-  }, [isPwaMode, applyPwaDefaultTheme]);
+    syncDeviceDefaultTheme(isPwaMode);
+  }, [isPwaMode, syncDeviceDefaultTheme]);
 
   const triggerInstall = useCallback(async (): Promise<
     'accepted' | 'dismissed' | 'unavailable'
